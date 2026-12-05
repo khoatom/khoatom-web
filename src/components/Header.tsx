@@ -97,7 +97,7 @@ export function Header({
             }
           }}
         >
-          <Image src={settings.logoUrl} alt={settings.brandName} width={52} height={52} className="h-12 w-12 object-contain" />
+          <Image src={settings.logoUrl} alt={settings.brandName} width={52} height={52} priority className="h-12 w-12 object-contain" />
           <span className="text-2xl font-black tracking-wide text-khoatom-red">{settings.brandName}</span>
         </Link>
 
@@ -109,7 +109,7 @@ export function Header({
 
         <div className="flex items-center gap-2">
           <a
-            href={`tel:${settings.phone1.replace(/\./g, "")}`}
+            href={`tel:${settings.phone1.replace(/[^\d+]/g, "")}`}
             className="inline-flex items-center gap-2 rounded-full bg-khoatom-blue px-4 py-2 text-sm font-bold text-white hover:bg-khoatom-navy lg:px-5 lg:py-2.5"
           >
             <Phone className="h-4 w-4" />

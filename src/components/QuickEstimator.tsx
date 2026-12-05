@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Calculator } from "lucide-react";
+import { Calculator, CheckCircle2, FileDown, Leaf, Send, TrendingUp } from "lucide-react";
 import { formatVnd } from "@/lib/utils";
 import {
   BATTERY_OPTIONS,
@@ -13,21 +13,39 @@ import {
   type PhaseType,
 } from "@/lib/calculator";
 
-const inputClass = "mt-1 w-full rounded-lg border px-3 py-2 text-sm";
+const inputClass = "mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-khoatom-blue focus:outline-none";
+
+const ELEC_LABELS: Record<ElectricityType, string> = {
+  residential: "Điện sinh hoạt",
+  business: "Điện kinh doanh",
+  industrial: "Điện sản xuất (3 pha / Nhà xưởng)",
+};
 
 export function QuickEstimator({ params }: { params: CalculatorParams }) {
   const [monthlyBill, setMonthlyBill] = useState("1500000");
-  const [daytimeRatio, setDaytimeRatio] = useState("30");
+  const [daytimeRatio, setDaytimeRatio] = useState("40");
   const [electricityType, setElectricityType] = useState<ElectricityType>("residential");
   const [phase, setPhase] = useState<PhaseType>("single");
   const [batteryKwh, setBatteryKwh] = useState<number>(0);
   const [goal, setGoal] = useState<InvestmentGoal>("fast_payback");
+  const [escalationPct, setEscalationPct] = useState("4");
   const [showResult, setShowResult] = useState(false);
+
+  // Quick lead submission inside Estimator
+  const [showLeadForm, setShowLeadForm] = useState(false);
+  const [leadName, setLeadName] = useState("");
+  const [leadPhone, setLeadPhone] = useState("");
+  const [leadAddress, setLeadAddress] = useState("");
+  const [leadSending, setLeadSending] = useState(false);
+  const [leadSent, setLeadSent] = useState(false);
+  const [leadErr, setLeadErr] = useState("");
 
   const result = useMemo(() => {
     if (!showResult) return null;
     const bill = Number(monthlyBill) || 0;
     const ratio = Math.min(100, Math.max(0, Number(daytimeRatio) || 0)) / 100;
+    const escRate = Math.min(10, Math.max(0, Number(escalationPct) || 0)) / 100;
+    const effectivePhase: PhaseType = electricityType === "industrial" ? "three" : phase;
     const battery = goal === "with_battery" && batteryKwh === 0 ? 10 : batteryKwh;
 
     const base = estimateSolar(
@@ -35,8 +53,9 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
         monthlyBill: bill,
         daytimeRatio: ratio,
         electricityType,
-        phase,
+        phase: effectivePhase,
         batteryKwh: battery,
+        annualEscalationRate: escRate,
       },
       params,
     );
@@ -50,27 +69,176 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
           monthlyBill: bill,
           daytimeRatio: ratio,
           electricityType,
-          phase,
+          phase: effectivePhase,
           batteryKwh: autoBattery,
+          annualEscalationRate: escRate,
         },
         params,
       );
     }
     return base;
-  }, [showResult, monthlyBill, daytimeRatio, electricityType, phase, batteryKwh, goal, params]);
+  }, [showResult, monthlyBill, daytimeRatio, electricityType, phase, batteryKwh, goal, escalationPct, params]);
 
   function handleEstimate() {
     setShowResult(true);
+    setLeadSent(false);
+    setLeadErr("");
+  }
+
+  function handlePrintPdfProposal() {
+    if (!result || result.error) return;
+    const win = window.open("", "_blank", "width=860,height=920");
+    if (!win) return;
+    const today = new Date().toLocaleDateString("vi-VN");
+    const chosenBattery = goal === "with_battery" ? (batteryKwh || 10) : 0;
+    const projRows = result.yearlyProjection
+      .map(
+        (r) => `
+      <tr>
+        <td style="text-align:center;">Năm ${r.year}</td>
+        <td style="text-align:right;">${formatVnd(r.annualSavings)}</td>
+        <td style="text-align:right;">${formatVnd(r.cumulativeSavings)}</td>
+        <td style="text-align:right;font-weight:700;color:${r.netProfit >= 0 ? "#139b48" : "#c81e22"};">${r.netProfit >= 0 ? "+" : ""}${formatVnd(r.netProfit)}</td>
+      </tr>`,
+      )
+      .join("");
+
+    win.document.write(`<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<title>Báo Giá Sơ Bộ Điện Mặt Trời — KHOATOM</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #152238; margin: 28px; line-height: 1.5; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #1e2b7a; padding-bottom: 14px; margin-bottom: 18px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { width: 58px; height: 58px; object-fit: contain; }
+  .brand h1 { margin: 0; font-size: 18px; color: #1e2b7a; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: #555; }
+  .title { text-align: center; margin: 16px 0; }
+  .title h2 { margin: 0; color: #e31e24; font-size: 20px; text-transform: uppercase; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  .box { border: 1px solid #d9e2f0; border-radius: 8px; padding: 12px 14px; background: #f8fafd; }
+  .box h3 { margin: 0 0 8px; font-size: 13px; color: #1e2b7a; text-transform: uppercase; }
+  .row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; }
+  .row:last-child { border-bottom: none; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+  th, td { border: 1px solid #d9e2f0; padding: 6px 8px; }
+  th { background: #1e2b7a; color: #fff; }
+  .note { margin-top: 16px; font-size: 12px; color: #475569; background: #fff9eb; border-left: 4px solid #f59e0b; padding: 10px 12px; }
+  .ft { margin-top: 24px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 12px; }
+  @media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+  <div class="no-print" style="text-align:right;margin-bottom:12px;">
+    <button onclick="window.print()" style="background:#1e2b7a;color:#fff;border:none;padding:9px 18px;border-radius:6px;font-weight:700;cursor:pointer;">In / Lưu file PDF</button>
+  </div>
+  <div class="hdr">
+    <div class="brand">
+      <img src="${window.location.origin}/logo.jpg" alt="KHOATOM" />
+      <div>
+        <h1>CÔNG TY TNHH TMDV CÔNG NGHIỆP HÓA KHOATOM</h1>
+        <p>MST: 4500670190 • Hotline: 0856 264 686 • Website: www.khoatom.io.vn</p>
+      </div>
+    </div>
+    <div style="text-align:right;font-size:12px;">
+      <div><strong>Ngày lập:</strong> ${today}</div>
+      <div><strong>Mã tham khảo:</strong> KT-EST-${Date.now().toString().slice(-5)}</div>
+    </div>
+  </div>
+
+  <div class="title">
+    <h2>BẢNG ƯỚC TÍNH CẤU HÌNH &amp; HIỆU QUẢ ĐẦU TƯ ĐIỆN MẶT TRỜI</h2>
+    <div style="font-size:12px;color:#64748b;">(Tính theo biểu giá điện EVN &amp; mức tăng giá điện dự kiến ${escalationPct}%/năm)</div>
+  </div>
+
+  <div class="grid">
+    <div class="box">
+      <h3>Thông số đầu vào</h3>
+      <div class="row"><span>Nhóm giá điện:</span><strong>${ELEC_LABELS[electricityType]}</strong></div>
+      <div class="row"><span>Hóa đơn điện/tháng:</span><strong>${formatVnd(Number(monthlyBill) || 0)}</strong></div>
+      <div class="row"><span>Tỷ lệ dùng ban ngày (6h–18h):</span><strong>${daytimeRatio}%</strong></div>
+      <div class="row"><span>Điện lưới:</span><strong>${electricityType === "industrial" || phase === "three" ? "3 pha" : "1 pha"}</strong></div>
+      <div class="row"><span>Pin lưu trữ chọn:</span><strong>${chosenBattery > 0 ? chosenBattery + " kWh" : "Hòa lưới không pin"}</strong></div>
+    </div>
+    <div class="box">
+      <h3>Cấu hình &amp; hiệu quả đề xuất</h3>
+      <div class="row"><span>Công suất lắp đặt:</span><strong style="color:#1e2b7a;">${result.suggestedKwp ?? "—"} kWp</strong></div>
+      <div class="row"><span>Diện tích mái ước tính:</span><strong>${result.areaM2 ?? "—"} m²</strong></div>
+      <div class="row"><span>Chi phí đầu tư trọn gói:</span><strong style="color:#e31e24;">${result.investmentCost != null ? formatVnd(result.investmentCost) : "—"}</strong></div>
+      <div class="row"><span>Tiết kiệm tháng năm đầu:</span><strong style="color:#139b48;">${result.monthlySavings != null ? formatVnd(result.monthlySavings) : "—"}</strong></div>
+      <div class="row"><span>Thời gian hoàn vốn (có tăng giá EVN):</span><strong>${result.paybackYearsEscalated ?? result.paybackYears ?? "—"} năm</strong></div>
+      <div class="row"><span>Giảm phát thải CO₂:</span><strong>~${result.co2TonsPerYear ?? "—"} tấn/năm</strong></div>
+    </div>
+  </div>
+
+  <h3 style="color:#1e2b7a;font-size:14px;margin-bottom:4px;">Dự phóng dòng tiền tiết kiệm 10 năm đầu (VNĐ)</h3>
+  <table>
+    <thead><tr><th>Năm</th><th>Tiết kiệm trong năm</th><th>Tiết kiệm lũy kế</th><th>Lãi / Lỗ ròng sau đầu tư</th></tr></thead>
+    <tbody>${projRows}</tbody>
+  </table>
+
+  <div class="note">
+    <strong>Ghi chú:</strong> Số liệu trên là ước tính sơ bộ dựa trên thông số khách hàng cung cấp. KHOATOM hỗ trợ <strong>khảo sát mái &amp; đo tải thực tế hoàn toàn miễn phí</strong> để lập bản vẽ thiết kế và báo giá chi tiết tối ưu nhất.
+  </div>
+
+  <div class="ft">
+    CÔNG TY TNHH TMDV CÔNG NGHIỆP HÓA KHOATOM — Tân Sơn 1, Bảo An, Khánh Hòa • Hotline: 0856 264 686 • Email: khoatom.phr.01@gmail.com
+  </div>
+</body>
+</html>`);
+    win.document.close();
+  }
+
+  async function submitEstimatorLead(e: React.FormEvent) {
+    e.preventDefault();
+    if (!leadName.trim() || !leadPhone.trim()) {
+      setLeadErr("Vui lòng nhập họ tên và số điện thoại.");
+      return;
+    }
+    setLeadSending(true);
+    setLeadErr("");
+    try {
+      const summary = result
+        ? `${result.suggestedKwp ?? "?"} kWp | ${ELEC_LABELS[electricityType]} | Hóa đơn ${formatVnd(Number(monthlyBill) || 0)} | Đầu tư ~${result.investmentCost != null ? formatVnd(result.investmentCost) : "—"}`
+        : `${ELEC_LABELS[electricityType]}`;
+      const res = await fetch("/api/quotes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: leadName.trim(),
+          phone: leadPhone.trim(),
+          address: leadAddress.trim() || null,
+          capacity: result?.suggestedKwp ? `${result.suggestedKwp} kWp (${ELEC_LABELS[electricityType]})` : ELEC_LABELS[electricityType],
+          message: `Từ Công cụ ước tính nhanh: ${summary}`,
+        }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setLeadErr(d.error || "Gửi yêu cầu thất bại.");
+      } else {
+        setLeadSent(true);
+        setLeadName("");
+        setLeadPhone("");
+        setLeadAddress("");
+      }
+    } catch {
+      setLeadErr("Lỗi kết nối. Vui lòng gọi trực tiếp Hotline.");
+    }
+    setLeadSending(false);
   }
 
   return (
-    <div className="rounded-xl border-2 border-khoatom-green/30 bg-green-50/50 p-5">
-      <h3 className="mb-4 flex items-center gap-2 font-bold text-khoatom-dark">
+    <div id="uoc-tinh-nhanh" className="scroll-mt-24 rounded-xl border-2 border-khoatom-green/35 bg-green-50/50 p-5 shadow-sm">
+      <h3 className="mb-1 flex items-center gap-2 font-bold text-khoatom-dark">
         <Calculator className="h-5 w-5 text-khoatom-green" />
-        Công cụ ước tính nhanh
+        Công cụ ước tính nhanh v2.0
       </h3>
+      <p className="mb-4 text-xs text-gray-500">Hỗ trợ Sinh hoạt, Kinh doanh &amp; Điện sản xuất 3 pha</p>
+
       <div className="space-y-3">
-        <label className="block text-xs font-medium text-gray-600">
+        <label className="block text-xs font-semibold text-gray-700">
           Hóa đơn điện trung bình/tháng (VNĐ) *
           <input
             type="number"
@@ -82,64 +250,94 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
           />
         </label>
 
-        <label className="block text-xs font-medium text-gray-600">
-          Mức sử dụng điện từ 6h–18h (%)
-          <input
-            type="number"
-            value={daytimeRatio}
-            onChange={(e) => setDaytimeRatio(e.target.value)}
-            className={inputClass}
-            placeholder="VD: 30"
-            min={0}
-            max={100}
-          />
-        </label>
+        <div className="grid grid-cols-2 gap-2.5">
+          <label className="block text-xs font-semibold text-gray-700">
+            Dùng ban ngày 6h–18h (%)
+            <input
+              type="number"
+              value={daytimeRatio}
+              onChange={(e) => setDaytimeRatio(e.target.value)}
+              className={inputClass}
+              placeholder="VD: 40"
+              min={0}
+              max={100}
+            />
+          </label>
+          <label className="block text-xs font-semibold text-gray-700">
+            Tăng giá EVN (%/năm)
+            <select
+              value={escalationPct}
+              onChange={(e) => setEscalationPct(e.target.value)}
+              className={inputClass}
+            >
+              <option value="0">0% (Cố định)</option>
+              <option value="3">3%/năm</option>
+              <option value="4">4%/năm (Chuẩn)</option>
+              <option value="5">5%/năm</option>
+            </select>
+          </label>
+        </div>
 
-        <label className="block text-xs font-medium text-gray-600">
-          Giá điện đang trả
+        <label className="block text-xs font-semibold text-gray-700">
+          Nhóm giá điện đang trả
           <select
             value={electricityType}
-            onChange={(e) => setElectricityType(e.target.value as ElectricityType)}
+            onChange={(e) => {
+              const next = e.target.value as ElectricityType;
+              setElectricityType(next);
+              if (next === "industrial") {
+                setPhase("three");
+                if (Number(monthlyBill) < 5_000_000) setMonthlyBill("30000000");
+                setDaytimeRatio("70");
+              }
+            }}
             className={inputClass}
           >
             <option value="residential">Điện sinh hoạt</option>
             <option value="business">Điện kinh doanh</option>
-            <option value="industrial">Điện sản xuất</option>
+            <option value="industrial">Điện sản xuất (Nhà xưởng / 3 pha)</option>
           </select>
         </label>
 
-        <label className="block text-xs font-medium text-gray-600">
-          Điện sử dụng
-          <select value={phase} onChange={(e) => setPhase(e.target.value as PhaseType)} className={inputClass}>
+        <label className="block text-xs font-semibold text-gray-700">
+          Điện lưới sử dụng
+          <select
+            value={electricityType === "industrial" ? "three" : phase}
+            disabled={electricityType === "industrial"}
+            onChange={(e) => setPhase(e.target.value as PhaseType)}
+            className={inputClass}
+          >
             <option value="single">1 pha</option>
             <option value="three">3 pha</option>
           </select>
         </label>
 
-        <fieldset className="space-y-2">
-          <legend className="text-xs font-medium text-gray-600">Mục tiêu đầu tư</legend>
-          {(
-            [
-              ["fast_payback", "Hoàn vốn nhanh"],
-              ["with_battery", "Có pin lưu trữ"],
-            ] as const
-          ).map(([value, label]) => (
-            <label key={value} className="flex cursor-pointer items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="goal"
-                value={value}
-                checked={goal === value}
-                onChange={() => setGoal(value)}
-                className="text-khoatom-green"
-              />
-              {label}
-            </label>
-          ))}
+        <fieldset className="space-y-1.5">
+          <legend className="text-xs font-semibold text-gray-700">Mục tiêu đầu tư</legend>
+          <div className="flex flex-wrap gap-4">
+            {(
+              [
+                ["fast_payback", "Hoàn vốn nhanh"],
+                ["with_battery", "Có pin lưu trữ"],
+              ] as const
+            ).map(([value, label]) => (
+              <label key={value} className="flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="goal"
+                  value={value}
+                  checked={goal === value}
+                  onChange={() => setGoal(value)}
+                  className="text-khoatom-green"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
         </fieldset>
 
-        {(goal === "with_battery") && (
-          <label className="block text-xs font-medium text-gray-600">
+        {goal === "with_battery" && (
+          <label className="block text-xs font-semibold text-gray-700">
             Bộ lưu điện (kWh)
             <select
               value={batteryKwh}
@@ -158,54 +356,152 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
         <button
           type="button"
           onClick={handleEstimate}
-          className="w-full rounded-lg bg-khoatom-green py-3 font-bold text-white hover:bg-green-600"
+          className="w-full rounded-lg bg-khoatom-green py-3 font-bold text-white shadow-sm transition hover:bg-green-700"
         >
           Ước tính ngay
         </button>
 
         {result && (
-          <div className="space-y-3 rounded-lg bg-white p-3 text-sm">
+          <div className="space-y-3 rounded-xl border border-green-200 bg-white p-4 text-sm shadow-xs">
             {result.error ? (
               <p className="font-medium text-amber-700">{result.error}</p>
             ) : (
               <>
-                <div className="grid gap-2">
-                  <p>
-                    Công suất đề xuất:{" "}
-                    <strong className="text-khoatom-blue">{result.suggestedKwp ?? "—"} kWp</strong>
-                  </p>
-                  <p>
-                    Diện tích cần lắp:{" "}
-                    <strong className="text-khoatom-blue">{result.areaM2 ?? "—"} m²</strong>
-                  </p>
-                  <p>
-                    Tiết kiệm/tháng:{" "}
-                    <strong className="text-khoatom-green">
+                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  <div className="rounded-lg bg-blue-50/70 p-2.5">
+                    <span className="text-gray-500">Công suất đề xuất</span>
+                    <p className="mt-0.5 text-base font-black text-khoatom-blue">{result.suggestedKwp ?? "—"} kWp</p>
+                  </div>
+                  <div className="rounded-lg bg-blue-50/70 p-2.5">
+                    <span className="text-gray-500">Diện tích mái</span>
+                    <p className="mt-0.5 text-base font-black text-khoatom-blue">{result.areaM2 ?? "—"} m²</p>
+                  </div>
+                  <div className="rounded-lg bg-green-50/80 p-2.5">
+                    <span className="text-gray-500">Tiết kiệm / tháng</span>
+                    <p className="mt-0.5 text-sm font-black text-khoatom-green">
                       {result.monthlySavings != null ? formatVnd(result.monthlySavings) : "—"}
-                    </strong>
-                  </p>
-                  <p>
-                    Chi phí đầu tư:{" "}
-                    <strong>{result.investmentCost != null ? formatVnd(result.investmentCost) : "—"}</strong>
-                  </p>
-                  <p>
-                    Hoàn vốn:{" "}
-                    <strong className="text-khoatom-red">
-                      {result.paybackYears != null ? `${result.paybackYears} năm` : "—"}
-                    </strong>
-                  </p>
-                  <p className="text-xs text-gray-500">{result.phaseNote}</p>
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-red-50/70 p-2.5">
+                    <span className="text-gray-500">Chi phí đầu tư</span>
+                    <p className="mt-0.5 text-sm font-black text-khoatom-red">
+                      {result.investmentCost != null ? formatVnd(result.investmentCost) : "—"}
+                    </p>
+                  </div>
                 </div>
 
-                {result.yearlySavings != null && (
-                  <div className="border-t pt-2 text-xs text-gray-600">
-                    <p>12 tháng: {formatVnd(result.yearlySavings)}</p>
-                    {result.lifetime30Savings != null && (
-                      <p>30 năm: {formatVnd(result.lifetime30Savings)}</p>
-                    )}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                  <span className="flex items-center gap-1.5 font-semibold text-gray-700">
+                    <TrendingUp className="h-4 w-4 text-khoatom-blue" />
+                    Hoàn vốn:{" "}
+                    <strong className="text-khoatom-red">
+                      {result.paybackYearsEscalated ?? result.paybackYears ?? "—"} năm
+                    </strong>
+                  </span>
+                  {result.co2TonsPerYear != null && (
+                    <span className="flex items-center gap-1 font-semibold text-khoatom-green">
+                      <Leaf className="h-3.5 w-3.5" />
+                      Giảm {result.co2TonsPerYear} tấn CO₂/năm
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-xs text-gray-500">{result.phaseNote}</p>
+
+                {result.yearlyProjection.length > 0 && (
+                  <div className="border-t pt-2.5">
+                    <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-gray-500">
+                      Tích lũy tiết kiệm 10 năm (tăng giá điện {escalationPct}%/năm)
+                    </p>
+                    <div className="space-y-1">
+                      {result.yearlyProjection
+                        .filter((r) => [1, 3, 5, 7, 10].includes(r.year))
+                        .map((r) => {
+                          const maxCum = result.yearlyProjection[result.yearlyProjection.length - 1]?.cumulativeSavings || 1;
+                          const pct = Math.min(100, Math.max(8, Math.round((r.cumulativeSavings / maxCum) * 100)));
+                          return (
+                            <div key={r.year} className="flex items-center gap-2 text-[11px]">
+                              <span className="w-11 shrink-0 font-semibold text-gray-600">Năm {r.year}</span>
+                              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-gray-100">
+                                <div
+                                  className={`h-full rounded-full ${r.netProfit >= 0 ? "bg-khoatom-green" : "bg-khoatom-blue"}`}
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                              <span className="w-24 shrink-0 text-right font-semibold text-gray-700">
+                                {formatVnd(r.cumulativeSavings)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                    </div>
                   </div>
                 )}
 
+                <div className="grid grid-cols-1 gap-2 border-t pt-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={handlePrintPdfProposal}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-khoatom-blue bg-blue-50 px-3 py-2 text-xs font-bold text-khoatom-blue transition hover:bg-blue-100"
+                  >
+                    <FileDown className="h-4 w-4" />
+                    Xuất báo giá PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowLeadForm((v) => !v)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-khoatom-red px-3 py-2 text-xs font-bold text-white transition hover:bg-red-700"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    Gửi khảo sát gói này
+                  </button>
+                </div>
+
+                {showLeadForm && (
+                  <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-3">
+                    {leadSent ? (
+                      <p className="flex items-center gap-1.5 text-xs font-bold text-khoatom-green">
+                        <CheckCircle2 className="h-4 w-4" />
+                        Đã gửi cấu hình đến đội kỹ thuật KHOATOM! Chúng tôi sẽ liên hệ sớm.
+                      </p>
+                    ) : (
+                      <form onSubmit={submitEstimatorLead} className="space-y-2">
+                        <p className="text-xs font-bold text-khoatom-blue">Nhận bản thiết kế &amp; báo giá chi tiết miễn phí</p>
+                        {leadErr && <p className="text-xs text-red-600">{leadErr}</p>}
+                        <input
+                          type="text"
+                          placeholder="Họ và tên *"
+                          value={leadName}
+                          onChange={(e) => setLeadName(e.target.value)}
+                          className="w-full rounded border bg-white px-2.5 py-1.5 text-xs"
+                          required
+                        />
+                        <input
+                          type="tel"
+                          placeholder="Số điện thoại / Zalo *"
+                          value={leadPhone}
+                          onChange={(e) => setLeadPhone(e.target.value)}
+                          className="w-full rounded border bg-white px-2.5 py-1.5 text-xs"
+                          required
+                        />
+                        <input
+                          type="text"
+                          placeholder="Địa chỉ lắp đặt (tùy chọn)"
+                          value={leadAddress}
+                          onChange={(e) => setLeadAddress(e.target.value)}
+                          className="w-full rounded border bg-white px-2.5 py-1.5 text-xs"
+                        />
+                        <button
+                          type="submit"
+                          disabled={leadSending}
+                          className="w-full rounded bg-khoatom-blue py-2 text-xs font-bold text-white hover:bg-khoatom-navy disabled:opacity-60"
+                        >
+                          {leadSending ? "Đang gửi..." : "Xác nhận gửi yêu cầu"}
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </div>

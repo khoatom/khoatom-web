@@ -5,14 +5,18 @@ import Link from "next/link";
 import {
   ArrowRight,
   Building2,
+  Calculator,
   CheckCircle,
+  Cpu,
   Factory,
   Gauge,
+  Hammer,
   Home,
   Monitor,
   Phone,
   Settings,
   Shield,
+  Sparkles,
   Sun,
   Wrench,
   Zap,
@@ -23,10 +27,12 @@ import { ContactBox } from "@/components/ContactBox";
 import { GoogleMapEmbed } from "@/components/GoogleMapEmbed";
 import { BenefitsSection } from "@/components/BenefitsSection";
 import { ProcessSection } from "@/components/ProcessSection";
+import { ProjectsShowcase } from "@/components/ProjectsShowcase";
+import { FloatingContact } from "@/components/FloatingContact";
 import { HomeHashRedirect } from "@/components/HomeHashRedirect";
 import { LocalBusinessJsonLd } from "@/components/LocalBusinessJsonLd";
 import { getSiteData, parseHighlights } from "@/lib/data";
-import { projectImageAlt, serviceImageAlt } from "@/lib/imageAlt";
+import { serviceImageAlt } from "@/lib/imageAlt";
 import { canonical } from "@/lib/seo";
 
 export const revalidate = 60;
@@ -39,11 +45,32 @@ export const metadata: Metadata = {
 };
 
 const serviceIcons: Record<string, ReactNode> = {
-  home: <Home className="h-8 w-8" />,
-  wrench: <Wrench className="h-8 w-8" />,
-  monitor: <Monitor className="h-8 w-8" />,
-  farm: <Sun className="h-8 w-8" />,
+  home: <Home className="h-7 w-7" />,
+  sun: <Sun className="h-7 w-7" />,
+  wrench: <Wrench className="h-7 w-7" />,
+  monitor: <Monitor className="h-7 w-7" />,
+  sparkles: <Sparkles className="h-7 w-7" />,
+  building: <Building2 className="h-7 w-7" />,
+  factory: <Factory className="h-7 w-7" />,
+  hammer: <Hammer className="h-7 w-7" />,
+  zap: <Zap className="h-7 w-7" />,
+  shield: <Shield className="h-7 w-7" />,
+  cpu: <Cpu className="h-7 w-7" />,
+  farm: <Sun className="h-7 w-7" />,
 };
+
+function resolveServiceIcon(iconKey: string, title: string): ReactNode {
+  const t = title.toLowerCase();
+  if (iconKey && iconKey !== "home" && serviceIcons[iconKey]) return serviceIcons[iconKey];
+  if (t.includes("mặt trời") || t.includes("solar")) return serviceIcons.sun;
+  if (t.includes("scada") || t.includes("giám sát")) return serviceIcons.monitor;
+  if (t.includes("vệ sinh")) return serviceIcons.sparkles;
+  if (t.includes("muối") || t.includes("hạ tầng")) return serviceIcons.factory;
+  if (t.includes("hoàn thiện")) return serviceIcons.building;
+  if (t.includes("sửa chữa")) return serviceIcons.hammer;
+  if (t.includes("vận hành") || t.includes("bảo trì")) return serviceIcons.wrench;
+  return serviceIcons[iconKey] || serviceIcons.home;
+}
 
 const heroFeatureCards = [
   { icon: Sun, title: "NĂNG LƯỢNG", subtitle: "TÁI TẠO" },
@@ -108,14 +135,14 @@ export default async function HomePage() {
 
       <section className="relative min-h-[560px] overflow-hidden bg-khoatom-navy text-white md:min-h-[620px]">
         <Image
-          src="/khoatom-future-hero.png"
+          src={s.heroImage && s.heroImage !== "/hero.png" ? s.heroImage : "/khoatom-future-hero.png"}
           alt="Thi công và bảo trì hệ thống năng lượng mặt trời KHOATOM tại Khánh Hòa"
           fill
           priority
           sizes="100vw"
           className="object-cover object-[62%_center]"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#061329]/95 via-[#061329]/70 to-[#061329]/10" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#061329]/95 via-[#061329]/75 to-[#061329]/20" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_28%_86%,rgba(0,119,255,0.36),transparent_34%)]" />
         <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#061329]/85 to-transparent" />
 
@@ -124,7 +151,7 @@ export default async function HomePage() {
             <p className="mb-3 text-4xl font-black tracking-wide text-white drop-shadow-lg md:text-5xl lg:text-6xl">
               {s.brandName}
             </p>
-            <h1 className="mb-5 text-3xl font-black uppercase leading-[1.08] tracking-tight text-khoatom-red drop-shadow-lg md:text-5xl lg:text-6xl">
+            <h1 className="mb-5 text-3xl font-black uppercase leading-[1.08] tracking-tight text-red-400 drop-shadow-lg md:text-5xl lg:text-6xl">
               {heroTitle}
             </h1>
             {s.heroSubtitle && (
@@ -141,22 +168,22 @@ export default async function HomePage() {
               ))}
             </ul>
 
-            <div className="mb-6 flex flex-wrap gap-4">
+            <div className="mb-6 flex flex-wrap gap-3">
+              <Link
+                href="/bao-gia#uoc-tinh-nhanh"
+                className="inline-flex items-center gap-2 rounded-lg bg-khoatom-green px-5 py-3 font-bold text-white shadow-lg transition hover:bg-green-600"
+              >
+                <Calculator className="h-4 w-4" /> Ước tính chi phí
+              </Link>
               <Link
                 href="/dich-vu"
-                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 font-bold text-white shadow-[0_0_24px_rgba(37,99,235,0.45)] transition hover:bg-blue-500"
+                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 font-bold text-white shadow-[0_0_24px_rgba(37,99,235,0.45)] transition hover:bg-blue-500"
               >
                 Xem giải pháp <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link
-                href="/thi-cong-bao-tri-dien-mat-troi-khanh-hoa"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/60 bg-white/10 px-6 py-3 font-bold text-white backdrop-blur transition hover:bg-white/20"
-              >
-                Thi công & bảo trì Khánh Hòa
-              </Link>
               <a
                 href={`tel:${s.phone1.replace(/[^\d+]/g, "")}`}
-                className="inline-flex items-center gap-2 rounded-lg border border-white/60 bg-white/10 px-6 py-3 font-bold text-white backdrop-blur transition hover:bg-white/20"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/60 bg-white/10 px-5 py-3 font-bold text-white backdrop-blur transition hover:bg-white/20"
               >
                 <Phone className="h-4 w-4" /> Liên hệ ngay
               </a>
@@ -195,7 +222,7 @@ export default async function HomePage() {
             >
               bảo trì điện mặt trời Khánh Hòa
             </Link>
-            , vệ sinh tấm pin và sửa inverter cho hệ thống áp mái tại Nha Trang, Cam Ranh và toàn tỉnh.
+            , vệ sinh tấm pin, hệ thống SCADA và hoàn thiện công trình tại Nha Trang, Cam Ranh và toàn tỉnh.
           </p>
         </div>
       </section>
@@ -205,22 +232,30 @@ export default async function HomePage() {
           <h2 className="section-title mb-10">DỊCH VỤ CỦA CHÚNG TÔI</h2>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {data.services.map((svc) => (
-              <div key={svc.id} className="group overflow-hidden rounded-xl border bg-white shadow-sm transition hover:shadow-lg">
+              <div key={svc.id} className="group flex flex-col overflow-hidden rounded-xl border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
                 <div className="relative h-36 bg-gradient-to-br from-blue-100 to-blue-50">
                   {svc.imageUrl ? (
-                    <Image src={svc.imageUrl} alt={serviceImageAlt(svc.title, s.brandName)} fill className="object-cover" />
+                    <Image
+                      src={svc.imageUrl}
+                      alt={serviceImageAlt(svc.title, s.brandName)}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      className="object-cover transition duration-300 group-hover:scale-105"
+                    />
                   ) : (
                     <div className="absolute inset-0 flex items-center justify-center text-khoatom-blue opacity-30">
-                      {serviceIcons[svc.icon] || serviceIcons.home}
+                      {resolveServiceIcon(svc.icon, svc.title)}
                     </div>
                   )}
                 </div>
-                <div className="p-5">
-                  <div className="mb-3 text-khoatom-blue">{serviceIcons[svc.icon] || serviceIcons.home}</div>
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="mb-3 inline-flex w-fit rounded-lg bg-blue-50 p-2 text-khoatom-blue">
+                    {resolveServiceIcon(svc.icon, svc.title)}
+                  </div>
                   <h3 className="font-bold text-khoatom-blue">{svc.title}</h3>
-                  <p className="mt-2 text-sm text-gray-600">{svc.description}</p>
-                  <Link href="/dich-vu" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-khoatom-blue hover:underline">
-                    Tìm hiểu thêm <ArrowRight className="h-3 w-3" />
+                  <p className="mt-2 flex-1 text-sm text-gray-600">{svc.description}</p>
+                  <Link href="/dich-vu" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-khoatom-blue hover:underline">
+                    Tìm hiểu thêm <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
               </div>
@@ -231,31 +266,7 @@ export default async function HomePage() {
 
       <BenefitsSection benefits={data.benefits} />
 
-      <section id="du-an" className="scroll-mt-24 py-16">
-        <div className="mx-auto max-w-7xl px-4">
-          <h2 className="section-title mb-8">DỰ ÁN TIÊU BIỂU</h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {data.projects.map((p) => (
-              <div key={p.id} className="overflow-hidden rounded-lg border bg-gray-100">
-                <div className="relative aspect-video">
-                  {p.imageUrl ? (
-                    <Image
-                      src={p.imageUrl}
-                      alt={projectImageAlt(p.title, p.location, s.brandName)}
-                      fill
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="h-full w-full bg-gradient-to-br from-slate-300 to-slate-400" />
-                  )}
-                </div>
-                <p className="p-2 text-xs font-semibold">{p.title}</p>
-                {p.location && <p className="px-2 pb-2 text-xs text-gray-500">{p.location}</p>}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <ProjectsShowcase projects={data.projects} brandName={s.brandName} phone={s.phone1} />
 
       <ProcessSection steps={data.processSteps} />
 
@@ -264,7 +275,7 @@ export default async function HomePage() {
           <h2 className="section-title mb-8">LIÊN HỆ TƯ VẤN</h2>
           <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-2">
             <ContactBox settings={s} />
-            <GoogleMapEmbed />
+            <GoogleMapEmbed address={s.address} />
           </div>
         </div>
       </section>
@@ -273,7 +284,9 @@ export default async function HomePage() {
         <div className="mx-auto max-w-7xl px-4 text-center">
           <h2 className="mb-4 text-2xl font-black md:text-3xl">GIỚI THIỆU {s.brandName}</h2>
           <p className="mx-auto mb-2 max-w-2xl text-blue-100">{s.tagline}</p>
-          <p className="mx-auto mb-10 max-w-3xl text-sm text-blue-100/90">{s.companyName}</p>
+          <p className="mx-auto mb-10 max-w-3xl text-sm text-blue-100/90">
+            {s.companyName} • MST: 4500670190
+          </p>
           <div className="flex flex-wrap items-center justify-center gap-8">
             {[
               { icon: Zap, text: "Giải pháp tối ưu – Hiệu quả cao" },
@@ -291,6 +304,7 @@ export default async function HomePage() {
       </section>
 
       <Footer settings={s} navItems={data.navItems} />
+      <FloatingContact settings={s} />
     </>
   );
 }

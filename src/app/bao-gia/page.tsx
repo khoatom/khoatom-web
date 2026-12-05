@@ -7,6 +7,7 @@ import { Footer } from "@/components/Footer";
 import { ContactBox } from "@/components/ContactBox";
 import { QuickEstimator } from "@/components/QuickEstimator";
 import { PricingPageClient } from "@/components/PricingPageClient";
+import { FloatingContact } from "@/components/FloatingContact";
 import { getSiteData } from "@/lib/data";
 import { loadCalculatorParams } from "@/lib/calculator-params";
 import { canonical } from "@/lib/seo";
@@ -98,6 +99,7 @@ export default async function BaoGiaPage() {
       </section>
 
       <Footer settings={s} navItems={data.navItems} />
+      <FloatingContact settings={s} />
     </>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Image from "next/image";
-import { Loader2, Plus, Pencil, Trash2, Save, X } from "lucide-react";
+import { Loader2, Plus, Pencil, Trash2, Save, X, Search } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 import { uploadAdminImage, validateUploadFile } from "@/lib/upload-image";
 
@@ -43,7 +43,16 @@ export function CrudTable({
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [message, setMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter((item) =>
+      fields.some((f) => String(item[f.key] ?? "").toLowerCase().includes(q)),
+    );
+  }, [items, fields, searchQuery]);
 
   const flash = useCallback((type: "ok" | "err", text: string) => {
     setMessage({ type, text });
@@ -235,6 +244,22 @@ export function CrudTable({
         </div>
       )}
 
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="relative w-full max-w-sm">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={`Tìm nhanh trong ${title.toLowerCase()}...`}
+            className="w-full rounded-lg border bg-white py-2 pr-3 pl-9 text-sm"
+          />
+        </div>
+        <span className="text-xs text-gray-500">
+          Hiển thị {filteredItems.length} / {items.length} mục
+        </span>
+      </div>
+
       <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
         <table className="w-full text-sm">
           <thead className="bg-gray-50">
@@ -248,14 +273,16 @@ export function CrudTable({
             </tr>
           </thead>
           <tbody>
-            {items.length === 0 ? (
+            {filteredItems.length === 0 ? (
               <tr>
                 <td colSpan={fields.slice(0, 4).length + 1} className="px-4 py-8 text-center text-gray-500">
-                  Chưa có mục nào. Bấm «Thêm mới» để tạo.
+                  {items.length === 0
+                    ? "Chưa có mục nào. Bấm «Thêm mới» để tạo."
+                    : "Không tìm thấy mục nào khớp từ khóa."}
                 </td>
               </tr>
             ) : null}
-            {items.map((item) => {
+            {filteredItems.map((item) => {
               const id = String(item.id);
               const isDeleting = deletingId === id;
               return (

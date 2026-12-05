@@ -12,7 +12,7 @@ export default async function AdminServicesPage() {
       fields={[
         { key: "title", label: "Tiêu đề" },
         { key: "description", label: "Mô tả", type: "textarea" },
-        { key: "icon", label: "Icon (home/wrench/monitor/farm)" },
+        { key: "icon", label: "Icon (home/sun/wrench/monitor/sparkles/building/factory/hammer/zap/shield)" },
         { key: "imageUrl", label: "Ảnh", type: "image" },
         { key: "sortOrder", label: "Thứ tự", type: "number" },
         { key: "active", label: "Hiển thị", type: "boolean" },

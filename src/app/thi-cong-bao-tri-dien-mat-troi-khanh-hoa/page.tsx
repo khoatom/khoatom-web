@@ -14,7 +14,7 @@ import { canonical } from "@/lib/seo";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Thi công & bảo trì điện mặt trời Khánh Hòa | KHOATOM",
+  title: "Thi công & bảo trì điện mặt trời Khánh Hòa",
   description:
     "KHOATOM thi công, lắp đặt, bảo trì, vệ sinh pin và sửa inverter hệ thống năng lượng mặt trời tại Khánh Hòa. Khảo sát miễn phí, vận hành ổn định.",
   keywords: [

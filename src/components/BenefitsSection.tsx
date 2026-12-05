@@ -17,13 +17,20 @@ function BenefitIcon({ label }: { label: string }) {
 type Benefit = { id: string; value: string; label: string };
 
 export function BenefitsSection({ benefits }: { benefits: Benefit[] }) {
+  const gridCols =
+    benefits.length === 6 || benefits.length % 3 === 0
+      ? "sm:grid-cols-2 lg:grid-cols-3"
+      : benefits.length === 4
+        ? "sm:grid-cols-2 lg:grid-cols-4"
+        : "sm:grid-cols-2 lg:grid-cols-5";
+
   return (
     <section className="bg-gradient-to-b from-slate-50 to-white py-14">
       <div className="mx-auto max-w-7xl px-4">
         <h2 className="section-title mb-2">LỢI ÍCH VƯỢT TRỘI KHI CHỌN KHOATOM</h2>
         <p className="mb-10 text-center text-sm text-gray-500">Con số nói thay lời cam kết</p>
       </div>
-      <div className="mx-auto grid max-w-7xl gap-5 px-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className={`mx-auto grid max-w-7xl gap-5 px-4 ${gridCols}`}>
         {benefits.map((b) => (
           <div
             key={b.id}

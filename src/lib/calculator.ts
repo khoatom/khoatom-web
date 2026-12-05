@@ -4,11 +4,13 @@ export type PhaseType = "single" | "three";
 export type CalculatorParams = {
   residentialSunHours: number;
   businessSunHours: number;
+  industrialSunHours?: number;
   residentialSavingsPrice: number;
   powerSafetyFactor: number;
   panelWattage: number;
   areaFactor: number;
   baseCostPerKwp: number;
+  industrialBaseCostPerKwp?: number;
   batteryCostPerKwp: number;
   batteryUnitCostPer5Kwh: number;
   batteryEfficiency: number;
@@ -19,6 +21,9 @@ export type CalculatorParams = {
   businessNormalPrice: number;
   businessLowPrice: number;
   businessPeakPrice: number;
+  industrialNormalPrice?: number;
+  industrialLowPrice?: number;
+  industrialPeakPrice?: number;
 };
 
 export type EstimateInput = {
@@ -27,6 +32,14 @@ export type EstimateInput = {
   electricityType: ElectricityType;
   phase: PhaseType;
   batteryKwh: number;
+  annualEscalationRate?: number;
+};
+
+export type YearlyProjectionRow = {
+  year: number;
+  annualSavings: number;
+  cumulativeSavings: number;
+  netProfit: number;
 };
 
 export type PlanResult = {
@@ -50,6 +63,9 @@ export type EstimateResult = {
   lifetime30Savings: number | null;
   investmentCost: number | null;
   paybackYears: number | null;
+  paybackYearsEscalated: number | null;
+  co2TonsPerYear: number | null;
+  yearlyProjection: YearlyProjectionRow[];
   phaseNote: string;
   plans: PlanResult[];
   error?: string;
@@ -85,9 +101,16 @@ export function businessKwhFromBill(
 }
 
 export function monthlyKwhFromBill(input: EstimateInput, params: CalculatorParams): number | null {
-  if (input.electricityType === "industrial") return null;
+  if (input.monthlyBill <= 0) return null;
   if (input.electricityType === "residential") {
     return residentialKwhFromBill(input.monthlyBill, params.residentialTiers);
+  }
+  if (input.electricityType === "industrial") {
+    return businessKwhFromBill(input.monthlyBill, input.daytimeRatio, {
+      normal: params.industrialNormalPrice ?? 1833,
+      low: params.industrialLowPrice ?? 1190,
+      peak: params.industrialPeakPrice ?? 3398,
+    });
   }
   return businessKwhFromBill(input.monthlyBill, input.daytimeRatio, {
     normal: params.businessNormalPrice,
@@ -97,26 +120,28 @@ export function monthlyKwhFromBill(input: EstimateInput, params: CalculatorParam
 }
 
 function sunHours(type: ElectricityType, params: CalculatorParams) {
+  if (type === "industrial") return params.industrialSunHours ?? 4.0;
   if (type === "business") return params.businessSunHours;
-  if (type === "residential") return params.residentialSunHours;
-  return 0;
+  return params.residentialSunHours;
 }
 
 function suggestedKwp(monthlyKwh: number, type: ElectricityType, params: CalculatorParams) {
   const hours = sunHours(type, params);
   if (!hours) return null;
-  return round1(monthlyKwh / 30 / hours) * params.powerSafetyFactor;
+  return round1(round1(monthlyKwh / 30 / hours) * params.powerSafetyFactor);
 }
 
 function areaFromKwp(kwp: number, params: CalculatorParams) {
-  return round1((kwp * 1000) / params.panelWattage * params.areaFactor);
+  return round1(((kwp * 1000) / params.panelWattage) * params.areaFactor);
 }
 
 function storageCapacity(monthlyKwh: number, batteryKwh: number, daytimeRatio: number, params: CalculatorParams) {
   if (batteryKwh <= 0) return 0;
-  return round1((monthlyKwh / 30 / params.batteryCalcSunHours) * params.powerSafetyFactor * params.batteryCapacityFactor * (1 - daytimeRatio)) /
+  return (
+    round1((monthlyKwh / 30 / params.batteryCalcSunHours) * params.powerSafetyFactor * params.batteryCapacityFactor * (1 - daytimeRatio)) /
     batteryKwh /
-    params.batteryEfficiency;
+    params.batteryEfficiency
+  );
 }
 
 function monthlySavingsForPlan(
@@ -127,7 +152,16 @@ function monthlySavingsForPlan(
   input: EstimateInput,
   params: CalculatorParams,
 ): number | null {
-  if (input.electricityType === "industrial") return null;
+  if (input.electricityType === "industrial") {
+    const indNormal = params.industrialNormalPrice ?? 1833;
+    const indPeak = params.industrialPeakPrice ?? 3398;
+    const indSun = params.industrialSunHours ?? 4.0;
+    // Giờ phát điện mặt trời trùng giờ bình thường (~75%) và cao điểm (~25%)
+    const weightedIndPrice = indNormal * 0.75 + indPeak * 0.25;
+    const usableDailyKwh = kwp * indSun * Math.max(0.25, input.daytimeRatio) + batteryKwh * params.batteryEfficiency;
+    const cappedMonthlyKwh = Math.min(monthlyKwh * 0.92, usableDailyKwh * 30);
+    return cappedMonthlyKwh * weightedIndPrice;
+  }
 
   if (input.electricityType === "residential") {
     if (storage > 1) {
@@ -149,22 +183,30 @@ function monthlySavingsForPlan(
   return null;
 }
 
-function investmentCost(kwp: number, batteryKwh: number, params: CalculatorParams) {
+function investmentCost(kwp: number, batteryKwh: number, type: ElectricityType, params: CalculatorParams) {
+  if (type === "industrial") {
+    const unitKwp = params.industrialBaseCostPerKwp ?? 7_500_000;
+    return kwp * unitKwp + (batteryKwh / 5) * params.batteryUnitCostPer5Kwh;
+  }
   if (batteryKwh <= 0) return kwp * params.baseCostPerKwp;
   return kwp * params.batteryCostPerKwp + (batteryKwh / 5) * params.batteryUnitCostPer5Kwh;
 }
 
-function phaseNote(kwp: number | null, phase: PhaseType, params: CalculatorParams) {
+function phaseNote(kwp: number | null, phase: PhaseType, type: ElectricityType, params: CalculatorParams) {
   if (kwp == null) return "Chưa có dữ liệu";
+  if (type === "industrial") {
+    return "Khuyến nghị hệ thống hòa lưới / bám tải 3 pha công nghiệp";
+  }
   if (phase === "single") {
     return kwp > params.singlePhaseWarningKwp ? "Nên kiểm tra phương án 3 pha" : "Phù hợp 1 pha";
   }
   return "Phù hợp 3 pha";
 }
 
-function planPhaseNote(kwp: number | null, phase: PhaseType, params: CalculatorParams, selected: boolean) {
+function planPhaseNote(kwp: number | null, phase: PhaseType, type: ElectricityType, params: CalculatorParams, selected: boolean) {
   if (selected) return "Đang chọn";
   if (kwp == null) return "Chưa có dữ liệu";
+  if (type === "industrial") return "Phương án 3 pha công nghiệp";
   if (phase === "single") {
     return kwp > params.singlePhaseWarningKwp ? "Cân nhắc 3 pha" : "Phương án 1 pha";
   }
@@ -182,9 +224,8 @@ export function buildPlan(
 ): PlanResult {
   const storage = storageCapacity(monthlyKwh, batteryKwh, input.daytimeRatio, params);
   const savings = monthlySavingsForPlan(monthlyKwh, kwp, batteryKwh, storage, input, params);
-  const cost = input.electricityType === "industrial" ? null : investmentCost(kwp, batteryKwh, params);
-  const payback =
-    savings && cost && savings > 0 ? round1(cost / savings / 12) : null;
+  const cost = investmentCost(kwp, batteryKwh, input.electricityType, params);
+  const payback = savings && cost && savings > 0 ? round1(cost / savings / 12) : null;
 
   return {
     batteryKwh,
@@ -194,28 +235,46 @@ export function buildPlan(
     monthlySavings: savings,
     investmentCost: cost,
     paybackYears: payback,
-    phaseNote: planPhaseNote(kwp, input.phase, params, selected),
+    phaseNote: planPhaseNote(kwp, input.phase, input.electricityType, params, selected),
     selected,
   };
 }
 
-export function estimateSolar(input: EstimateInput, params: CalculatorParams): EstimateResult {
-  if (input.electricityType === "industrial") {
-    return {
-      monthlyKwh: null,
-      suggestedKwp: null,
-      areaM2: null,
-      monthlySavings: null,
-      yearlySavings: null,
-      lifetime30Savings: null,
-      investmentCost: null,
-      paybackYears: null,
-      phaseNote: "Chưa có dữ liệu sản xuất",
-      plans: [],
-      error: "Chưa có dữ liệu sản xuất",
-    };
+function computeProjection(yearlySavings: number | null, investment: number | null, escalationRate: number) {
+  if (!yearlySavings || !investment || yearlySavings <= 0 || investment <= 0) {
+    return { rows: [] as YearlyProjectionRow[], paybackEscalated: null as number | null, lifetime30: null as number | null };
   }
+  const rows: YearlyProjectionRow[] = [];
+  let cumulative = 0;
+  let paybackEscalated: number | null = null;
+  let lifetime30 = 0;
 
+  for (let year = 1; year <= 30; year++) {
+    // Suy giảm nhẹ tấm pin 0.5%/năm, tăng giá điện EVN theo escalationRate
+    const degradation = Math.pow(0.995, year - 1);
+    const tariffGrowth = Math.pow(1 + escalationRate, year - 1);
+    const annual = yearlySavings * degradation * tariffGrowth;
+    const prevCum = cumulative;
+    cumulative += annual;
+    lifetime30 = cumulative;
+
+    if (paybackEscalated === null && cumulative >= investment) {
+      const frac = (investment - prevCum) / annual;
+      paybackEscalated = round1(year - 1 + Math.max(0, Math.min(1, frac)));
+    }
+    if (year <= 10) {
+      rows.push({
+        year,
+        annualSavings: Math.round(annual),
+        cumulativeSavings: Math.round(cumulative),
+        netProfit: Math.round(cumulative - investment),
+      });
+    }
+  }
+  return { rows, paybackEscalated, lifetime30: Math.round(lifetime30) };
+}
+
+export function estimateSolar(input: EstimateInput, params: CalculatorParams): EstimateResult {
   const monthlyKwh = monthlyKwhFromBill(input, params);
   if (monthlyKwh == null) {
     return {
@@ -227,9 +286,12 @@ export function estimateSolar(input: EstimateInput, params: CalculatorParams): E
       lifetime30Savings: null,
       investmentCost: null,
       paybackYears: null,
-      phaseNote: "Chưa có dữ liệu",
+      paybackYearsEscalated: null,
+      co2TonsPerYear: null,
+      yearlyProjection: [],
+      phaseNote: "Vui lòng nhập hóa đơn điện > 0 VNĐ",
       plans: [],
-      error: "Chưa có dữ liệu",
+      error: "Vui lòng nhập hóa đơn tiền điện hàng tháng lớn hơn 0 VNĐ.",
     };
   }
 
@@ -242,17 +304,26 @@ export function estimateSolar(input: EstimateInput, params: CalculatorParams): E
 
   const selected = plans.find((p) => p.selected) ?? plans[0];
   const monthlySavings = selected?.monthlySavings ?? null;
+  const yearlySavings = monthlySavings != null ? monthlySavings * 12 : null;
+  const escalation = input.annualEscalationRate ?? 0.04;
+  const proj = computeProjection(yearlySavings, selected?.investmentCost ?? null, escalation);
+  const annualKwhProduced = kwp != null ? kwp * sunHours(input.electricityType, params) * 365 : null;
+  // Hệ số phát thải lưới điện Việt Nam ~ 0.6766 kg CO2/kWh
+  const co2TonsPerYear = annualKwhProduced != null ? round1((annualKwhProduced * 0.6766) / 1000) : null;
 
   return {
     monthlyKwh: round1(monthlyKwh),
     suggestedKwp: kwp,
     areaM2: area,
     monthlySavings,
-    yearlySavings: monthlySavings != null ? monthlySavings * 12 : null,
-    lifetime30Savings: monthlySavings != null ? monthlySavings * 12 * 30 : null,
+    yearlySavings,
+    lifetime30Savings: proj.lifetime30 ?? (yearlySavings != null ? yearlySavings * 30 : null),
     investmentCost: selected?.investmentCost ?? null,
     paybackYears: selected?.paybackYears ?? null,
-    phaseNote: phaseNote(kwp, input.phase, params),
+    paybackYearsEscalated: proj.paybackEscalated,
+    co2TonsPerYear,
+    yearlyProjection: proj.rows,
+    phaseNote: phaseNote(kwp, input.phase, input.electricityType, params),
     plans,
   };
 }
