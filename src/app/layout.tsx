@@ -27,10 +27,10 @@ export const metadata: Metadata = {
       "Thi công, lắp đặt, bảo trì, vệ sinh pin và sửa inverter hệ thống điện mặt trời tại Khánh Hòa. Khảo sát miễn phí.",
     images: [
       {
-        url: "/khoatom-future-hero.png",
+        url: "/hero.png",
         width: 1200,
         height: 630,
-        alt: "Công ty TNHH TMDV Công nghiệp hóa KHOATOM – Điện mặt trời & Hạ tầng năng lượng",
+        alt: "Công ty TNHH TMDV Công nghiệp hóa KHOATOM – Lắp đặt & bảo trì điện mặt trời áp mái Khánh Hòa",
       },
     ],
   },
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${SITE_NAME} – Thi công & bảo trì điện mặt trời Khánh Hòa`,
     description: "Thi công, bảo trì, vệ sinh pin và giải pháp điện mặt trời trọn gói tại Khánh Hòa.",
-    images: ["/khoatom-future-hero.png"],
+    images: ["/hero.png"],
   },
   robots: { index: true, follow: true },
   alternates: { canonical: SITE_URL },

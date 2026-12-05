@@ -5,33 +5,61 @@
 @theme {
   --color-khoatom-blue: #003da5;
   --color-khoatom-red: #e31e24;
-  --color-khoatom-green: #28a745;
-  --color-khoatom-navy: #1a368d;
-  --color-khoatom-dark: #1a2332;
-  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --color-khoatom-green: #16a34a;
+  --color-khoatom-navy: #0c224d;
+  --color-khoatom-dark: #0f172a;
+  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Roboto", sans-serif;
 }
 
 html {
   scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
   font-family: var(--font-sans);
-  color: #1a2332;
-  background: #fff;
+  color: #0f172a;
+  background: #ffffff;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.section-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}
+
+.section-eyebrow {
+  @apply mb-2 inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-blue-50 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-khoatom-blue;
 }
 
 .section-title {
-  @apply text-center text-2xl font-black text-khoatom-blue md:text-3xl;
+  @apply text-center text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl;
 }
 
-.section-title::before,
-.section-title::after {
-  content: "";
-  display: inline-block;
-  width: 48px;
-  height: 2px;
-  background: var(--color-khoatom-blue);
-  vertical-align: middle;
-  margin: 0 12px;
+.section-subtitle {
+  @apply mx-auto mt-3 max-w-2xl text-center text-sm leading-relaxed text-slate-600 md:text-base;
+}
+
+details.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+details.faq-item[open] .faq-chevron {
+  transform: rotate(180deg);
 }

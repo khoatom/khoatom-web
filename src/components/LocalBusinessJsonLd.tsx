@@ -14,17 +14,22 @@ export function LocalBusinessJsonLd({ name, phone, email, address }: Props) {
     "@type": "LocalBusiness",
     name,
     url: SITE_URL,
+    logo: `${SITE_URL}/logo.jpg`,
+    image: `${SITE_URL}/hero.png`,
     telephone: phone,
     email,
+    taxID: "4500670190",
+    priceRange: "$$",
+    openingHours: "Mo-Sa 08:00-17:30",
     address: {
       "@type": "PostalAddress",
       streetAddress: address,
       addressRegion: "Khánh Hòa",
       addressCountry: "VN",
     },
-    areaServed: ["Khánh Hòa", "Nha Trang", "Cam Ranh", "Cam Lâm", "Ninh Hòa", "Phan Rang"],
+    areaServed: ["Khánh Hòa", "Nha Trang", "Cam Ranh", "Cam Lâm", "Ninh Hòa", "Diên Khánh", "Vạn Ninh", "Phan Rang"],
     description:
-      "Thi công, lắp đặt, bảo trì và vệ sinh hệ thống năng lượng mặt trời áp mái tại Khánh Hòa.",
+      "Công ty TNHH TMDV Công nghiệp hóa KHOATOM chuyên thi công, lắp đặt, bảo trì, vệ sinh tấm pin và hệ thống SCADA điện mặt trời áp mái tại Khánh Hòa.",
     sameAs: [SITE_URL, GOOGLE_MAPS_URL],
   };
 
