@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   ArrowRight,
   BatteryCharging,
+  Box,
   Calculator,
   Clock,
   ExternalLink,
@@ -19,17 +20,25 @@ import {
   Zap,
 } from "lucide-react";
 import {
+  INDUSTRY_GROUPS,
   INSTALLED_ROOFTOP_SYSTEMS,
   TIME_SLOTS,
+  type IndustryGroupKey,
   type TimeSlotKey,
 } from "@/lib/rooftop-systems";
 
 export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolean }) {
+  const [group, setGroup] = useState<IndustryGroupKey>("all");
   const [selectedId, setSelectedId] = useState(INSTALLED_ROOFTOP_SYSTEMS[0].id);
   const [timeSlot, setTimeSlot] = useState<TimeSlotKey>("noon");
 
+  const visibleSystems = useMemo(() => {
+    if (group === "all") return INSTALLED_ROOFTOP_SYSTEMS;
+    return INSTALLED_ROOFTOP_SYSTEMS.filter((s) => s.industryGroup === group);
+  }, [group]);
+
   const system =
-    INSTALLED_ROOFTOP_SYSTEMS.find((s) => s.id === selectedId) ?? INSTALLED_ROOFTOP_SYSTEMS[0];
+    visibleSystems.find((s) => s.id === selectedId) ?? visibleSystems[0] ?? INSTALLED_ROOFTOP_SYSTEMS[0];
   const snap = system.snapshots[timeSlot];
   const hasBattery = system.batteryKwh > 0;
   const maxCurveKw = Math.max(...system.hourlyCurve.map((c) => c.kw), 1);
@@ -59,12 +68,11 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
             Giám sát trực quan chuẩn Lumentree
           </span>
           <h2 id="rooftop-lumentree-heading" className="section-title">
-            Hệ thống Điện Mặt Trời Áp Mái KHOATOM đã lắp đặt
+            Mô phỏng hệ thống Solar đa lĩnh vực (KHOATOM &amp; Thành viên TDC)
           </h2>
           <p className="section-subtitle">
-            Chọn từng công trình thực tế và khung giờ trong ngày để quan sát luồng năng lượng{" "}
-            <strong>PV ↔ Inverter ↔ Pin lưu trữ ↔ Tải ↔ Lưới EVN</strong>, đồng thời mở giám sát trực
-            tiếp trên{" "}
+            Tổng hợp hồ sơ thực tế từ <strong>Bệnh viện · Mỏ đá · Nhà xưởng · Trạm sạc EV · Trại tôm · Khách sạn/Homestay · Hộ gia đình</strong>{" "}
+            kèm bản vẽ 3D SketchUp và mô phỏng luồng năng lượng chuẩn{" "}
             <a
               href="https://lumentree.app/"
               target="_blank"
@@ -77,13 +85,47 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
           </p>
         </div>
 
-        {/* Bộ chọn công trình áp mái KHOATOM đã thi công */}
+        {/* Bộ lọc theo nhóm ngành nghề (Y tế, Công nghiệp, Trạm sạc, Khách sạn, Hộ gia đình) */}
+        <div className="mb-4 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Lọc công trình theo lĩnh vực">
+          {INDUSTRY_GROUPS.map((g) => {
+            const count =
+              g.key === "all"
+                ? INSTALLED_ROOFTOP_SYSTEMS.length
+                : INSTALLED_ROOFTOP_SYSTEMS.filter((s) => s.industryGroup === g.key).length;
+            const active = group === g.key;
+            return (
+              <button
+                key={g.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setGroup(g.key);
+                  const first =
+                    g.key === "all"
+                      ? INSTALLED_ROOFTOP_SYSTEMS[0]
+                      : INSTALLED_ROOFTOP_SYSTEMS.find((s) => s.industryGroup === g.key);
+                  if (first) setSelectedId(first.id);
+                }}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                  active
+                    ? "bg-emerald-600 text-white shadow-xs"
+                    : "border border-slate-200 bg-white text-slate-600 hover:border-emerald-500 hover:text-emerald-700"
+                }`}
+              >
+                {g.label} ({count})
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Bộ chọn công trình áp mái & công nghiệp KHOATOM – TV TDC */}
         <div
           className="mb-6 flex flex-wrap justify-center gap-2"
           role="tablist"
-          aria-label="Chọn hệ thống điện mặt trời áp mái đã lắp đặt"
+          aria-label="Chọn hệ thống điện mặt trời"
         >
-          {INSTALLED_ROOFTOP_SYSTEMS.map((item) => {
+          {visibleSystems.map((item) => {
             const active = item.id === system.id;
             return (
               <button
@@ -98,12 +140,17 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
                     : "border border-slate-200 bg-white text-slate-700 hover:border-khoatom-blue hover:text-khoatom-blue"
                 }`}
               >
-                <span className="block">{item.name.replace(/^Hệ thống (Áp mái |Hybrid )?/, "")}</span>
+                <span className="flex items-center gap-1.5">
+                  {item.visualType === "sketchup" && (
+                    <Box className={`h-3.5 w-3.5 shrink-0 ${active ? "text-emerald-300" : "text-khoatom-blue"}`} aria-hidden />
+                  )}
+                  <span>{item.shortLabel}</span>
+                </span>
                 <span
                   className={`text-[11px] font-medium ${active ? "text-blue-100" : "text-slate-500"}`}
                 >
                   {item.capacityKwp} kWp
-                  {item.batteryKwh > 0 ? ` • Pin ${item.batteryKwh} kWh` : " • 3 pha"}
+                  {item.batteryKwh > 0 ? ` • Pin ${item.batteryKwh} kWh` : ` • ${item.phase}`}
                 </span>
               </button>
             );
@@ -122,6 +169,9 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
                 </span>
                 <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-blue-100">
                   {system.customerType} • {system.phase}
+                </span>
+                <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
+                  {system.sourceBadge}
                 </span>
               </div>
               <h3 className="mt-1.5 text-lg font-extrabold sm:text-xl">{system.name}</h3>
@@ -383,15 +433,27 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
             {/* CỘT PHẢI (5/12): Thông số vận hành + Kết nối trực tiếp Lumentree.app */}
             <div className="flex flex-col justify-between gap-4 lg:col-span-5">
               <div>
-                <div className="relative mb-4 aspect-[16/9] overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
+                <div
+                  className={`relative mb-4 aspect-[16/10] overflow-hidden rounded-2xl border border-slate-200 ${
+                    system.visualType === "sketchup" ? "bg-slate-100" : "bg-slate-900"
+                  }`}
+                >
                   <Image
                     src={system.imageUrl}
-                    alt={system.name}
+                    alt={`${system.name} — ${system.visualLabel}`}
                     fill
                     sizes="(max-width: 1024px) 100vw, 40vw"
-                    className="object-cover"
+                    className={
+                      system.visualType === "sketchup"
+                        ? "object-contain p-2"
+                        : "object-cover"
+                    }
                   />
-                  <span className="absolute bottom-2.5 left-2.5 rounded-full bg-slate-950/75 px-3 py-1 text-xs font-bold text-white backdrop-blur">
+                  <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-khoatom-blue/90 px-2.5 py-1 text-[11px] font-bold text-white shadow-xs backdrop-blur">
+                    {system.visualType === "sketchup" && <Box className="h-3 w-3" aria-hidden />}
+                    {system.visualLabel}
+                  </span>
+                  <span className="absolute right-2.5 bottom-2.5 rounded-full bg-slate-950/80 px-3 py-1 text-xs font-bold text-white backdrop-blur">
                     Công suất {system.capacityKwp} kWp
                   </span>
                 </div>
