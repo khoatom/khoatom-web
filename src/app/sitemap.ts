@@ -19,6 +19,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.95,
     },
     {
+      url: `${SITE_URL}/ap-mai`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.92,
+    },
+    {
       url: `${SITE_URL}/dich-vu`,
       lastModified,
       changeFrequency: "monthly",

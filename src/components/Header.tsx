@@ -32,6 +32,7 @@ function NavItemLink({
     (isHome && pathname === "/" && !urlHash) ||
     (item.label === "Dịch vụ" && pathname === "/dich-vu") ||
     (item.label === "Báo giá" && pathname === "/bao-gia") ||
+    ((item.label === "Áp mái" || href === "/ap-mai") && pathname === "/ap-mai") ||
     (hashId && pathname === "/" && urlHash === `#${hashId}`);
 
   return (
@@ -69,6 +70,22 @@ export function Header({
   }, [pathname]);
 
   const sortedNav = [...navItems].sort((a, b) => a.sortOrder - b.sortOrder);
+  const hasRooftopTab = sortedNav.some(
+    (item) => item.href === "/ap-mai" || item.label.toLowerCase().includes("áp mái"),
+  );
+  const displayNav: NavItem[] = hasRooftopTab
+    ? sortedNav
+    : [
+        ...sortedNav.slice(0, 3),
+        {
+          id: "nav-ap-mai-auto",
+          label: "Áp mái",
+          href: "/ap-mai",
+          sortOrder: 3.5,
+          active: true,
+        },
+        ...sortedNav.slice(3),
+      ];
 
   const goHome = () => {
     setMenuOpen(false);
@@ -102,7 +119,7 @@ export function Header({
         </Link>
 
         <nav className="hidden items-center gap-5 lg:flex">
-          {sortedNav.map((item) => (
+          {displayNav.map((item) => (
             <NavItemLink key={item.id} item={item} pathname={pathname} urlHash={urlHash} activeNavLabel={activeNavLabel} />
           ))}
         </nav>
@@ -128,7 +145,7 @@ export function Header({
 
       {menuOpen && (
         <nav className="border-t bg-white px-4 py-3 lg:hidden">
-          {sortedNav.map((item) => (
+          {displayNav.map((item) => (
             <NavItemLink
               key={item.id}
               item={item}

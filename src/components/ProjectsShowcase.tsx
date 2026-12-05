@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Calculator, Cpu, MapPin, Phone, Sun, X, Zap } from "lucide-react";
+import { ArrowUpRight, Calculator, MapPin, Phone, X, Zap } from "lucide-react";
 import type { Project } from "@prisma/client";
 import { projectImageAlt } from "@/lib/imageAlt";
 
@@ -25,6 +25,27 @@ function inferCategory(p: Project): Exclude<CategoryKey, "all"> {
     return "infra";
   }
   return "solar";
+}
+
+function resolveProjectImage(p: Project): string {
+  if (p.imageUrl) return p.imageUrl;
+  const hay = `${p.title} ${p.location || ""}`.toLowerCase();
+  if (hay.includes("scada") || hay.includes("chatbot") || hay.includes("trạm sạc") || hay.includes("vinfast")) {
+    return "/images/sectors/sector-scada-om.jpg";
+  }
+  if (hay.includes("vt4") || hay.includes("vĩnh tân") || hay.includes("nhiệt điện") || hay.includes("trạm biến áp")) {
+    return "/images/sectors/sector-nmnd-nmtd.jpg";
+  }
+  if (hay.includes("gió") || hay.includes("quán thẻ") || hay.includes("muối")) {
+    return "/images/sectors/sector-nmdg.jpg";
+  }
+  if (hay.includes("hybrid") || hay.includes("hộ gia đình") || hay.includes("lưu trữ")) {
+    return "/images/sectors/sector-rooftop-hybrid.jpg";
+  }
+  if (hay.includes("vệ sinh") || hay.includes("o&m") || hay.includes("bảo trì")) {
+    return "/images/sectors/sector-cleaning-testing.jpg";
+  }
+  return "/images/sectors/sector-nmdmt.jpg";
 }
 
 export function ProjectsShowcase({
@@ -104,8 +125,7 @@ export function ProjectsShowcase({
 
         <div className={`grid grid-cols-1 gap-5 ${gridCols}`}>
           {filtered.map((p) => {
-            const cat = inferCategory(p);
-            const PlaceholderIcon = cat === "scada" ? Cpu : Sun;
+            const imgSrc = resolveProjectImage(p);
             return (
               <article
                 key={p.id}
@@ -116,25 +136,18 @@ export function ProjectsShowcase({
                   onClick={() => setSelected(p)}
                   className="flex flex-1 flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-khoatom-blue"
                 >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-                    {p.imageUrl ? (
-                      <Image
-                        src={p.imageUrl}
-                        alt={projectImageAlt(p.title, p.location, brandName)}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-cover transition duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0f2b63] via-[#123d8a] to-[#0d5a4e] p-5 text-white">
-                        <div className="rounded-2xl bg-white/10 p-3 ring-1 ring-white/20 backdrop-blur">
-                          <PlaceholderIcon className="h-7 w-7 text-emerald-300" aria-hidden />
-                        </div>
-                        <span className="text-[11px] font-semibold tracking-wider text-blue-100/90 uppercase">
-                          {cat === "scada" ? "SCADA & Trạm sạc" : "Điện mặt trời áp mái"}
-                        </span>
-                      </div>
-                    )}
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
+                    <Image
+                      src={imgSrc}
+                      alt={projectImageAlt(p.title, p.location, brandName)}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover transition duration-500 group-hover:scale-105"
+                    />
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-transparent"
+                    />
                     {p.capacity && (
                       <span className="absolute top-3 right-3 rounded-full bg-slate-950/75 px-3 py-1 text-xs font-bold text-white backdrop-blur">
                         {p.capacity}
@@ -188,23 +201,14 @@ export function ProjectsShowcase({
             >
               <X className="h-5 w-5" aria-hidden />
             </button>
-            <div className="relative aspect-video w-full bg-slate-100">
-              {selected.imageUrl ? (
-                <Image
-                  src={selected.imageUrl}
-                  alt={projectImageAlt(selected.title, selected.location, brandName)}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 672px"
-                  className="object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#0f2b63] via-[#123d8a] to-[#0d5a4e] text-white">
-                  <Sun className="h-12 w-12 text-emerald-300" aria-hidden />
-                  <p className="text-sm font-semibold text-blue-100">
-                    Công trình triển khai bởi {brandName}
-                  </p>
-                </div>
-              )}
+            <div className="relative aspect-video w-full bg-slate-900">
+              <Image
+                src={resolveProjectImage(selected)}
+                alt={projectImageAlt(selected.title, selected.location, brandName)}
+                fill
+                sizes="(max-width: 768px) 100vw, 672px"
+                className="object-cover"
+              />
             </div>
             <div className="space-y-4 p-6">
               <div>

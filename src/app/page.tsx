@@ -30,8 +30,10 @@ import { Footer } from "@/components/Footer";
 import { ContactBox } from "@/components/ContactBox";
 import { GoogleMapEmbed } from "@/components/GoogleMapEmbed";
 import { BenefitsSection } from "@/components/BenefitsSection";
+import { EnergySectorsSection } from "@/components/EnergySectorsSection";
 import { ProcessSection } from "@/components/ProcessSection";
 import { ProjectsShowcase } from "@/components/ProjectsShowcase";
+import { RooftopLumentreeShowcase } from "@/components/RooftopLumentreeShowcase";
 import { FloatingContact } from "@/components/FloatingContact";
 import { HomeHashRedirect } from "@/components/HomeHashRedirect";
 import { LocalBusinessJsonLd } from "@/components/LocalBusinessJsonLd";
@@ -86,7 +88,26 @@ function resolveServiceHref(title: string): string {
   if (t.includes("lắp đặt") || t.includes("áp mái")) {
     return "/lap-dat-dien-mat-troi-khanh-hoa";
   }
+  if (t.includes("giám sát") || t.includes("scada")) {
+    return "/ap-mai";
+  }
   return "/dich-vu";
+}
+
+function resolveServiceFallbackImage(title: string): string {
+  const t = title.toLowerCase();
+  if (t.includes("giám sát") || t.includes("scada")) return "/images/sectors/sector-scada-om.jpg";
+  if (t.includes("bảo trì") || t.includes("vệ sinh") || t.includes("sửa chữa")) {
+    return "/images/sectors/sector-cleaning-testing.jpg";
+  }
+  if (t.includes("farm") || t.includes("nhà máy") || t.includes("nmdmt")) {
+    return "/images/sectors/sector-nmdmt.jpg";
+  }
+  if (t.includes("gió") || t.includes("muối")) return "/images/sectors/sector-nmdg.jpg";
+  if (t.includes("nhiệt điện") || t.includes("thủy điện") || t.includes("trạm")) {
+    return "/images/sectors/sector-nmnd-nmtd.jpg";
+  }
+  return "/images/sectors/sector-rooftop-hybrid.jpg";
 }
 
 function toReadableHeading(raw: string): string {
@@ -304,7 +325,7 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              {/* Cột phải: Ảnh công trình điện mặt trời thực tế sắc nét */}
+              {/* Cột phải: Ảnh công trình điện mặt trời thực tế với hiệu ứng chuyển động mượt */}
               <div className="lg:col-span-5">
                 <div className="relative">
                   <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-xl shadow-slate-900/10">
@@ -314,12 +335,22 @@ export default async function HomePage() {
                       fill
                       priority
                       sizes="(max-width: 1024px) 100vw, 44vw"
-                      className="object-cover"
+                      className="animate-ken-burns object-cover"
                     />
                     <div
                       aria-hidden
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/60 to-transparent"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/70 to-transparent"
                     />
+                    <Link
+                      href="/ap-mai"
+                      className="animate-float-gentle absolute top-3 right-3 inline-flex items-center gap-2 rounded-full border border-white/25 bg-slate-950/75 px-3 py-1.5 text-[11px] font-bold text-white shadow-lg backdrop-blur transition hover:bg-emerald-700"
+                    >
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-pulse-beacon absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                      </span>
+                      Giám sát Lumentree 24/7
+                    </Link>
                     <div className="absolute right-3 bottom-3 left-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-white">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/75 px-3 py-1 backdrop-blur">
                         <MapPin className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
@@ -385,6 +416,12 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {/* LĨNH VỰC QUẢN LÝ VẬN HÀNH ĐA NĂNG LƯỢNG (NMĐMT · NMĐG · NMNĐ · NMTĐ · SCADA) */}
+        <EnergySectorsSection />
+
+        {/* HỆ THỐNG ÁP MÁI ĐÃ LẮP ĐẶT & GIÁM SÁT TRỰC QUAN LUMENTREE (HÌNH ĐỘNG LUỒNG ĐIỆN) */}
+        <RooftopLumentreeShowcase compact />
+
         {/* DỊCH VỤ CỦA CHÚNG TÔI */}
         <section
           id="dich-vu-tom-tat"
@@ -406,27 +443,27 @@ export default async function HomePage() {
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {data.services.map((svc) => {
                 const detailHref = resolveServiceHref(svc.title);
+                const svcImage = svc.imageUrl || resolveServiceFallbackImage(svc.title);
                 return (
                   <article
                     key={svc.id}
                     className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
                   >
-                    <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-blue-50 via-slate-50 to-emerald-50/70">
-                      {svc.imageUrl ? (
-                        <Image
-                          src={svc.imageUrl}
-                          alt={serviceImageAlt(svc.title, s.brandName)}
-                          fill
-                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                          className="object-cover transition duration-300 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-khoatom-blue/80">
-                          <div className="rounded-2xl bg-white/90 p-3.5 shadow-sm ring-1 ring-blue-100 transition group-hover:scale-105">
-                            {resolveServiceIcon(svc.icon, svc.title)}
-                          </div>
-                        </div>
-                      )}
+                    <div className="relative aspect-[16/10] overflow-hidden bg-slate-900">
+                      <Image
+                        src={svcImage}
+                        alt={serviceImageAlt(svc.title, s.brandName)}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                        className="object-cover transition duration-500 group-hover:scale-105"
+                      />
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent"
+                      />
+                      <div className="absolute bottom-2.5 left-2.5 rounded-xl bg-white/90 p-2 text-khoatom-blue shadow-sm backdrop-blur">
+                        {resolveServiceIcon(svc.icon, svc.title)}
+                      </div>
                     </div>
 
                     <div className="flex flex-1 flex-col p-5">

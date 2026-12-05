@@ -63,3 +63,90 @@ details.faq-item summary::-webkit-details-marker {
 details.faq-item[open] .faq-chevron {
   transform: rotate(180deg);
 }
+
+@keyframes energy-flow {
+  from {
+    stroke-dashoffset: 48;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes energy-flow-reverse {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 48;
+  }
+}
+
+@keyframes float-gentle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes ken-burns-slow {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.07) translate3d(-1%, -1%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pulse-beacon {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.animate-energy-flow {
+  stroke-dasharray: 7 9;
+  animation: energy-flow 1.35s linear infinite;
+}
+
+.animate-energy-flow-reverse {
+  stroke-dasharray: 7 9;
+  animation: energy-flow-reverse 1.35s linear infinite;
+}
+
+.animate-float-gentle {
+  animation: float-gentle 4.8s ease-in-out infinite;
+}
+
+.animate-ken-burns {
+  animation: ken-burns-slow 24s ease-in-out infinite;
+}
+
+.animate-pulse-beacon {
+  animation: pulse-beacon 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-energy-flow,
+  .animate-energy-flow-reverse,
+  .animate-float-gentle,
+  .animate-ken-burns,
+  .animate-pulse-beacon {
+    animation: none;
+  }
+}
