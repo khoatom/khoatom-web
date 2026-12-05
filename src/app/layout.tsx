@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HashScrollHandler } from "@/components/HashScrollHandler";
+import { WindTurbineCursor } from "@/components/WindTurbineCursor";
 import { DEFAULT_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="vi">
       <body>
         <HashScrollHandler />
+        <WindTurbineCursor />
         {children}
       </body>
     </html>

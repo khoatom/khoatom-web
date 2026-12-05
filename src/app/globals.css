@@ -206,6 +206,20 @@ details.faq-item[open] .faq-chevron {
   animation: blob-drift 16s ease-in-out infinite;
 }
 
+.wind-cursor-rotor {
+  animation: spin-very-slow 1.8s linear infinite;
+}
+
+html.has-wind-cursor,
+html.has-wind-cursor body,
+html.has-wind-cursor a,
+html.has-wind-cursor button,
+html.has-wind-cursor summary,
+html.has-wind-cursor [role="button"],
+html.has-wind-cursor [role="tab"] {
+  cursor: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-energy-flow,
   .animate-energy-flow-reverse,
@@ -215,7 +229,8 @@ details.faq-item[open] .faq-chevron {
   .animate-marquee-left,
   .animate-marquee-right,
   .animate-spin-slow,
-  .animate-blob-drift {
+  .animate-blob-drift,
+  .wind-cursor-rotor {
     animation: none;
   }
 }

@@ -207,6 +207,10 @@ export default async function HomePage() {
   const highlights = parseHighlights(s.heroHighlights);
   const phoneClean = s.phone1.replace(/[^\d+]/g, "");
 
+  const isDefaultHeroTitle =
+    s.heroTitleBlue.trim().toLowerCase().includes("điện mặt trời") &&
+    s.heroTitleRed.trim().toLowerCase().includes("năng lượng bền vững");
+
   const heroPrimaryLine =
     s.heroTitleBlue.trim().toUpperCase() === s.brandName.trim().toUpperCase()
       ? toReadableHeading(s.heroTitleRed)
@@ -267,11 +271,23 @@ export default async function HomePage() {
 
                 <h1
                   id="hero-heading"
-                  className="text-3xl font-black leading-[1.15] tracking-tight text-slate-900 sm:text-4xl lg:text-[2.75rem]"
+                  className="text-3xl font-black leading-[1.16] tracking-tight text-slate-900 sm:text-4xl lg:text-[2.65rem]"
                 >
-                  <span className="block">{heroPrimaryLine}</span>
-                  {heroSecondaryLine && (
-                    <span className="mt-1.5 block text-khoatom-blue">{heroSecondaryLine}</span>
+                  {isDefaultHeroTitle ? (
+                    <>
+                      <span className="block">Giải pháp Điện mặt trời áp mái</span>
+                      <span className="mt-1 block text-khoatom-blue">&amp; Năng lượng bền vững</span>
+                      <span className="mt-1 block text-khoatom-blue">
+                        cho Hộ gia đình <span className="text-khoatom-green">+</span> Doanh nghiệp
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="block">{heroPrimaryLine}</span>
+                      {heroSecondaryLine && (
+                        <span className="mt-1.5 block text-khoatom-blue">{heroSecondaryLine}</span>
+                      )}
+                    </>
                   )}
                 </h1>
 
