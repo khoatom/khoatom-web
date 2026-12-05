@@ -29,8 +29,10 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { ContactBox } from "@/components/ContactBox";
 import { GoogleMapEmbed } from "@/components/GoogleMapEmbed";
+import { AnimatedHeroBackground } from "@/components/AnimatedHeroBackground";
 import { BenefitsSection } from "@/components/BenefitsSection";
 import { EnergySectorsSection } from "@/components/EnergySectorsSection";
+import { PartnerLogosStrip } from "@/components/PartnerLogosStrip";
 import { ProcessSection } from "@/components/ProcessSection";
 import { ProjectsShowcase } from "@/components/ProjectsShowcase";
 import { RooftopLumentreeShowcase } from "@/components/RooftopLumentreeShowcase";
@@ -247,19 +249,12 @@ export default async function HomePage() {
       <Header settings={s} navItems={data.navItems} />
 
       <main id="main-content">
-        {/* HERO SECTION — Sáng rõ, cân đối above-the-fold, chuẩn LCP & SEO */}
+        {/* HERO SECTION — Nền động năng lượng SVG, sáng rõ, chuẩn LCP & SEO */}
         <section
           aria-labelledby="hero-heading"
-          className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-br from-[#f4f8ff] via-white to-[#f0fdf4]/70"
+          className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-br from-[#eef5ff] via-white to-[#ecfdf5]/80"
         >
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-blue-200/30 blur-3xl"
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -bottom-24 left-0 h-80 w-80 rounded-full bg-emerald-200/25 blur-3xl"
-          />
+          <AnimatedHeroBackground />
 
           <div className="relative mx-auto max-w-7xl px-4 py-10 sm:py-12 lg:py-14">
             <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
@@ -415,6 +410,9 @@ export default async function HomePage() {
             </p>
           </div>
         </section>
+
+        {/* DẢI LOGO THƯƠNG HIỆU INVERTER & TẤM PIN MẶT TRỜI TIER 1 */}
+        <PartnerLogosStrip />
 
         {/* LĨNH VỰC QUẢN LÝ VẬN HÀNH ĐA NĂNG LƯỢNG (NMĐMT · NMĐG · NMNĐ · NMTĐ · SCADA) */}
         <EnergySectorsSection />

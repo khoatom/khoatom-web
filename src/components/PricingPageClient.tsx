@@ -1,14 +1,81 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
-import { ArrowDown, Check } from "lucide-react";
+import { ArrowDown, Check, ExternalLink, FileText, ShieldCheck } from "lucide-react";
 import type { ComparisonRow, PricingPackage } from "@prisma/client";
 import { parseLines } from "@/lib/parse";
+import {
+  EVN_QD_2892,
+  VIETNAMSOLAR_ENTERPRISE_COMBOS,
+  VIETNAMSOLAR_HYBRID_PACKAGES,
+  VIETNAMSOLAR_ONGRID_PACKAGES,
+  type PartnerPackageItem,
+} from "@/lib/vietnamsolar-pricing";
 import { cn } from "@/lib/utils";
 
+type PartnerTab = "ongrid" | "hybrid" | "enterprise" | "evn";
+
 function normalizeFeatureText(line: string) {
-  // Chống lỗi đơn vị phổ biến: "Lưu trữ 5kWp" -> "Lưu trữ 5 kWh"
   return line.replace(/(lưu\s*trữ\s*\d+(?:[.,]\d+)?\s*)kWp/gi, "$1kWh");
+}
+
+function defaultPackageImage(index: number): string {
+  const images = [
+    "/hero.png",
+    "/images/sectors/sector-rooftop-hybrid.jpg",
+    "/images/sectors/sector-nmdmt.jpg",
+  ];
+  return images[index % images.length];
+}
+
+function PartnerPackageGrid({
+  items,
+  onSelect,
+}: {
+  items: PartnerPackageItem[];
+  onSelect: () => void;
+}) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((item) => (
+        <article
+          key={item.name}
+          className={cn(
+            "relative flex flex-col rounded-2xl border bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md",
+            item.popular ? "border-khoatom-green ring-2 ring-khoatom-green/25" : "border-slate-200",
+          )}
+        >
+          {item.popular && (
+            <span className="absolute -top-2.5 right-4 rounded-full bg-khoatom-green px-3 py-0.5 text-[11px] font-bold text-white shadow-xs">
+              ĐỀ XUẤT 2026
+            </span>
+          )}
+          <span className="mb-1 w-fit rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-khoatom-blue">
+            {item.billRange}
+          </span>
+          <h3 className="text-base font-black text-slate-900">{item.name}</h3>
+          <p className="mt-1 text-xs font-medium text-slate-500">
+            {item.capacity} • {item.storage}
+          </p>
+          <p className="mt-2 text-xs font-bold text-khoatom-green">Tiết kiệm {item.savings}</p>
+          <p className="mt-2 flex-1 rounded-xl bg-slate-50 p-2.5 text-xs leading-relaxed text-slate-600">
+            {item.equipment}
+          </p>
+          <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+            <span className="text-lg font-black text-khoatom-red">{item.price}</span>
+            <button
+              type="button"
+              onClick={onSelect}
+              className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold text-khoatom-blue transition hover:bg-khoatom-blue hover:text-white"
+            >
+              Ước tính <ArrowDown className="h-3 w-3" />
+            </button>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
 }
 
 export function PricingPageClient({
@@ -18,6 +85,8 @@ export function PricingPageClient({
   packages: PricingPackage[];
   comparisonRows: ComparisonRow[];
 }) {
+  const [partnerTab, setPartnerTab] = useState<PartnerTab>("hybrid");
+
   function scrollToEstimator() {
     const el = document.getElementById("uoc-tinh-nhanh");
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -27,15 +96,15 @@ export function PricingPageClient({
     <>
       <div className="mb-5">
         <h2 className="text-xl font-black text-khoatom-blue md:text-2xl">
-          Các gói lắp đặt điện mặt trời trọn gói
+          Các gói lắp đặt điện mặt trời trọn gói KHOATOM
         </h2>
         <p className="mt-1 text-sm text-gray-500">
-          Đã bao gồm khảo sát, thiết kế, vật tư chính hãng, thi công hoàn thiện và giám sát online 24/7.
+          Đã bao gồm khảo sát, thiết kế, vật tư chính hãng CO/CQ, thi công hoàn thiện và giám sát online 24/7.
         </p>
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3">
-        {packages.map((pkg) => (
+        {packages.map((pkg, idx) => (
           <div
             key={pkg.id}
             className={cn(
@@ -48,16 +117,14 @@ export function PricingPageClient({
                 PHỔ BIẾN NHẤT
               </span>
             )}
-            <div className="relative mb-3 h-24 overflow-hidden rounded-lg bg-gradient-to-br from-amber-100 to-blue-100">
-              {pkg.imageUrl && (
-                <Image
-                  src={pkg.imageUrl}
-                  alt={pkg.name}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 260px"
-                  className="object-cover"
-                />
-              )}
+            <div className="relative mb-3 h-28 overflow-hidden rounded-lg bg-slate-100">
+              <Image
+                src={pkg.imageUrl || defaultPackageImage(idx)}
+                alt={pkg.name}
+                fill
+                sizes="(max-width: 768px) 100vw, 260px"
+                className="object-cover"
+              />
             </div>
             <h3 className="font-black text-khoatom-blue">{pkg.name}</h3>
             <p className="text-sm text-gray-500">Công suất: {pkg.kwp}</p>
@@ -87,12 +154,155 @@ export function PricingPageClient({
         ))}
       </div>
 
+      {/* Bảng giá niêm yết 2026 theo đối tác Vietnam Solar + Biểu giá điện mới EVN QĐ 2892/QĐ-BCT */}
+      <div className="mt-12 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-5 sm:p-6">
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-0.5 text-[11px] font-bold text-emerald-800">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+              Đối tác chính thức Vietnam Solar • Biểu giá EVN mới nhất 2026
+            </span>
+            <h2 className="mt-2 text-lg font-black text-slate-900 md:text-xl">
+              Bảng giá lắp đặt trọn gói 2026 &amp; Biểu giá điện QĐ 2892/QĐ-BCT
+            </h2>
+            <p className="mt-1 text-xs text-slate-600">
+              Tham khảo niêm yết chính thức từ đối tác{" "}
+              <a
+                href="https://vietnamsolar.vn/lap-dat-dien-mat-troi/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-0.5 font-bold text-khoatom-blue underline"
+              >
+                vietnamsolar.vn <ExternalLink className="h-3 w-3" />
+              </a>{" "}
+              và biểu giá điện EVN hiệu lực từ <strong>{EVN_QD_2892.effectiveDate}</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div className="mb-5 flex flex-wrap gap-2" role="tablist">
+          {(
+            [
+              ["hybrid", "Hybrid Lưu trữ (5–30 kWp)"],
+              ["ongrid", "Hòa lưới (5–20 kWp)"],
+              ["enterprise", "Combo Nhà xưởng (57–200 kWp)"],
+              ["evn", "Biểu giá EVN QĐ 2892"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={partnerTab === key}
+              onClick={() => setPartnerTab(key)}
+              className={cn(
+                "rounded-full px-3.5 py-1.5 text-xs font-bold transition",
+                partnerTab === key
+                  ? "bg-khoatom-blue text-white shadow-xs"
+                  : "border border-slate-200 bg-white text-slate-600 hover:border-khoatom-blue hover:text-khoatom-blue",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {partnerTab === "hybrid" && (
+          <PartnerPackageGrid items={VIETNAMSOLAR_HYBRID_PACKAGES} onSelect={scrollToEstimator} />
+        )}
+        {partnerTab === "ongrid" && (
+          <PartnerPackageGrid items={VIETNAMSOLAR_ONGRID_PACKAGES} onSelect={scrollToEstimator} />
+        )}
+        {partnerTab === "enterprise" && (
+          <PartnerPackageGrid items={VIETNAMSOLAR_ENTERPRISE_COMBOS} onSelect={scrollToEstimator} />
+        )}
+        {partnerTab === "evn" && (
+          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <p className="flex items-center gap-1.5 text-sm font-black text-khoatom-blue">
+                <FileText className="h-4 w-4" aria-hidden />
+                Quyết định {EVN_QD_2892.decisionNumber} (hiệu lực {EVN_QD_2892.effectiveDate})
+              </p>
+              <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900">
+                Giá bình quân: 2.159,9037 đ/kWh (chưa VAT 8%)
+              </span>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <h3 className="mb-2 text-xs font-black tracking-wide text-slate-700 uppercase">
+                  1. Giá bán lẻ điện sinh hoạt (5 bậc mới)
+                </h3>
+                <table className="w-full overflow-hidden rounded-lg border text-xs">
+                  <thead className="bg-slate-100 text-slate-700">
+                    <tr>
+                      <th className="p-2 text-left">Bậc thang</th>
+                      <th className="p-2 text-right">Chưa VAT</th>
+                      <th className="p-2 text-right">Gồm VAT 8%</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {EVN_QD_2892.residentialTiers.map((t, i) => (
+                      <tr key={t.tier} className={i % 2 ? "bg-slate-50/70" : "bg-white"}>
+                        <td className="border-t p-2 font-medium">{t.tier}</td>
+                        <td className="border-t p-2 text-right tabular-nums">
+                          {t.price.toLocaleString("vi-VN")} đ
+                        </td>
+                        <td className="border-t p-2 text-right font-bold text-khoatom-blue tabular-nums">
+                          {Math.round(t.price * 1.08).toLocaleString("vi-VN")} đ
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div>
+                <h3 className="mb-2 text-xs font-black tracking-wide text-slate-700 uppercase">
+                  2. Giá 3 khung giờ (Hạ áp ≤ 01 kV, chưa VAT)
+                </h3>
+                <table className="w-full overflow-hidden rounded-lg border text-xs">
+                  <thead className="bg-slate-100 text-slate-700">
+                    <tr>
+                      <th className="p-2 text-left">Nhóm khách hàng</th>
+                      <th className="p-2 text-right">Bình thường</th>
+                      <th className="p-2 text-right">Thấp điểm</th>
+                      <th className="p-2 text-right">Cao điểm</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="bg-white">
+                      <td className="border-t p-2 font-medium">Kinh doanh</td>
+                      <td className="border-t p-2 text-right tabular-nums">3.089 đ</td>
+                      <td className="border-t p-2 text-right tabular-nums">1.880 đ</td>
+                      <td className="border-t p-2 text-right font-bold text-khoatom-red tabular-nums">5.313 đ</td>
+                    </tr>
+                    <tr className="bg-slate-50/70">
+                      <td className="border-t p-2 font-medium">Sạc xe điện</td>
+                      <td className="border-t p-2 text-right tabular-nums">2.700 đ</td>
+                      <td className="border-t p-2 text-right tabular-nums">1.620 đ</td>
+                      <td className="border-t p-2 text-right font-bold text-khoatom-red tabular-nums">4.212 đ</td>
+                    </tr>
+                    <tr className="bg-white">
+                      <td className="border-t p-2 font-medium">Sản xuất &amp; Lưu trú</td>
+                      <td className="border-t p-2 text-right tabular-nums">1.966 đ</td>
+                      <td className="border-t p-2 text-right tabular-nums">1.274 đ</td>
+                      <td className="border-t p-2 text-right font-bold text-khoatom-red tabular-nums">3.586 đ</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="mt-10">
         <h2 className="text-lg font-black text-khoatom-blue md:text-xl">
           Bảng so sánh nhanh 3 phân khúc phổ biến
         </h2>
         <p className="mt-1 mb-4 text-xs text-gray-500">
-          Mức giá tham khảo theo cấu hình cơ bản (hòa lưới bám tải / hybrid tiêu chuẩn); đơn giá thực tế phụ thuộc loại mái, hệ pin lưu trữ và thiết bị lựa chọn.
+          Mức giá tham khảo theo cấu hình tiêu chuẩn; đơn giá thực tế phụ thuộc loại mái, hệ pin lưu trữ và thương hiệu thiết bị lựa chọn.
         </p>
         <div className="overflow-x-auto rounded-xl border">
           <table className="w-full min-w-[560px] text-sm">

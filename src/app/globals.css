@@ -119,6 +119,46 @@ details.faq-item[open] .faq-chevron {
   }
 }
 
+@keyframes marquee-left {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes marquee-right {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+@keyframes spin-very-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes blob-drift {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(26px, -18px, 0) scale(1.06);
+  }
+  66% {
+    transform: translate3d(-18px, 16px, 0) scale(0.96);
+  }
+}
+
 .animate-energy-flow {
   stroke-dasharray: 7 9;
   animation: energy-flow 1.35s linear infinite;
@@ -141,12 +181,41 @@ details.faq-item[open] .faq-chevron {
   animation: pulse-beacon 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
 }
 
+.animate-marquee-left {
+  display: flex;
+  width: max-content;
+  animation: marquee-left 34s linear infinite;
+}
+
+.animate-marquee-right {
+  display: flex;
+  width: max-content;
+  animation: marquee-right 38s linear infinite;
+}
+
+.marquee-wrap:hover .animate-marquee-left,
+.marquee-wrap:hover .animate-marquee-right {
+  animation-play-state: paused;
+}
+
+.animate-spin-slow {
+  animation: spin-very-slow 46s linear infinite;
+}
+
+.animate-blob-drift {
+  animation: blob-drift 16s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-energy-flow,
   .animate-energy-flow-reverse,
   .animate-float-gentle,
   .animate-ken-burns,
-  .animate-pulse-beacon {
+  .animate-pulse-beacon,
+  .animate-marquee-left,
+  .animate-marquee-right,
+  .animate-spin-slow,
+  .animate-blob-drift {
     animation: none;
   }
 }

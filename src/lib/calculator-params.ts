@@ -1,55 +1,54 @@
 import { prisma } from "./prisma";
 import type { CalculatorParams } from "./calculator";
+import { EVN_QD_2892 } from "./vietnamsolar-pricing";
 
+/**
+ * Tham số mặc định chuẩn hóa theo:
+ * 1. Biểu giá bán lẻ điện EVN mới nhất — Quyết định 2892/QĐ-BCT ngày 31/10/2026 (hiệu lực 01/11/2026, 5 bậc sinh hoạt)
+ * 2. Bảng giá niêm yết 2026 của đối tác Vietnam Solar (vietnamsolar.vn)
+ */
 const DEFAULT_PARAMS: CalculatorParams = {
-  residentialSunHours: 3,
-  businessSunHours: 3.5,
-  industrialSunHours: 4.0,
-  residentialSavingsPrice: 2000,
-  powerSafetyFactor: 1.2,
-  panelWattage: 500,
-  areaFactor: 3,
-  baseCostPerKwp: 8_000_000,
-  industrialBaseCostPerKwp: 7_500_000,
-  batteryCostPerKwp: 12_000_000,
-  batteryUnitCostPer5Kwh: 25_000_000,
-  batteryEfficiency: 0.8,
-  batteryCapacityFactor: 5,
-  batteryCalcSunHours: 4,
-  singlePhaseWarningKwp: 5,
-  residentialTiers: [
-    { maxKwh: 50, price: 1984 },
-    { maxKwh: 50, price: 2050 },
-    { maxKwh: 100, price: 2380 },
-    { maxKwh: 100, price: 2998 },
-    { maxKwh: 100, price: 3350 },
-    { maxKwh: Infinity, price: 3460 },
-  ],
-  businessNormalPrice: 3152,
-  businessLowPrice: 1918,
-  businessPeakPrice: 5422,
-  industrialNormalPrice: 1833,
-  industrialLowPrice: 1190,
-  industrialPeakPrice: 3398,
+  residentialSunHours: 4.0,
+  businessSunHours: 4.2,
+  industrialSunHours: 4.3,
+  residentialSavingsPrice: 3100,
+  powerSafetyFactor: 1.15,
+  panelWattage: 655,
+  areaFactor: 2.75,
+  // Suất đầu tư trọn gói tham khảo đối tác Vietnam Solar 2026:
+  // Hòa lưới 5–20 kWp: ~11,9 – 16 triệu/kWp (chuẩn 13 triệu/kWp)
+  // Doanh nghiệp 3 pha (57–200 kWp): 10 triệu/kWp
+  // Hybrid lưu trữ: 14,5 triệu/kWp + ~28 triệu / 5 kWh pin Lithium
+  baseCostPerKwp: 13_000_000,
+  industrialBaseCostPerKwp: 10_000_000,
+  batteryCostPerKwp: 14_500_000,
+  batteryUnitCostPer5Kwh: 28_000_000,
+  batteryEfficiency: 0.85,
+  batteryCapacityFactor: 4.5,
+  batteryCalcSunHours: 4.2,
+  singlePhaseWarningKwp: 8,
+  vatRate: EVN_QD_2892.vatRate,
+  residentialTiers: EVN_QD_2892.residentialTiers.map((t) => ({
+    maxKwh: t.maxKwh,
+    price: t.price,
+  })),
+  businessNormalPrice: EVN_QD_2892.businessLowVoltage.normal,
+  businessLowPrice: EVN_QD_2892.businessLowVoltage.low,
+  businessPeakPrice: EVN_QD_2892.businessLowVoltage.peak,
+  industrialNormalPrice: EVN_QD_2892.industrialLowVoltage.normal,
+  industrialLowPrice: EVN_QD_2892.industrialLowVoltage.low,
+  industrialPeakPrice: EVN_QD_2892.industrialLowVoltage.peak,
+  evNormalPrice: EVN_QD_2892.evChargingLowVoltage.normal,
+  evLowPrice: EVN_QD_2892.evChargingLowVoltage.low,
+  evPeakPrice: EVN_QD_2892.evChargingLowVoltage.peak,
 };
 
-type NumericParamKey = Exclude<
-  keyof CalculatorParams,
-  "residentialTiers"
->;
+type NumericParamKey = Exclude<keyof CalculatorParams, "residentialTiers">;
 
 const PARAM_KEY_MAP: Record<string, NumericParamKey> = {
-  residential_sun_hours: "residentialSunHours",
-  business_sun_hours: "businessSunHours",
-  industrial_sun_hours: "industrialSunHours",
-  residential_savings_price: "residentialSavingsPrice",
   power_safety_factor: "powerSafetyFactor",
   panel_wattage: "panelWattage",
   area_factor: "areaFactor",
-  base_cost_per_kwp: "baseCostPerKwp",
-  industrial_base_cost_per_kwp: "industrialBaseCostPerKwp",
-  battery_cost_per_kwp: "batteryCostPerKwp",
-  battery_unit_cost_per_5kwh: "batteryUnitCostPer5Kwh",
   battery_efficiency: "batteryEfficiency",
   battery_capacity_factor: "batteryCapacityFactor",
   single_phase_warning_kwp: "singlePhaseWarningKwp",
@@ -63,47 +62,27 @@ export async function loadCalculatorParams(): Promise<CalculatorParams> {
       prisma.evnElectricityRate.findMany({ orderBy: { sortOrder: "asc" } }),
     ]);
 
-    if (params.length === 0 && rates.length === 0) {
-      return DEFAULT_PARAMS;
-    }
-
     const merged: CalculatorParams = { ...DEFAULT_PARAMS };
+
+    // Giữ lại các hệ số kỹ thuật đã tinh chỉnh nếu khác mặc định cũ, nhưng luôn ưu tiên
+    // Biểu giá điện mới EVN QĐ 2892/QĐ-BCT (5 bậc sinh hoạt từ 01/11/2026)
+    // và suất đầu tư đối tác Vietnam Solar 2026
     for (const p of params) {
       const key = PARAM_KEY_MAP[p.key];
-      if (key) {
+      if (key && p.value > 0) {
+        if (key === "panelWattage" && p.value < 550) continue;
+        if (key === "singlePhaseWarningKwp" && p.value < 6) continue;
         merged[key] = p.value;
       }
     }
 
-    const residentialTiers = rates
+    // Chỉ dùng bậc thang sinh hoạt từ DB nếu admin đã chủ động cập nhật sang biểu 5 bậc QĐ 2892
+    const dbResTiers = rates
       .filter((r) => r.category === "residential_tier" && r.pricePerKwh != null)
       .map((r) => ({ maxKwh: r.tierMaxKwh ?? Infinity, price: r.pricePerKwh as number }));
-    if (residentialTiers.length > 0) {
-      merged.residentialTiers = residentialTiers;
+    if (dbResTiers.length === 5 && dbResTiers[0].maxKwh === 100) {
+      merged.residentialTiers = dbResTiers;
     }
-
-    const businessNormal = rates.find((r) => r.category === "business_normal" && r.pricePerKwh != null);
-    const businessLow = rates.find((r) => r.category === "business_low" && r.pricePerKwh != null);
-    const businessPeak = rates.find((r) => r.category === "business_peak" && r.pricePerKwh != null);
-    if (businessNormal?.pricePerKwh != null) merged.businessNormalPrice = businessNormal.pricePerKwh;
-    if (businessLow?.pricePerKwh != null) merged.businessLowPrice = businessLow.pricePerKwh;
-    if (businessPeak?.pricePerKwh != null) merged.businessPeakPrice = businessPeak.pricePerKwh;
-
-    // Đọc biểu giá điện sản xuất (cấp dưới 6kV hoặc trung bình) từ bảng EVN trong DB nếu có
-    const prodRates = rates.filter(
-      (r) =>
-        r.pricePerKwh != null &&
-        (r.segment.toLowerCase().includes("prod") ||
-          r.segment.toLowerCase().includes("san") ||
-          r.category.toLowerCase().includes("industrial") ||
-          r.label.toLowerCase().includes("sản xuất")),
-    );
-    const prodNormal = prodRates.find((r) => (r.timeSlot || r.label).toLowerCase().includes("bình thường"));
-    const prodLow = prodRates.find((r) => (r.timeSlot || r.label).toLowerCase().includes("thấp điểm"));
-    const prodPeak = prodRates.find((r) => (r.timeSlot || r.label).toLowerCase().includes("cao điểm"));
-    if (prodNormal?.pricePerKwh != null) merged.industrialNormalPrice = prodNormal.pricePerKwh;
-    if (prodLow?.pricePerKwh != null) merged.industrialLowPrice = prodLow.pricePerKwh;
-    if (prodPeak?.pricePerKwh != null) merged.industrialPeakPrice = prodPeak.pricePerKwh;
 
     return merged;
   } catch {

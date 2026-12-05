@@ -16,9 +16,10 @@ import {
 const inputClass = "mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-khoatom-blue focus:outline-none";
 
 const ELEC_LABELS: Record<ElectricityType, string> = {
-  residential: "Điện sinh hoạt",
-  business: "Điện kinh doanh",
-  industrial: "Điện sản xuất (3 pha / Nhà xưởng)",
+  residential: "Điện sinh hoạt (5 bậc mới – QĐ 2892)",
+  business: "Điện kinh doanh (Hạ áp – QĐ 2892)",
+  industrial: "Điện sản xuất / Lưu trú du lịch (3 pha)",
+  ev_charging: "Trạm sạc xe điện (Mục 3.2 – QĐ 2892)",
 };
 
 export function QuickEstimator({ params }: { params: CalculatorParams }) {
@@ -45,7 +46,8 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
     const bill = Number(monthlyBill) || 0;
     const ratio = Math.min(100, Math.max(0, Number(daytimeRatio) || 0)) / 100;
     const escRate = Math.min(10, Math.max(0, Number(escalationPct) || 0)) / 100;
-    const effectivePhase: PhaseType = electricityType === "industrial" ? "three" : phase;
+    const effectivePhase: PhaseType =
+      electricityType === "industrial" || electricityType === "ev_charging" ? "three" : phase;
     const battery = goal === "with_battery" && batteryKwh === 0 ? 10 : batteryKwh;
 
     const base = estimateSolar(
@@ -150,7 +152,7 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
 
   <div class="title">
     <h2>BẢNG ƯỚC TÍNH CẤU HÌNH &amp; HIỆU QUẢ ĐẦU TƯ ĐIỆN MẶT TRỜI</h2>
-    <div style="font-size:12px;color:#64748b;">(Tính theo biểu giá điện EVN &amp; mức tăng giá điện dự kiến ${escalationPct}%/năm)</div>
+    <div style="font-size:12px;color:#64748b;">(Tính theo Biểu giá điện EVN QĐ 2892/QĐ-BCT từ 01/11/2026 • Đơn giá tham khảo đối tác Vietnam Solar 2026 • Tăng giá ${escalationPct}%/năm)</div>
   </div>
 
   <div class="grid">
@@ -159,7 +161,7 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
       <div class="row"><span>Nhóm giá điện:</span><strong>${ELEC_LABELS[electricityType]}</strong></div>
       <div class="row"><span>Hóa đơn điện/tháng:</span><strong>${formatVnd(Number(monthlyBill) || 0)}</strong></div>
       <div class="row"><span>Tỷ lệ dùng ban ngày (6h–18h):</span><strong>${daytimeRatio}%</strong></div>
-      <div class="row"><span>Điện lưới:</span><strong>${electricityType === "industrial" || phase === "three" ? "3 pha" : "1 pha"}</strong></div>
+      <div class="row"><span>Điện lưới:</span><strong>${electricityType === "industrial" || electricityType === "ev_charging" || phase === "three" ? "3 pha" : "1 pha"}</strong></div>
       <div class="row"><span>Pin lưu trữ chọn:</span><strong>${chosenBattery > 0 ? chosenBattery + " kWh" : "Hòa lưới không pin"}</strong></div>
     </div>
     <div class="box">
@@ -233,9 +235,19 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
     <div id="uoc-tinh-nhanh" className="scroll-mt-24 rounded-xl border-2 border-khoatom-green/35 bg-green-50/50 p-5 shadow-sm">
       <h3 className="mb-1 flex items-center gap-2 font-bold text-khoatom-dark">
         <Calculator className="h-5 w-5 text-khoatom-green" />
-        Công cụ ước tính nhanh v2.0
+        Công cụ ước tính nhanh v2.2
       </h3>
-      <p className="mb-4 text-xs text-gray-500">Hỗ trợ Sinh hoạt, Kinh doanh &amp; Điện sản xuất 3 pha</p>
+      <p className="mb-4 text-xs leading-relaxed text-gray-600">
+        Cập nhật <strong>EVN QĐ 2892/QĐ-BCT (01/11/2026 — 5 bậc sinh hoạt)</strong> &amp; đơn giá đối tác{" "}
+        <a
+          href="https://vietnamsolar.vn/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-khoatom-blue underline"
+        >
+          Vietnam Solar
+        </a>
+      </p>
 
       <div className="space-y-3">
         <label className="block text-xs font-semibold text-gray-700">
@@ -285,7 +297,7 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
             onChange={(e) => {
               const next = e.target.value as ElectricityType;
               setElectricityType(next);
-              if (next === "industrial") {
+              if (next === "industrial" || next === "ev_charging") {
                 setPhase("three");
                 if (Number(monthlyBill) < 5_000_000) setMonthlyBill("30000000");
                 setDaytimeRatio("70");
@@ -293,17 +305,18 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
             }}
             className={inputClass}
           >
-            <option value="residential">Điện sinh hoạt</option>
-            <option value="business">Điện kinh doanh</option>
-            <option value="industrial">Điện sản xuất (Nhà xưởng / 3 pha)</option>
+            <option value="residential">Điện sinh hoạt (5 bậc mới – QĐ 2892)</option>
+            <option value="business">Điện kinh doanh (Hạ áp – QĐ 2892)</option>
+            <option value="industrial">Điện sản xuất / Lưu trú du lịch (3 pha)</option>
+            <option value="ev_charging">Trạm sạc xe điện (Mục 3.2 – QĐ 2892)</option>
           </select>
         </label>
 
         <label className="block text-xs font-semibold text-gray-700">
           Điện lưới sử dụng
           <select
-            value={electricityType === "industrial" ? "three" : phase}
-            disabled={electricityType === "industrial"}
+            value={electricityType === "industrial" || electricityType === "ev_charging" ? "three" : phase}
+            disabled={electricityType === "industrial" || electricityType === "ev_charging"}
             onChange={(e) => setPhase(e.target.value as PhaseType)}
             className={inputClass}
           >

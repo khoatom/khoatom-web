@@ -1,3 +1,8 @@
+export type SectorScopeGroup = {
+  title: string;
+  items: string[];
+};
+
 export type EnergySector = {
   id: string;
   code: string;
@@ -5,7 +10,11 @@ export type EnergySector = {
   shortTitle: string;
   category: "power-plants" | "rooftop" | "technical";
   summary: string;
+  detailedOverview: string[];
   highlights: string[];
+  scopeGroups: SectorScopeGroup[];
+  standards: string[];
+  typicalMetrics: { label: string; value: string }[];
   imageUrl: string;
   imageAlt: string;
   badge: string;
@@ -21,15 +30,56 @@ export const ENERGY_SECTORS: EnergySector[] = [
     category: "power-plants",
     summary:
       "Vận hành & bảo trì O&M toàn diện nhà máy điện mặt trời quy mô MWp theo chuẩn EVN & IEC: kiểm tra tủ AC/DC, trạm nâng áp, quét nhiệt FLIR, đo đường cong I-V và tối ưu tỷ suất hiệu suất PR.",
+    detailedOverview: [
+      "KHOATOM cung cấp dịch vụ Quản lý Vận hành & Bảo dưỡng (O&M) trọn gói cho các Nhà máy Điện Mặt Trời (NMĐMT) nối lưới trung áp/cao áp tại Khánh Hòa, Ninh Thuận, Bình Thuận và khu vực Nam Trung Bộ. Đội ngũ kỹ sư vận hành nắm vững quy trình thao tác điều độ A0/A2, tối ưu độ khả dụng thiết bị (AF) và tỷ suất hiệu suất (PR).",
+      "Bên cạnh trực vận hành 24/7, chúng tôi thực hiện đầy đủ các hạng mục bảo dưỡng phòng ngừa, thí nghiệm định kỳ thiết bị nhất/nhị thứ, cài đặt khung giờ công tơ đo đếm theo QĐ 963/QĐ-BCT & QĐ 2892/QĐ-BCT, phát hiện sớm suy giảm chuỗi pin bằng camera nhiệt FLIR và xử lý sự cố nhanh tại hiện trường.",
+    ],
     highlights: [
       "Vận hành ca trực 24/7 & báo cáo sản lượng chuẩn A0/A2",
       "Quét nhiệt hồng ngoại FLIR & phát hiện điểm nóng (Hotspot)",
       "Bảo dưỡng định kỳ Inverter tập trung / String & trạm biến áp",
     ],
+    scopeGroups: [
+      {
+        title: "Vận hành thường xuyên & Giám sát",
+        items: [
+          "Trực ca vận hành 24/7, theo dõi công suất phát & điều độ giảm phát theo lệnh A0/A2",
+          "Kiểm tra tình trạng tủ Combiner Box, Inverter trung tâm/String và trạm biến áp nâng áp",
+          "Lập báo cáo sản lượng ngày/tháng, phân tích tổn thất và tỷ suất hiệu suất (PR)",
+        ],
+      },
+      {
+        title: "Bảo dưỡng định kỳ & Chẩn đoán kỹ thuật",
+        items: [
+          "Quét nhiệt hồng ngoại FLIR toàn nhà máy phát hiện lỗi điểm nóng, hỏng diode, lỏng đầu cốt MC4",
+          "Đo đường cong I-V, đo điện trở cách điện cáp DC/AC và kiểm định điện trở tiếp địa",
+          "Vệ sinh tấm pin PV định kỳ, phát quang thảm thực vật, bảo dưỡng hệ thống hàng rào & camera",
+        ],
+      },
+      {
+        title: "Sửa chữa khắc phục & Tuân thủ EVN",
+        items: [
+          "Thay thế vật tư dự phòng chính hãng: MC4, cầu chì DC, SPD chống sét, quạt làm mát Inverter",
+          "Phối hợp đơn vị thí nghiệm kiểm định công tơ đo đếm & cập nhật khung giờ biểu giá mới EVN",
+          "Tuân thủ nghiêm ngặt quy trình an toàn điện, PCCC và quy chuẩn HSE nhà máy điện",
+        ],
+      },
+    ],
+    standards: [
+      "IEC 62446-1 / IEC 61724 (Kiểm định & giám sát hiệu suất PV)",
+      "Thông tư 05/2025/TT-BCT & Thông tư 06/2025/TT-BCT (Vận hành & điều độ)",
+      "Quyết định 963/QĐ-BCT & 2892/QĐ-BCT (Khung giờ công tơ & biểu giá điện)",
+    ],
+    typicalMetrics: [
+      { label: "Độ khả dụng (AF)", value: "98.5% – 99.5%" },
+      { label: "Phản ứng sự cố", value: "< 2 giờ tại chỗ" },
+      { label: "Chu kỳ quét nhiệt", value: "Định kỳ 6 tháng" },
+      { label: "An toàn HSE", value: "100% tuân thủ" },
+    ],
     imageUrl: "/images/sectors/sector-nmdmt.jpg",
     imageAlt: "Kỹ sư KHOATOM vận hành và kiểm tra Nhà máy Điện mặt trời NMĐMT tại Khánh Hòa và Nam Trung Bộ",
     badge: "Solar Farm O&M",
-    href: "/thi-cong-bao-tri-dien-mat-troi-khanh-hoa",
+    href: "/linh-vuc/nmdmt",
   },
   {
     id: "nmdg",
@@ -39,15 +89,56 @@ export const ENERGY_SECTORS: EnergySector[] = [
     category: "power-plants",
     summary:
       "Hỗ trợ quản lý vận hành, kiểm tra trạm biến áp nâng áp 22/110/220 kV, đường dây truyền tải, hệ thống tiếp địa chống sét và hạ tầng kỹ thuật khu vực tổ hợp năng lượng ven biển.",
+    detailedOverview: [
+      "Các Nhà máy Điện Gió (NMĐG) trên bờ và ven biển khu vực Nam Trung Bộ (Ninh Thuận, Bình Thuận, Khánh Hòa, Tây Nguyên) vận hành trong điều kiện gió mạnh và độ mặn cao, đòi hỏi quy trình bảo trì điện – cơ – trạm biến áp cực kỳ chặt chẽ để đảm bảo độ khả dụng tua-bin và lưới đấu nối.",
+      "Đội ngũ kỹ sư KHOATOM thực hiện dịch vụ kỹ thuật BOP (Balance of Plant): quản lý vận hành trạm biến áp nâng áp 22/110/220 kV, kiểm tra tủ trung thế RMU chân trụ tua-bin, đường dây cáp ngầm/trên không, hệ thống SCADA giám sát tua-bin, chống ăn mòn muối biển và bảo trì hạ tầng đường giao thông nội bộ.",
+    ],
     highlights: [
       "Bảo trì trạm nâng áp, tủ RMU, máy cắt & hệ thống rơ-le bảo vệ",
       "Giám sát SCADA & cảnh báo sự cố từ xa liên tục 24/7",
       "Chống ăn mòn muối biển & kiểm định an toàn định kỳ",
     ],
+    scopeGroups: [
+      {
+        title: "Trạm biến áp nâng áp & Lưới đấu nối (BOP)",
+        items: [
+          "Vận hành, kiểm tra định kỳ máy biến áp lực 110/220 kV, máy cắt SF6, dao cách ly và tủ RMU 22/35 kV",
+          "Đo phóng điện cục bộ (PD), đo dòng rò chống sét van và kiểm tra tiếp địa chân trụ tua-bin",
+          "Thí nghiệm rơ-le bảo vệ, kiểm tra hệ thống ắc-quy tự dùng DC và máy phát dự phòng",
+        ],
+      },
+      {
+        title: "Hạ tầng tua-bin gió & Chống ăn mòn ven biển",
+        items: [
+          "Kiểm tra kết cấu móng trụ, sơn chống ăn mòn muối biển, hệ thống chiếu sáng & báo không",
+          "Hỗ trợ công tác kiểm tra cáp động lực, cáp quang truyền thông giữa các trụ tua-bin về phòng điều khiển",
+          "Bảo dưỡng hệ thống điều hòa, hút ẩm tủ điện chân trụ và phòng thiết bị điều khiển",
+        ],
+      },
+      {
+        title: "Giám sát điều độ & Bảo trì hạ tầng tổ hợp",
+        items: [
+          "Theo dõi dữ liệu gió, công suất phát từng trụ trên SCADA và báo cáo vận hành định kỳ",
+          "Sửa chữa, gia cố đường công vụ, mương thoát nước và hạ tầng phụ trợ khu vực trang trại gió",
+          "Phối hợp kiểm định thiết bị đo đếm điện năng & tuân thủ nghiêm quy định an toàn làm việc trên cao",
+        ],
+      },
+    ],
+    standards: [
+      "IEC 61400 (Tiêu chuẩn quốc tế về hệ thống tua-bin gió & an toàn vận hành)",
+      "QCVN 01:2020/BCT (Quy chuẩn kỹ thuật quốc gia về an toàn điện)",
+      "Thông tư 05/2025/TT-BCT (Hệ thống truyền tải, phân phối & đo đếm điện năng)",
+    ],
+    typicalMetrics: [
+      { label: "Cấp điện áp trạm", value: "22 kV – 220 kV" },
+      { label: "Độ khả dụng BOP", value: "> 99.0%" },
+      { label: "Kiểm tra chống sét", value: "Trước mùa mưa bão" },
+      { label: "Khu vực triển khai", value: "Nam Trung Bộ & Tây Nguyên" },
+    ],
     imageUrl: "/images/sectors/sector-nmdg.jpg",
-    imageAlt: "Nhà máy điện gió ven biển kết hợp tổ hợp năng lượng tái tạo tại Nam Trung Bộ",
+    imageAlt: "Kỹ sư nữ và nam người Việt Nam của KHOATOM kiểm tra trạm biến áp tại Nhà máy Điện Gió ven biển",
     badge: "Wind Power & Substation",
-    href: "/dich-vu",
+    href: "/linh-vuc/nmdg",
   },
   {
     id: "nmnd-nmtd",
@@ -57,15 +148,56 @@ export const ENERGY_SECTORS: EnergySector[] = [
     category: "power-plants",
     summary:
       "Thực hiện hạng mục Tiểu tu – Trung tu – Đại tu hệ thống điện, cơ khí phụ trợ, bơm công nghiệp, hệ thống máng cáp, tủ bảng điện và thí nghiệm đóng điện cho các nhà máy điện truyền thống.",
+    detailedOverview: [
+      "Kế thừa kinh nghiệm trực tiếp thi công, bảo dưỡng và sửa chữa nhiều hạng mục cơ – điện tại các nhà máy điện lớn như Nhà máy Nhiệt điện Vĩnh Tân 4 và các nhà máy thủy điện khu vực miền Trung – Tây Nguyên, KHOATOM cung cấp giải pháp bảo trì linh hoạt, đúng tiến độ trong các đợt dừng máy Tiểu tu, Trung tu và Đại tu.",
+      "Chúng tôi đảm nhận từ bảo dưỡng động cơ điện, bơm chìm công nghiệp, cải tạo hệ thống máng cáp – tủ phân phối động lực, vệ sinh công nghiệp thiết bị điện cho đến thí nghiệm hiệu chỉnh rơ-le, máy biến áp và hỗ trợ cài đặt công tơ giao nhận điện theo quy định mới của EVNEPTC.",
+    ],
     highlights: [
       "Kinh nghiệm thực tế bảo trì sửa chữa tại Nhà máy Nhiệt điện Vĩnh Tân 4",
       "Bảo dưỡng bơm chìm, máng cáp, tủ động lực & hệ thống chiếu sáng công nghiệp",
       "Đáp ứng nghiêm ngặt quy trình an toàn HSE & tiến độ dừng máy",
     ],
+    scopeGroups: [
+      {
+        title: "Tiểu tu – Trung tu – Đại tu hệ thống điện",
+        items: [
+          "Bảo dưỡng, vệ sinh và thí nghiệm tủ hợp bộ trung thế/hạ thế, thanh cái và máy cắt công suất lớn",
+          "Cải tạo, thay mới hệ thống máng cáp điện, kéo rải cáp động lực – cáp điều khiển đạt chuẩn chống cháy",
+          "Kiểm tra nhiệt độ tiếp xúc, siết lực đầu cốt và hiệu chuẩn thiết bị đo lường, bảo vệ",
+        ],
+      },
+      {
+        title: "Cơ khí phụ trợ, Bơm công nghiệp & Hạ tầng nhà máy",
+        items: [
+          "Bảo dưỡng, đại tu bơm chìm, bơm nước làm mát, van công nghiệp và động cơ truyền động",
+          "Sửa chữa cửa cuốn công nghiệp, kết cấu thép phụ trợ, nhà tiền chế và hệ thống thoát nước",
+          "Cung cấp vật tư thay thế, phụ tùng cơ điện chính hãng đáp ứng nhanh tiến độ dừng tổ máy",
+        ],
+      },
+      {
+        title: "Thí nghiệm đóng điện & An toàn HSE",
+        items: [
+          "Phối hợp thử nghiệm, kiểm định hệ thống đo đếm và cài đặt khung giờ công tơ theo QĐ 963/QĐ-BCT",
+          "Thiết lập biện pháp thi công (MOS), đánh giá rủi ro (JSA) và kiểm soát phiếu công tác chặt chẽ",
+          "Bàn giao đầy đủ hồ sơ hoàn công, biên bản thí nghiệm và bảo hành kỹ thuật sau sửa chữa",
+        ],
+      },
+    ],
+    standards: [
+      "TCVN / IEC về thí nghiệm thiết bị điện trạm biến áp & nhà máy điện",
+      "Quy trình an toàn điện Tập đoàn Điện lực Việt Nam (EVN)",
+      "Hệ thống kiểm soát chất lượng & an toàn lao động HSE công trường nhiệt điện / thủy điện",
+    ],
+    typicalMetrics: [
+      { label: "Hạng mục thực tế", value: "NMNĐ Vĩnh Tân 4 & cụm NMTĐ" },
+      { label: "Chế độ thi công", value: "Tiểu tu · Trung tu · Đại tu" },
+      { label: "An toàn công trường", value: "0 sự cố HSE" },
+      { label: "Tiến độ bàn giao", value: "Đúng mốc dừng máy" },
+    ],
     imageUrl: "/images/sectors/sector-nmnd-nmtd.jpg",
-    imageAlt: "Kỹ sư bảo trì trạm biến áp và thiết bị điện cao áp tại Nhà máy Nhiệt điện và Thủy điện",
+    imageAlt: "Kỹ sư nữ và nam Việt Nam kiểm tra tủ điều khiển tua-bin và thiết bị điện tại Nhà máy Nhiệt điện và Thủy điện",
     badge: "Thermal & Hydro O&M",
-    href: "/dich-vu",
+    href: "/linh-vuc/nmnd-nmtd",
   },
   {
     id: "rooftop-hybrid",
@@ -75,10 +207,51 @@ export const ENERGY_SECTORS: EnergySector[] = [
     category: "rooftop",
     summary:
       "Tư vấn, thiết kế và lắp đặt trọn gói hệ thống điện mặt trời áp mái hòa lưới, Hybrid có lưu trữ Lithium và bơm năng lượng mặt trời cho hộ gia đình, cơ sở kinh doanh và nhà xưởng 3 pha.",
+    detailedOverview: [
+      "KHOATOM là đối tác triển khai chính thức thiết bị chính hãng từ các thương hiệu Inverter và tấm pin hàng đầu thế giới (Huawei, Solis, Sungrow, Deye, Lumentree, Growatt, AIKO, Trina, LONGi, Canadian, JA Solar), đồng hành cùng đối tác chiến lược Vietnam Solar mang đến mức giá minh bạch và chế độ bảo hành dài hạn.",
+      "Mọi hệ thống áp mái sau khi nghiệm thu đều được tích hợp giám sát trực quan qua ứng dụng di động và nền tảng Lumentree.app, giúp chủ đầu tư theo dõi sản lượng PV, trạng thái nạp/xả pin Lithium và số tiền tiết kiệm theo biểu giá điện 5 bậc mới của EVN.",
+    ],
     highlights: [
       "Giám sát trực quan từng giây trên nền tảng Lumentree / App di động",
       "Cấu hình Hybrid chống mất điện, cắt đỉnh giá điện giờ cao điểm EVN",
       "Hoàn vốn nhanh 3 – 5 năm, bảo hành hiệu suất tấm pin 25+ năm",
+    ],
+    scopeGroups: [
+      {
+        title: "Hệ thống Hòa lưới bám tải & Hybrid hộ gia đình",
+        items: [
+          "Cấu hình 5 kWp – 15 kWp tối ưu cho biểu giá điện 5 bậc mới theo QĐ 2892/QĐ-BCT",
+          "Pin lưu trữ Lithium 5 kWh – 20 kWh chống cúp điện tức thì (chuyển mạch < 10 ms)",
+          "Khung nhôm anod chống ăn mòn muối biển, thẩm mỹ cao trên mái ngói & mái tôn",
+        ],
+      },
+      {
+        title: "Hệ thống 3 pha Nhà xưởng, Khách sạn & Bơm Solar",
+        items: [
+          "Giải pháp 30 kWp – 500 kWp cắt đỉnh giờ cao điểm sản xuất (3.586 đ/kWh) & kinh doanh (5.313 đ/kWh)",
+          "Hệ thống bơm năng lượng mặt trời 3 pha 18.5 kW – 30 kW cho trang trại & công nghiệp",
+          "Hỗ trợ trọn gói thủ tục thông báo / đăng ký lắp đặt điện mặt trời tự sản tự tiêu",
+        ],
+      },
+      {
+        title: "Giám sát thông minh & Bảo hành chính hãng",
+        items: [
+          "Bàn giao tài khoản giám sát Lumentree.app / FusionSolar / SolisCloud ngay khi đóng điện",
+          "Bảo hành tấm pin hiệu suất 25 năm, Inverter 5–10 năm, pin Lithium 5–10 năm",
+          "Hỗ trợ kỹ thuật, quét nhiệt kiểm tra và vệ sinh định kỳ tận nơi tại Khánh Hòa",
+        ],
+      },
+    ],
+    standards: [
+      "Nghị định về phát triển điện mặt trời mái nhà tự sản tự tiêu",
+      "Biểu giá bán lẻ điện mới EVN theo QĐ 2892/QĐ-BCT (từ 01/11/2026)",
+      "IEC 61215 / IEC 61730 / IEC 62109 (An toàn tấm pin & biến tần)",
+    ],
+    typicalMetrics: [
+      { label: "Suất đầu tư hòa lưới", value: "10 – 16 triệu/kWp" },
+      { label: "Thời gian hoàn vốn", value: "3.0 – 5.0 năm" },
+      { label: "Bảo hành hiệu suất", value: "25 năm tấm pin" },
+      { label: "Giám sát từ xa", value: "Lumentree / Cloud 24/7" },
     ],
     imageUrl: "/images/sectors/sector-rooftop-hybrid.jpg",
     imageAlt: "Hệ thống điện mặt trời áp mái và biến tần Hybrid lưu trữ do KHOATOM thi công",
@@ -93,15 +266,56 @@ export const ENERGY_SECTORS: EnergySector[] = [
     category: "technical",
     summary:
       "Thiết kế, lập trình và tích hợp hệ thống SCADA thu thập dữ liệu thời gian thực, cảnh báo AI Chatbot vận hành, kết nối điều độ và thi công hạ tầng trạm sạc xe điện công suất lớn.",
+    detailedOverview: [
+      "Chuyển đổi số vận hành là chìa khóa giảm tổn thất sản lượng và nhân sự trực ca tại các nhà máy điện mặt trời, điện gió và cụm công trình năng lượng phân tán. KHOATOM triển khai giải pháp SCADA / OCC thu thập dữ liệu thời gian thực (IEC 60870-5-104, Modbus TCP/RTU, MQTT), trực quan hóa sơ đồ một sợi và tích hợp AI Chatbot cảnh báo sự cố tức thời qua Zalo/Telegram.",
+      "Song song với mảng SCADA, chúng tôi thiết kế và thi công trọn gói hạ tầng nguồn điện, tủ phân phối, tiếp địa an toàn và lắp đặt các trạm sạc nhanh xe điện (như Trạm sạc VinFast Bảo An) đáp ứng khung biểu giá điện sạc xe điện mới theo Quyết định 2892/QĐ-BCT.",
+    ],
     highlights: [
       "Tích hợp SCADA & AI Chatbot cảnh báo bất thường sản lượng theo thời gian thực",
       "Triển khai hạ tầng nguồn & trạm sạc nhanh VinFast chuẩn an toàn",
       "Lưu trữ lịch sử dữ liệu vận hành, phân tích tổn thất & tự động hóa báo cáo",
     ],
+    scopeGroups: [
+      {
+        title: "Tích hợp SCADA & Trung tâm giám sát OCC",
+        items: [
+          "Lập trình giao diện HMI/SCADA sơ đồ một sợi, giám sát thời gian thực công suất, điện áp, cosφ",
+          "Kết nối truyền số liệu về Trung tâm điều độ A0/A2 chuẩn giao thức IEC 60870-5-104 / DNP3",
+          "Tích hợp AI Chatbot tự động tổng hợp báo cáo sản lượng & bắn cảnh báo lỗi Inverter/Trip máy cắt",
+        ],
+      },
+      {
+        title: "Bảo mật mạng OT & Lưu trữ dữ liệu Historian",
+        items: [
+          "Thiết kế phân vùng mạng điều khiển công nghiệp (Firewall/Router công nghiệp chuẩn bảo mật)",
+          "Lưu trữ chuỗi thời gian (Historian) phục vụ truy vết sự cố SOE và phân tích suy giảm hiệu suất",
+          "Hiệu chỉnh đồng bộ thời gian GPS/NTP và kiểm thử liên động tín hiệu SCADA từ hiện trường",
+        ],
+      },
+      {
+        title: "Hạ tầng nguồn & Trạm sạc xe điện (EV Charging)",
+        items: [
+          "Khảo sát phụ tải, thiết kế trạm biến áp/tủ nguồn tổng và cấp nguồn cho trụ sạc nhanh DC/AC",
+          "Thi công tiếp địa, chống sét lan truyền, biển báo PCCC và nghiệm thu an toàn vận hành",
+          "Tối ưu kết hợp mái che điện mặt trời áp mái + pin lưu trữ cho trạm sạc xe điện",
+        ],
+      },
+    ],
+    standards: [
+      "IEC 60870-5-104 / IEC 61850 / Modbus TCP-RTU (Truyền thông SCADA điện lực)",
+      "Quy định kết nối hệ thống SCADA/EMS & điều khiển công suất tác dụng/phản kháng EVN",
+      "Biểu giá điện sạc xe điện mới theo Mục 3.2 QĐ 2892/QĐ-BCT",
+    ],
+    typicalMetrics: [
+      { label: "Độ trễ cập nhật", value: "Thời gian thực (< 2s)" },
+      { label: "Cảnh báo thông minh", value: "AI Chatbot 24/7" },
+      { label: "Dự án tiêu biểu", value: "SCADA Trà Cổ · EV Bảo An" },
+      { label: "Giao thức hỗ trợ", value: "IEC-104 · Modbus · MQTT" },
+    ],
     imageUrl: "/images/sectors/sector-scada-om.jpg",
-    imageAlt: "Trung tâm giám sát SCADA thời gian thực cho nhà máy điện mặt trời và điện gió",
+    imageAlt: "Hai kỹ sư nữ Việt Nam vận hành trung tâm giám sát SCADA điện mặt trời và điện gió",
     badge: "Smart Monitoring",
-    href: "/dich-vu",
+    href: "/linh-vuc/scada-occ",
   },
   {
     id: "cleaning-testing",
@@ -111,17 +325,62 @@ export const ENERGY_SECTORS: EnergySector[] = [
     category: "technical",
     summary:
       "Dịch vụ vệ sinh công nghiệp tấm pin năng lượng mặt trời, vệ sinh tủ Inverter, quét nhiệt drone, thí nghiệm hiệu chỉnh thiết bị điện và thi công hoàn thiện hạ tầng công nghiệp – cánh đồng muối.",
+    detailedOverview: [
+      "Bụi bẩn, phân chim và hơi muối biển tại khu vực duyên hải miền Trung có thể làm suy giảm 12% – 25% sản lượng điện mặt trời và gây điểm nóng (hotspot) làm hỏng vĩnh viễn tấm pin. KHOATOM cung cấp dịch vụ vệ sinh tấm pin PV chuyên nghiệp bằng bàn chải xoay chuyên dụng, nước sạch áp lực kiểm soát và kết hợp bay Drone quét nhiệt hồng ngoại FLIR.",
+      "Ngoài ra, đội ngũ kỹ thuật của chúng tôi thực hiện thí nghiệm hiệu chỉnh thiết bị điện công nghiệp, vệ sinh bảo dưỡng tủ Inverter/máy lạnh phòng điện, và thi công xây lắp – cải tạo hạ tầng cho các khu công nghiệp, nhà xưởng và tổ hợp sản xuất muối – năng lượng tái tạo.",
+    ],
     highlights: [
       "Tăng 10% – 22% sản lượng sau vệ sinh tấm pin định kỳ vùng bụi/muối biển",
       "Thí nghiệm cách điện, điện trở tiếp địa, camera nhiệt FLIR chuyên dụng",
       "Thi công cải tạo hạ tầng, nhà tiền chế & hệ thống phụ trợ công nghiệp",
     ],
+    scopeGroups: [
+      {
+        title: "Vệ sinh công nghiệp tấm pin PV & Inverter",
+        items: [
+          "Vệ sinh tấm pin bằng chổi xoay mềm chuyên dụng (không gây xước kính, không tạo vi nứt cell)",
+          "Vệ sinh bên trong tủ Inverter, thay lọc bụi, kiểm tra quạt tản nhiệt và bảo dưỡng điều hòa phòng điện",
+          "Đo đối chiếu sản lượng trước & sau vệ sinh kèm báo cáo hình ảnh bàn giao minh bạch",
+        ],
+      },
+      {
+        title: "Quét nhiệt FLIR Drone & Thí nghiệm hiệu chỉnh",
+        items: [
+          "Chụp ảnh nhiệt hồng ngoại FLIR bằng máy cầm tay và Drone xác định chính xác vị trí tấm pin lỗi",
+          "Đo điện trở cách điện (Megohm), điện trở tiếp địa, dòng rò và kiểm tra chất lượng điện năng",
+          "Lập báo cáo chẩn đoán kỹ thuật và phương án khắc phục tối ưu chi phí cho chủ đầu tư",
+        ],
+      },
+      {
+        title: "Xây lắp, Sửa chữa & Cải tạo hạ tầng công nghiệp",
+        items: [
+          "Thi công sửa chữa nhà tiền chế, mương thoát nước, chống sạt lở và cải tạo hạ tầng nhà máy",
+          "Hạng mục thi công và bảo trì hạ tầng tại tổ hợp năng lượng tái tạo & sản xuất muối",
+          "Đội ngũ kỹ thuật tại chỗ Khánh Hòa – Ninh Thuận sẵn sàng huy động nhanh theo tiến độ",
+        ],
+      },
+    ],
+    standards: [
+      "IEC TS 62446-3 (Quy trình kiểm tra nhiệt hồng ngoại ngoài trời hệ thống PV)",
+      "Quy trình vệ sinh PV an toàn không làm mất bảo hành hãng pin Tier 1",
+      "TCVN 4756 / QCVN 01:2020/BCT (An toàn nối đất & thí nghiệm điện)",
+    ],
+    typicalMetrics: [
+      { label: "Phục hồi sản lượng", value: "+10% đến +22%" },
+      { label: "Công nghệ chẩn đoán", value: "FLIR Thermal + Drone" },
+      { label: "Khách hàng tiêu biểu", value: "Hacom · Bác Ái · BIM · CMX" },
+      { label: "Phạm vi phục vụ", value: "Khánh Hòa & Nam Trung Bộ" },
+    ],
     imageUrl: "/images/sectors/sector-cleaning-testing.jpg",
-    imageAlt: "Kỹ thuật viên KHOATOM vệ sinh tấm pin mặt trời và kiểm tra nhiệt hồng ngoại bằng drone",
+    imageAlt: "Kỹ sư nữ Việt Nam điều khiển drone quét nhiệt FLIR và kỹ thuật viên vệ sinh tấm pin mặt trời",
     badge: "PV Cleaning & Testing",
-    href: "/thi-cong-bao-tri-dien-mat-troi-khanh-hoa",
+    href: "/linh-vuc/cleaning-testing",
   },
 ];
+
+export function getEnergySectorBySlug(slug: string): EnergySector | undefined {
+  return ENERGY_SECTORS.find((s) => s.id === slug);
+}
 
 export type AchievementStat = {
   target: number;
