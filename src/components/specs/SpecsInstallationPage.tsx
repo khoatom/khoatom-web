@@ -207,12 +207,11 @@ function renderCardContent(sec: SpecSection) {
 
 export function SpecsInstallationPage({
   settings,
-  navItems,
   specSections,
   specTableRows,
 }: {
   settings: SiteSettings;
-  navItems: NavItem[];
+  navItems?: NavItem[];
   specSections: SpecSection[];
   specTableRows: SpecTableRow[];
 }) {

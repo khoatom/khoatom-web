@@ -2,16 +2,22 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import excelSeed from "./excel-seed.json";
 
-const prisma = new PrismaClient();
+const dbUrl =
+  process.env.POSTGRES_PRISMA_URL?.trim() ||
+  process.env.POSTGRES_URL?.trim() ||
+  process.env.DATABASE_URL?.trim();
+
+const prisma = new PrismaClient(dbUrl ? { datasourceUrl: dbUrl } : undefined);
 
 async function main() {
   const email = process.env.ADMIN_EMAIL || "admin@khoatom.vn";
   const password = process.env.ADMIN_PASSWORD || "admin123";
   const hash = await bcrypt.hash(password, 10);
 
+  // Chỉ tạo admin nếu chưa tồn tại (KHÔNG ghi đè mật khẩu đã đổi trên production)
   await prisma.admin.upsert({
     where: { email },
-    update: { passwordHash: hash },
+    update: {},
     create: { email, passwordHash: hash, name: "Quản trị KHOATOM" },
   });
 
@@ -20,26 +26,26 @@ async function main() {
     update: {},
     create: {
       id: "main",
-      companyName: "CÔNG TY TNHH TMDV CÔNG NGHIỆP KHOATOM",
+      companyName: "CÔNG TY TNHH TMDV CÔNG NGHIỆP HÓA KHOATOM",
       brandName: "KHOATOM",
       tagline: "Năng lượng sạch – Tương lai xanh",
       heroTitleBlue: "GIẢI PHÁP ĐIỆN MẶT TRỜI ÁP MÁI",
       heroTitleRed: "& NĂNG LƯỢNG BỀN VỮNG CHO DOANH NGHIỆP",
-      heroSubtitle: "Tư vấn – thiết kế – thi công – bảo trì hệ thống điện mặt trời trọn gói.",
+      heroSubtitle: "Tư vấn – thiết kế – thi công – bảo trì hệ thống điện mặt trời trọn gói tại Khánh Hòa và khu vực Nam Trung Bộ.",
       heroImage: "/hero.png",
       logoUrl: "/logo.jpg",
-      phone1: "0909.123.456",
-      phone2: "0918.765.432",
-      email: "info@khoatom.com",
-      address: "Khu công nghiệp VSIP II, Bình Dương",
-      website: "khoatom.io.vn",
+      phone1: "0856 264 686",
+      phone2: "0345 264 686",
+      email: "anhkhoa.phr.07@gmail.com",
+      address: "Tân Hội, Bảo An, Khánh Hòa",
+      website: "www.khoatom.io.vn",
       hours: "Thứ 2 – Thứ 7: 8:00 – 17:30",
       heroHighlights: "Tiết kiệm chi phí điện,Vận hành ổn định,Phát triển bền vững",
       pricingHeroTitle: "Bảng báo giá lắp đặt điện mặt trời",
       pricingHeroSubtitle: "Giải pháp tối ưu chi phí – Hiệu quả dài lâu – Hoàn vốn nhanh",
       specsHeroTitle: "THÔNG SỐ LẮP ĐẶT & CẤU HÌNH HỆ THỐNG",
       specsHeroSubtitle:
-        "KHOATOM cung cấp giải pháp điện mặt trời áp mái tối ưu, hiệu suất cao cho doanh nghiệp và nhà xưởng.",
+        "KHOATOM cung cấp giải pháp điện mặt trời áp mái tối ưu, hiệu suất cao cho doanh nghiệp, nhà xưởng và hộ gia đình.",
       ctaText: "Nhận tư vấn",
     },
   });
@@ -56,13 +62,6 @@ async function main() {
 
   if ((await prisma.navItem.count()) === 0) {
     await prisma.navItem.createMany({ data: navDefaults });
-  } else {
-    for (const n of navDefaults) {
-      await prisma.navItem.updateMany({
-        where: { label: n.label },
-        data: { href: n.href, active: true },
-      });
-    }
   }
 
   if ((await prisma.service.count()) === 0) {
@@ -79,11 +78,12 @@ async function main() {
   if ((await prisma.benefit.count()) === 0) {
     await prisma.benefit.createMany({
       data: [
-        { value: "20% - 30%", label: "Tiết kiệm chi phí", sortOrder: 1 },
+        { value: "20% - 30%", label: "Tiết kiệm chi phí điện", sortOrder: 1 },
         { value: "99.5%", label: "Vận hành ổn định", sortOrder: 2 },
-        { value: "24/7", label: "Bảo trì chuyên nghiệp", sortOrder: 3 },
-        { value: "> 85%", label: "Hiệu suất tối ưu", sortOrder: 4 },
-        { value: "5 - 10 năm", label: "Bảo hành dài hạn", sortOrder: 5 },
+        { value: "24/7", label: "Bảo trì & hỗ trợ kỹ thuật", sortOrder: 3 },
+        { value: "> 85%", label: "Hiệu suất hệ thống tối ưu", sortOrder: 4 },
+        { value: "5 - 10 năm", label: "Bảo hành thiết bị chính hãng", sortOrder: 5 },
+        { value: "25+ năm", label: "Tuổi thọ tấm pin Tier 1", sortOrder: 6 },
       ],
     });
   }
@@ -208,8 +208,7 @@ async function main() {
     { category: "Giám sát", spec: "Web + Mobile app", note: "Cảnh báo realtime", sortOrder: 5 },
     { category: "Bảo hành", spec: "5–10 năm thiết bị", note: "25 năm tấm pin", sortOrder: 6 },
   ];
-  if ((await prisma.specTableRow.count()) < specTableData.length) {
-    await prisma.specTableRow.deleteMany();
+  if ((await prisma.specTableRow.count()) === 0) {
     await prisma.specTableRow.createMany({ data: specTableData });
   }
 
@@ -228,32 +227,34 @@ async function main() {
   if ((await prisma.project.count()) === 0) {
     await prisma.project.createMany({
       data: [
-        { title: "Nhà máy cơ khí ABC", location: "Bình Dương", capacity: "500 kWp", sortOrder: 1 },
-        { title: "Solar Farm Phú Yên", location: "Phú Yên", capacity: "2 MWp", sortOrder: 2 },
-        { title: "Kho logistics XYZ", location: "Đồng Nai", capacity: "300 kWp", sortOrder: 3 },
+        { title: "Hệ thống điện mặt trời áp mái SM3.1 Sơn Mỹ", location: "Sơn Mỹ, Bình Thuận", capacity: "500 kWp", sortOrder: 1 },
+        { title: "Giám sát SCADA & AI Chatbot Solar Trà Cổ", location: "Khánh Hòa", capacity: "2 MWp", sortOrder: 2 },
+        { title: "Trạm sạc VinFast & Năng lượng Bảo An", location: "Bảo An, Khánh Hòa", capacity: "150 kWp", sortOrder: 3 },
+        { title: "Bảo trì & Vận hành O&M VT4&4E Đông Hải", location: "Đông Hải, Khánh Hòa", capacity: "1.2 MWp", sortOrder: 4 },
+        { title: "Hệ thống điện mặt trời khu vực Quán Thẻ", location: "Ninh Thuận / Khánh Hòa", capacity: "300 kWp", sortOrder: 5 },
+        { title: "Hệ thống Hybrid lưu trữ hộ gia đình Nha Trang", location: "Nha Trang, Khánh Hòa", capacity: "10 kWp / 10 kWh", sortOrder: 6 },
       ],
     });
   }
 
-  // Dữ liệu máy tính giá điện từ Excel (4 sheet + giải thích)
-  await prisma.evnElectricityRate.deleteMany();
-  await prisma.calculatorParam.deleteMany();
-  await prisma.calculatorBatteryRow.deleteMany();
-  await prisma.customerInputField.deleteMany();
-  await prisma.calculatorDocRow.deleteMany();
+  // Dữ liệu máy tính giá điện từ Excel (chỉ nạp lần đầu khi bảng đang trống)
+  if ((await prisma.evnElectricityRate.count()) === 0) {
+    await prisma.evnElectricityRate.createMany({ data: excelSeed.evn });
+  }
+  if ((await prisma.calculatorParam.count()) === 0) {
+    await prisma.calculatorParam.createMany({ data: excelSeed.calculatorParams });
+  }
+  if ((await prisma.calculatorBatteryRow.count()) === 0) {
+    await prisma.calculatorBatteryRow.createMany({ data: excelSeed.batteryRows });
+  }
+  if ((await prisma.customerInputField.count()) === 0) {
+    await prisma.customerInputField.createMany({ data: excelSeed.fields });
+  }
+  if ((await prisma.calculatorDocRow.count()) === 0) {
+    await prisma.calculatorDocRow.createMany({ data: excelSeed.docs });
+  }
 
-  await prisma.evnElectricityRate.createMany({ data: excelSeed.evn });
-  await prisma.calculatorParam.createMany({ data: excelSeed.calculatorParams });
-  await prisma.calculatorBatteryRow.createMany({ data: excelSeed.batteryRows });
-  await prisma.customerInputField.createMany({ data: excelSeed.fields });
-  await prisma.calculatorDocRow.createMany({ data: excelSeed.docs });
-
-  console.log(
-    `   Excel: ${excelSeed.evn.length} EVN, ${excelSeed.calculatorParams.length} tham số, ${excelSeed.batteryRows.length} dòng pin, ${excelSeed.fields.length} ô nhập, ${excelSeed.docs.length} giải thích`,
-  );
-
-  console.log("✅ Seed hoàn tất");
-  console.log(`   Đăng nhập admin: ${email} / ${password}`);
+  console.log("✅ Seed check hoàn tất (idempotent — an toàn với dữ liệu hiện có)");
 }
 
 main()
