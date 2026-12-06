@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Calculator, MapPin, Phone, X, Zap } from "lucide-react";
+import { ArrowUpRight, Calculator, Film, ImageIcon, MapPin, Phone, Play, X, Zap } from "lucide-react";
 import type { Project } from "@prisma/client";
 import { projectImageAlt } from "@/lib/imageAlt";
 
@@ -11,17 +11,23 @@ type CategoryKey = "all" | "solar" | "scada" | "infra";
 
 const CATEGORIES: { key: CategoryKey; label: string }[] = [
   { key: "all", label: "Tất cả dự án" },
-  { key: "solar", label: "Điện mặt trời" },
+  { key: "solar", label: "Điện mặt trời & O&M" },
   { key: "scada", label: "SCADA & Trạm sạc" },
-  { key: "infra", label: "Hạ tầng & Xây lắp" },
+  { key: "infra", label: "Hạ tầng & Nhà máy điện" },
 ];
 
 function inferCategory(p: Project): Exclude<CategoryKey, "all"> {
   const hay = `${p.title} ${p.capacity || ""}`.toLowerCase();
-  if (hay.includes("scada") || hay.includes("trạm sạc") || hay.includes("vinfast") || hay.includes("chatbot")) {
+  if (hay.includes("scada") || hay.includes("trạm sạc") || hay.includes("vinfast") || hay.includes("trà co")) {
     return "scada";
   }
-  if (hay.includes("muối") || hay.includes("cải tạo") || hay.includes("xây") || hay.includes("vệ sinh")) {
+  if (
+    hay.includes("muối") ||
+    hay.includes("cải tạo") ||
+    hay.includes("xây") ||
+    hay.includes("vĩnh tân") ||
+    hay.includes("cc1")
+  ) {
     return "infra";
   }
   return "solar";
@@ -30,22 +36,62 @@ function inferCategory(p: Project): Exclude<CategoryKey, "all"> {
 function resolveProjectImage(p: Project): string {
   if (p.imageUrl) return p.imageUrl;
   const hay = `${p.title} ${p.location || ""}`.toLowerCase();
-  if (hay.includes("scada") || hay.includes("chatbot") || hay.includes("trạm sạc") || hay.includes("vinfast")) {
+  if (hay.includes("trà co") || hay.includes("trà cổ") || hay.includes("bác ái")) {
+    return "/images/projects/solar-farm-myson.jpg";
+  }
+  if (hay.includes("trạm sạc") || hay.includes("vinfast")) {
+    return "/images/sketchup/sketchup-solar-canopy.png";
+  }
+  if (hay.includes("vt4") || hay.includes("vĩnh tân") || hay.includes("cc1") || hay.includes("nhiệt điện")) {
+    return "/images/projects/vinh-tan-4.jpg";
+  }
+  if (hay.includes("quán thẻ") || hay.includes("muối") || hay.includes("thiên tân")) {
+    return "/images/projects/muoi-bim-quan-the.jpg";
+  }
+  if (hay.includes("hybrid") || hay.includes("hộ gia đình") || hay.includes("áp mái") || hay.includes("cà ná")) {
+    return "/images/projects/chu-xuan-ca-na.jpg";
+  }
+  if (hay.includes("scada") || hay.includes("chatbot")) {
     return "/images/sectors/sector-scada-om.jpg";
   }
-  if (hay.includes("vt4") || hay.includes("vĩnh tân") || hay.includes("nhiệt điện") || hay.includes("trạm biến áp")) {
-    return "/images/sectors/sector-nmnd-nmtd.jpg";
-  }
-  if (hay.includes("gió") || hay.includes("quán thẻ") || hay.includes("muối")) {
-    return "/images/sectors/sector-nmdg.jpg";
-  }
-  if (hay.includes("hybrid") || hay.includes("hộ gia đình") || hay.includes("lưu trữ")) {
-    return "/images/sectors/sector-rooftop-hybrid.jpg";
-  }
   if (hay.includes("vệ sinh") || hay.includes("o&m") || hay.includes("bảo trì")) {
-    return "/images/sectors/sector-cleaning-testing.jpg";
+    return "/images/sectors/sector-nmdmt.jpg";
   }
-  return "/images/sectors/sector-nmdmt.jpg";
+  return "/images/projects/rooftop-commercial-done.jpg";
+}
+
+function resolveProjectVideo(p: Project): string | null {
+  const hay = `${p.title} ${p.location || ""}`.toLowerCase();
+  if (hay.includes("vinfast") || hay.includes("trạm sạc")) {
+    return "/videos/tram-sac-vinfast.mp4";
+  }
+  if (hay.includes("hybrid") || hay.includes("áp mái") || hay.includes("cà ná") || hay.includes("nha trang")) {
+    return "/videos/chu-xuan-ca-na.mp4";
+  }
+  return null;
+}
+
+function resolveProjectScopeText(p: Project, brandName: string): string {
+  const hay = `${p.title} ${p.location || ""}`.toLowerCase();
+  if (hay.includes("trà co") || hay.includes("trà cổ") || hay.includes("bác ái")) {
+    return "Quản lý vận hành (O&M), bảo dưỡng thiết bị và nâng cấp hệ thống SCADA giám sát tập trung 6 trạm thuộc Cụm ĐMT Trà Co – Tăng Trưởng Xanh (OAC, Sunvital, Agrisol, Greentech, Biofer, Nitatech) tại Bác Ái, Khánh Hòa.";
+  }
+  if (hay.includes("vĩnh tân") || hay.includes("cc1") || hay.includes("vt4")) {
+    return "Thực hiện hạng mục lắp đặt, kiểm định công tơ đo đếm điện năng, bảo trì hệ thống điện – cơ phụ trợ tại Chung cư CC1 – Nhà máy Nhiệt điện Vĩnh Tân 4 (phường Đông Hải, tỉnh Khánh Hòa), tuân thủ nghiêm ngặt quy trình an toàn HSE.";
+  }
+  if (hay.includes("sơn mỹ") || hay.includes("sm3.1")) {
+    return "Triển khai vệ sinh công nghiệp tấm pin PV định kỳ, kiểm tra quét nhiệt phát hiện điểm nóng (Hotspot) và hỗ trợ công tác bảo trì O&M tại Nhà máy Điện Mặt Trời Sơn Mỹ 3.1 (50 MWp).";
+  }
+  if (hay.includes("vinfast") || hay.includes("trạm sạc")) {
+    return "Khảo sát phụ tải, thiết kế – thi công hạ tầng nguồn điện 3 pha, hệ thống tiếp địa an toàn, mái che Solar Carport và lắp đặt trạm sạc nhanh ô tô điện VinFast tại Bảo An, Khánh Hòa.";
+  }
+  if (hay.includes("muối") || hay.includes("quán thẻ") || hay.includes("thiên tân")) {
+    return "Thi công cải tạo hạ tầng kỹ thuật tại Tổ hợp Cánh đồng Muối BIM – Quán Thẻ và xử lý chống xói mòn, bảo trì hạ tầng công trường Nhà máy Điện Mặt Trời Thiên Tân 1.4.";
+  }
+  if (hay.includes("hybrid") || hay.includes("áp mái") || hay.includes("cà ná")) {
+    return "Tư vấn thiết kế 3D SketchUp, thi công lắp đặt trọn gói các hệ thống điện mặt trời áp mái & lưu trữ Lithium Hybrid (Lumentree / Deye / Solis) cho hộ gia đình và cơ sở kinh doanh tại Khánh Hòa.";
+  }
+  return `Dự án được thiết kế, thi công và nghiệm thu vận hành bởi đội ngũ kỹ sư ${brandName}, đảm bảo tiêu chuẩn an toàn điện IEC/TCVN, độ bền kết cấu chống ăn mòn và hiệu suất vận hành ổn định lâu dài.`;
 }
 
 export function ProjectsShowcase({
@@ -59,6 +105,7 @@ export function ProjectsShowcase({
 }) {
   const [activeCat, setActiveCat] = useState<CategoryKey>("all");
   const [selected, setSelected] = useState<Project | null>(null);
+  const [modalMode, setModalMode] = useState<"image" | "video">("image");
 
   useEffect(() => {
     if (!selected) return;
@@ -87,6 +134,13 @@ export function ProjectsShowcase({
       ? "sm:grid-cols-2 lg:grid-cols-3"
       : "sm:grid-cols-2 lg:grid-cols-4";
 
+  function openProject(p: Project, initialMode: "image" | "video" = "image") {
+    setSelected(p);
+    setModalMode(initialMode);
+  }
+
+  const selectedVideo = selected ? resolveProjectVideo(selected) : null;
+
   return (
     <section
       id="du-an"
@@ -95,12 +149,12 @@ export function ProjectsShowcase({
     >
       <div className="mx-auto max-w-7xl px-4">
         <div className="mb-8 text-center">
-          <span className="section-eyebrow">Năng lực triển khai thực tế</span>
+          <span className="section-eyebrow">Năng lực triển khai thực tế theo hợp đồng</span>
           <h2 id="projects-heading" className="section-title">
             Dự án tiêu biểu của {brandName}
           </h2>
           <p className="section-subtitle">
-            Nhấn vào từng công trình để xem chi tiết quy mô, địa điểm và giải pháp kỹ thuật đã triển khai.
+            Nhấn vào từng công trình để xem chi tiết phạm vi hợp đồng, ảnh hiện trường và video thực tế đã triển khai.
           </p>
         </div>
 
@@ -126,6 +180,7 @@ export function ProjectsShowcase({
         <div className={`grid grid-cols-1 gap-5 ${gridCols}`}>
           {filtered.map((p) => {
             const imgSrc = resolveProjectImage(p);
+            const videoSrc = resolveProjectVideo(p);
             return (
               <article
                 key={p.id}
@@ -133,7 +188,7 @@ export function ProjectsShowcase({
               >
                 <button
                   type="button"
-                  onClick={() => setSelected(p)}
+                  onClick={() => openProject(p, videoSrc ? "video" : "image")}
                   className="flex flex-1 flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-khoatom-blue"
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
@@ -146,8 +201,14 @@ export function ProjectsShowcase({
                     />
                     <div
                       aria-hidden
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-transparent"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent"
                     />
+                    {videoSrc && (
+                      <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-khoatom-red/95 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm backdrop-blur">
+                        <Play className="h-3 w-3 fill-white" aria-hidden />
+                        Video thực tế
+                      </span>
+                    )}
                     {p.capacity && (
                       <span className="absolute top-3 right-3 rounded-full bg-slate-950/75 px-3 py-1 text-xs font-bold text-white backdrop-blur">
                         {p.capacity}
@@ -169,7 +230,7 @@ export function ProjectsShowcase({
                         <span />
                       )}
                       <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-khoatom-blue">
-                        Chi tiết
+                        {videoSrc ? "Xem video" : "Chi tiết"}
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
                       </span>
                     </div>
@@ -178,6 +239,17 @@ export function ProjectsShowcase({
               </article>
             );
           })}
+        </div>
+
+        <div className="mt-8 text-center">
+          <Link
+            href="/ap-mai#video-thuc-te"
+            className="inline-flex items-center gap-2 rounded-xl border border-khoatom-blue/25 bg-blue-50/70 px-5 py-2.5 text-sm font-bold text-khoatom-blue transition hover:bg-khoatom-blue hover:text-white"
+          >
+            <Film className="h-4 w-4" aria-hidden />
+            Xem trọn bộ Thư viện Video thi công thực tế KHOATOM
+            <ArrowUpRight className="h-4 w-4" aria-hidden />
+          </Link>
         </div>
       </div>
 
@@ -197,19 +269,56 @@ export function ProjectsShowcase({
               type="button"
               onClick={() => setSelected(null)}
               aria-label="Đóng chi tiết dự án"
-              className="absolute top-3 right-3 z-10 rounded-full bg-slate-950/70 p-2 text-white transition hover:bg-slate-950"
+              className="absolute top-3 right-3 z-20 rounded-full bg-slate-950/75 p-2 text-white transition hover:bg-slate-950"
             >
               <X className="h-5 w-5" aria-hidden />
             </button>
-            <div className="relative aspect-video w-full bg-slate-900">
-              <Image
-                src={resolveProjectImage(selected)}
-                alt={projectImageAlt(selected.title, selected.location, brandName)}
-                fill
-                sizes="(max-width: 768px) 100vw, 672px"
-                className="object-cover"
-              />
+
+            <div className="relative aspect-video w-full bg-slate-950">
+              {selectedVideo && modalMode === "video" ? (
+                <video
+                  key={selectedVideo}
+                  src={selectedVideo}
+                  poster={resolveProjectImage(selected)}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <Image
+                  src={resolveProjectImage(selected)}
+                  alt={projectImageAlt(selected.title, selected.location, brandName)}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 672px"
+                  className="object-cover"
+                />
+              )}
+
+              {selectedVideo && (
+                <div className="absolute bottom-3 left-3 z-10 flex gap-1.5 rounded-full bg-slate-950/75 p-1 backdrop-blur">
+                  <button
+                    type="button"
+                    onClick={() => setModalMode("video")}
+                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition ${
+                      modalMode === "video" ? "bg-khoatom-red text-white" : "text-slate-200 hover:bg-white/15"
+                    }`}
+                  >
+                    <Play className="h-3 w-3" /> Video thực tế
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalMode("image")}
+                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition ${
+                      modalMode === "image" ? "bg-khoatom-blue text-white" : "text-slate-200 hover:bg-white/15"
+                    }`}
+                  >
+                    <ImageIcon className="h-3 w-3" /> Ảnh công trình
+                  </button>
+                </div>
+              )}
             </div>
+
             <div className="space-y-4 p-6">
               <div>
                 <h3 id="project-modal-title" className="text-xl font-black text-slate-900">
@@ -225,15 +334,13 @@ export function ProjectsShowcase({
                   {selected.capacity && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 font-semibold text-khoatom-green">
                       <Zap className="h-3.5 w-3.5" aria-hidden />
-                      Công suất: {selected.capacity}
+                      Quy mô: {selected.capacity}
                     </span>
                   )}
                 </div>
               </div>
               <p className="text-sm leading-relaxed text-slate-600">
-                Dự án được thiết kế, thi công và nghiệm thu vận hành bởi đội ngũ kỹ sư{" "}
-                <strong>{brandName}</strong>, đảm bảo tiêu chuẩn an toàn điện IEC/TCVN, độ bền kết cấu chống
-                ăn mòn và hiệu suất vận hành ổn định lâu dài.
+                {resolveProjectScopeText(selected, brandName)}
               </p>
               <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-4">
                 <Link

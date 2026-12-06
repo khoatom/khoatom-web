@@ -8,6 +8,8 @@ import {
   Calculator,
   CheckCircle2,
   ExternalLink,
+  Film,
+  MapPin,
   Phone,
   QrCode,
   Radio,
@@ -20,6 +22,7 @@ import { RooftopLumentreeShowcase } from "@/components/RooftopLumentreeShowcase"
 import { getSiteData } from "@/lib/data";
 import {
   INSTALLED_ROOFTOP_SYSTEMS,
+  PROJECT_VIDEOS,
   TDC_KHOATOM_WORK_HIGHLIGHTS,
 } from "@/lib/rooftop-systems";
 import { canonical } from "@/lib/seo";
@@ -166,6 +169,56 @@ export default async function RooftopSystemsPage() {
 
         {/* Bảng giám sát trực quan luồng năng lượng động */}
         <RooftopLumentreeShowcase />
+
+        {/* Thư viện Video quay thực tế công trình KHOATOM */}
+        <section id="video-thuc-te" aria-labelledby="video-gallery-heading" className="scroll-mt-24 border-t border-slate-200 bg-white py-14">
+          <div className="mx-auto max-w-7xl px-4">
+            <div className="mb-10 text-center">
+              <span className="section-eyebrow">
+                <Film className="h-3.5 w-3.5" aria-hidden />
+                Video hiện trường &amp; Flycam thực tế
+              </span>
+              <h2 id="video-gallery-heading" className="section-title">
+                Video thi công &amp; vận hành thực tế các công trình KHOATOM
+              </h2>
+              <p className="section-subtitle">
+                Ghi hình trực tiếp bằng Flycam và hiện trường tại các dự án Trạm sạc VinFast, Nhà máy Gạo,
+                Công ty TNHH Tiền Thân, Cà Ná và hộ gia đình tại Khánh Hòa – Ninh Thuận.
+              </p>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {PROJECT_VIDEOS.map((vid) => (
+                <article
+                  key={vid.id}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-50/50 shadow-xs transition hover:border-blue-300 hover:shadow-md"
+                >
+                  <div className="relative aspect-video w-full bg-slate-950">
+                    <video
+                      src={vid.videoUrl}
+                      poster={vid.posterUrl}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col p-4">
+                    <span className="w-fit rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-khoatom-blue">
+                      {vid.category}
+                    </span>
+                    <h3 className="mt-2 text-sm font-extrabold leading-snug text-slate-900">{vid.title}</h3>
+                    <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                      <MapPin className="h-3 w-3 text-khoatom-red" aria-hidden />
+                      {vid.location}
+                    </p>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-600">{vid.description}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
 
         {/* Thư viện Bản vẽ 3D SketchUp & Hồ sơ thi công thực tế KHOATOM – Thành viên TDC */}
         <section aria-labelledby="tdc-sketchup-heading" className="border-t border-slate-200 bg-slate-50/70 py-14">

@@ -6,6 +6,7 @@ import { ArrowDown, Check, ExternalLink, FileText, ShieldCheck } from "lucide-re
 import type { ComparisonRow, PricingPackage } from "@prisma/client";
 import { parseLines } from "@/lib/parse";
 import {
+  BATTERY_ADDON_OPTIONS,
   EVN_QD_2892,
   VIETNAMSOLAR_ENTERPRISE_COMBOS,
   VIETNAMSOLAR_HYBRID_PACKAGES,
@@ -14,7 +15,7 @@ import {
 } from "@/lib/vietnamsolar-pricing";
 import { cn } from "@/lib/utils";
 
-type PartnerTab = "ongrid" | "hybrid" | "enterprise" | "evn";
+type PartnerTab = "ongrid" | "hybrid" | "battery" | "enterprise" | "evn";
 
 function normalizeFeatureText(line: string) {
   return line.replace(/(lưu\s*trữ\s*\d+(?:[.,]\d+)?\s*)kWp/gi, "$1kWh");
@@ -160,13 +161,13 @@ export function PricingPageClient({
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-0.5 text-[11px] font-bold text-emerald-800">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-              Đối tác chính thức Vietnam Solar • Biểu giá EVN mới nhất 2026
+              Đối tác chiến lược Vietnam Solar &amp; CoCo Solar • Biểu giá EVN 2026
             </span>
             <h2 className="mt-2 text-lg font-black text-slate-900 md:text-xl">
               Bảng giá lắp đặt trọn gói 2026 &amp; Biểu giá điện QĐ 2892/QĐ-BCT
             </h2>
             <p className="mt-1 text-xs text-slate-600">
-              Tham khảo niêm yết chính thức từ đối tác{" "}
+              Tham chiếu niêm yết 2026 từ đối tác{" "}
               <a
                 href="https://vietnamsolar.vn/lap-dat-dien-mat-troi/"
                 target="_blank"
@@ -175,7 +176,16 @@ export function PricingPageClient({
               >
                 vietnamsolar.vn <ExternalLink className="h-3 w-3" />
               </a>{" "}
-              và biểu giá điện EVN hiệu lực từ <strong>{EVN_QD_2892.effectiveDate}</strong>.
+              &amp;{" "}
+              <a
+                href="https://cocosolar.vn/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-0.5 font-bold text-khoatom-blue underline"
+              >
+                cocosolar.vn <ExternalLink className="h-3 w-3" />
+              </a>{" "}
+              cùng biểu giá điện EVN hiệu lực từ <strong>{EVN_QD_2892.effectiveDate}</strong>.
             </p>
           </div>
         </div>
@@ -184,6 +194,7 @@ export function PricingPageClient({
           {(
             [
               ["hybrid", "Hybrid Lưu trữ (5–30 kWp)"],
+              ["battery", "Báo giá Pin Lithium (5–30 kWh)"],
               ["ongrid", "Hòa lưới (5–20 kWp)"],
               ["enterprise", "Combo Nhà xưởng (57–200 kWp)"],
               ["evn", "Biểu giá EVN QĐ 2892"],
@@ -209,6 +220,45 @@ export function PricingPageClient({
 
         {partnerTab === "hybrid" && (
           <PartnerPackageGrid items={VIETNAMSOLAR_HYBRID_PACKAGES} onSelect={scrollToEstimator} />
+        )}
+        {partnerTab === "battery" && (
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+            <p className="text-xs leading-relaxed text-slate-600">
+              Đơn giá pin lưu trữ Lithium trọn gói (đã bao gồm cáp giao tiếp BMS, giá đỡ/tủ lắp đặt, VAT và bảo hành chính hãng 5–10 năm).
+              Thay đổi dung lượng pin ở <strong>Công cụ ước tính nhanh</strong> bên cạnh để xem tổng giá gói tự động cập nhật theo từng bậc kWh.
+            </p>
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full min-w-[540px] text-xs">
+                <thead className="bg-khoatom-blue text-white">
+                  <tr>
+                    <th className="p-2.5 text-left">Dung lượng pin</th>
+                    <th className="p-2.5 text-left">Tương thích Inverter</th>
+                    <th className="p-2.5 text-left">Khả năng dự phòng</th>
+                    <th className="p-2.5 text-right">Đơn giá trọn gói</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {BATTERY_ADDON_OPTIONS.map((b, i) => (
+                    <tr key={b.kwh} className={b.popular ? "bg-emerald-50/70" : i % 2 ? "bg-slate-50/60" : "bg-white"}>
+                      <td className="border-t p-2.5 font-bold text-slate-900">
+                        {b.label}
+                        {b.popular && (
+                          <span className="ml-1.5 rounded-full bg-khoatom-green px-2 py-0.5 text-[10px] text-white">
+                            Phổ biến
+                          </span>
+                        )}
+                      </td>
+                      <td className="border-t p-2.5 text-slate-600">{b.compatibleInverter}</td>
+                      <td className="border-t p-2.5 text-slate-600">{b.backupNote}</td>
+                      <td className="border-t p-2.5 text-right font-black text-khoatom-red whitespace-nowrap">
+                        {b.turnkeyPrice}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
         {partnerTab === "ongrid" && (
           <PartnerPackageGrid items={VIETNAMSOLAR_ONGRID_PACKAGES} onSelect={scrollToEstimator} />

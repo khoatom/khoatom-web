@@ -13,8 +13,10 @@ import {
   Clock,
   ExternalLink,
   Home,
+  ImageIcon,
   Leaf,
   MapPin,
+  Play,
   PlugZap,
   Sun,
   Zap,
@@ -31,6 +33,7 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
   const [group, setGroup] = useState<IndustryGroupKey>("all");
   const [selectedId, setSelectedId] = useState(INSTALLED_ROOFTOP_SYSTEMS[0].id);
   const [timeSlot, setTimeSlot] = useState<TimeSlotKey>("noon");
+  const [showVideo, setShowVideo] = useState(false);
 
   const visibleSystems = useMemo(() => {
     if (group === "all") return INSTALLED_ROOFTOP_SYSTEMS;
@@ -101,6 +104,7 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
                 aria-selected={active}
                 onClick={() => {
                   setGroup(g.key);
+                  setShowVideo(false);
                   const first =
                     g.key === "all"
                       ? INSTALLED_ROOFTOP_SYSTEMS[0]
@@ -133,7 +137,10 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setSelectedId(item.id)}
+                onClick={() => {
+                  setSelectedId(item.id);
+                  setShowVideo(false);
+                }}
                 className={`rounded-xl px-3.5 py-2 text-left text-xs font-bold transition sm:text-sm ${
                   active
                     ? "bg-khoatom-blue text-white shadow-md shadow-blue-900/15"
@@ -141,9 +148,11 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
                 }`}
               >
                 <span className="flex items-center gap-1.5">
-                  {item.visualType === "sketchup" && (
+                  {item.videoUrl ? (
+                    <Play className={`h-3 w-3 shrink-0 ${active ? "fill-amber-300 text-amber-300" : "fill-khoatom-red text-khoatom-red"}`} aria-hidden />
+                  ) : item.visualType === "sketchup" ? (
                     <Box className={`h-3.5 w-3.5 shrink-0 ${active ? "text-emerald-300" : "text-khoatom-blue"}`} aria-hidden />
-                  )}
+                  ) : null}
                   <span>{item.shortLabel}</span>
                 </span>
                 <span
@@ -435,28 +444,73 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
               <div>
                 <div
                   className={`relative mb-4 aspect-[16/10] overflow-hidden rounded-2xl border border-slate-200 ${
-                    system.visualType === "sketchup" ? "bg-slate-100" : "bg-slate-900"
+                    showVideo && system.videoUrl
+                      ? "bg-slate-950"
+                      : system.visualType === "sketchup"
+                        ? "bg-slate-100"
+                        : "bg-slate-900"
                   }`}
                 >
-                  <Image
-                    src={system.imageUrl}
-                    alt={`${system.name} — ${system.visualLabel}`}
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 40vw"
-                    className={
-                      system.visualType === "sketchup"
-                        ? "object-contain p-2"
-                        : "object-cover"
-                    }
-                  />
-                  <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-khoatom-blue/90 px-2.5 py-1 text-[11px] font-bold text-white shadow-xs backdrop-blur">
-                    {system.visualType === "sketchup" && <Box className="h-3 w-3" aria-hidden />}
-                    {system.visualLabel}
-                  </span>
-                  <span className="absolute right-2.5 bottom-2.5 rounded-full bg-slate-950/80 px-3 py-1 text-xs font-bold text-white backdrop-blur">
-                    Công suất {system.capacityKwp} kWp
-                  </span>
+                  {showVideo && system.videoUrl ? (
+                    <video
+                      key={system.videoUrl}
+                      src={system.videoUrl}
+                      poster={system.imageUrl}
+                      controls
+                      autoPlay
+                      playsInline
+                      preload="metadata"
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <>
+                      <Image
+                        src={system.imageUrl}
+                        alt={`${system.name} — ${system.visualLabel}`}
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 40vw"
+                        className={
+                          system.visualType === "sketchup"
+                            ? "object-contain p-2"
+                            : "object-cover"
+                        }
+                      />
+                      <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-khoatom-blue/90 px-2.5 py-1 text-[11px] font-bold text-white shadow-xs backdrop-blur">
+                        {system.visualType === "sketchup" && <Box className="h-3 w-3" aria-hidden />}
+                        {system.visualLabel}
+                      </span>
+                      <span className="absolute right-2.5 bottom-2.5 rounded-full bg-slate-950/80 px-3 py-1 text-xs font-bold text-white backdrop-blur">
+                        Công suất {system.capacityKwp} kWp
+                      </span>
+                    </>
+                  )}
                 </div>
+
+                {system.videoUrl && (
+                  <div className="mb-3 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowVideo((v) => !v)}
+                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition ${
+                        showVideo
+                          ? "border border-slate-200 bg-slate-100 text-slate-800 hover:bg-slate-200"
+                          : "bg-khoatom-red text-white shadow-xs hover:bg-red-700"
+                      }`}
+                    >
+                      {showVideo ? (
+                        <>
+                          <ImageIcon className="h-3.5 w-3.5" aria-hidden />
+                          Quay lại ảnh / bản vẽ 3D
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-3.5 w-3.5 fill-white" aria-hidden />
+                          Xem Video quay thực tế công trình
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
 
                 {/* 4 thẻ KPI nhanh */}
                 <div className="grid grid-cols-2 gap-3">

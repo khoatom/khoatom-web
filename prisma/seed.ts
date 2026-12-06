@@ -227,14 +227,114 @@ async function main() {
   if ((await prisma.project.count()) === 0) {
     await prisma.project.createMany({
       data: [
-        { title: "Hệ thống điện mặt trời áp mái SM3.1 Sơn Mỹ", location: "Sơn Mỹ, Bình Thuận", capacity: "500 kWp", sortOrder: 1 },
-        { title: "Giám sát SCADA & AI Chatbot Solar Trà Cổ", location: "Khánh Hòa", capacity: "2 MWp", sortOrder: 2 },
-        { title: "Trạm sạc VinFast & Năng lượng Bảo An", location: "Bảo An, Khánh Hòa", capacity: "150 kWp", sortOrder: 3 },
-        { title: "Bảo trì & Vận hành O&M VT4&4E Đông Hải", location: "Đông Hải, Khánh Hòa", capacity: "1.2 MWp", sortOrder: 4 },
-        { title: "Hệ thống điện mặt trời khu vực Quán Thẻ", location: "Ninh Thuận / Khánh Hòa", capacity: "300 kWp", sortOrder: 5 },
-        { title: "Hệ thống Hybrid lưu trữ hộ gia đình Nha Trang", location: "Nha Trang, Khánh Hòa", capacity: "10 kWp / 10 kWh", sortOrder: 6 },
+        {
+          title: "Vệ sinh tấm pin & O&M NMĐMT Sơn Mỹ 3.1 (50 MWp)",
+          location: "Sơn Mỹ, Bình Thuận",
+          capacity: "50 MWp",
+          imageUrl: "/images/sectors/sector-nmdmt.jpg",
+          sortOrder: 1,
+        },
+        {
+          title: "Quản lý vận hành & SCADA Cụm ĐMT Trà Co, Bác Ái, Khánh Hòa",
+          location: "Bác Ái, Khánh Hòa",
+          capacity: "6 Trạm · SCADA",
+          imageUrl: "/images/projects/solar-farm-myson.jpg",
+          sortOrder: 2,
+        },
+        {
+          title: "Hạ tầng nguồn & Trạm sạc VinFast Bảo An, Khánh Hòa",
+          location: "Bảo An, Khánh Hòa",
+          capacity: "150 kWp",
+          imageUrl: "/images/sketchup/sketchup-solar-canopy.png",
+          sortOrder: 3,
+        },
+        {
+          title: "Chung cư CC1 – NMNĐ Vĩnh Tân 4, phường Đông Hải, tỉnh Khánh Hòa",
+          location: "Phường Đông Hải, Khánh Hòa",
+          capacity: "Đo đếm & O&M",
+          imageUrl: "/images/projects/vinh-tan-4.jpg",
+          sortOrder: 4,
+        },
+        {
+          title: "Cải tạo hạ tầng Tổ hợp Muối BIM – Quán Thẻ & NMĐMT Thiên Tân 1.4",
+          location: "Quán Thẻ, Ninh Thuận / Khánh Hòa",
+          capacity: "Hạ tầng & O&M",
+          imageUrl: "/images/projects/muoi-bim-quan-the.jpg",
+          sortOrder: 5,
+        },
+        {
+          title: "Hệ thống Điện mặt trời Áp mái & Lưu trữ Hybrid Khánh Hòa",
+          location: "Cà Ná · Nha Trang, Khánh Hòa",
+          capacity: "6.6 – 15 kWp / Hybrid",
+          imageUrl: "/images/projects/chu-xuan-ca-na.jpg",
+          sortOrder: 6,
+        },
       ],
     });
+  } else {
+    // Đồng bộ tên dự án chuẩn theo hợp đồng thực tế cho các bản ghi seed mặc định cũ (không đụng dự án do admin tự thêm)
+    const legacyRenames: {
+      oldTitle: string;
+      title: string;
+      location: string;
+      capacity: string;
+      imageUrl: string;
+    }[] = [
+      {
+        oldTitle: "Hệ thống điện mặt trời áp mái SM3.1 Sơn Mỹ",
+        title: "Vệ sinh tấm pin & O&M NMĐMT Sơn Mỹ 3.1 (50 MWp)",
+        location: "Sơn Mỹ, Bình Thuận",
+        capacity: "50 MWp",
+        imageUrl: "/images/sectors/sector-nmdmt.jpg",
+      },
+      {
+        oldTitle: "Giám sát SCADA & AI Chatbot Solar Trà Cổ",
+        title: "Quản lý vận hành & SCADA Cụm ĐMT Trà Co, Bác Ái, Khánh Hòa",
+        location: "Bác Ái, Khánh Hòa",
+        capacity: "6 Trạm · SCADA",
+        imageUrl: "/images/projects/solar-farm-myson.jpg",
+      },
+      {
+        oldTitle: "Trạm sạc VinFast & Năng lượng Bảo An",
+        title: "Hạ tầng nguồn & Trạm sạc VinFast Bảo An, Khánh Hòa",
+        location: "Bảo An, Khánh Hòa",
+        capacity: "150 kWp",
+        imageUrl: "/images/sketchup/sketchup-solar-canopy.png",
+      },
+      {
+        oldTitle: "Bảo trì & Vận hành O&M VT4&4E Đông Hải",
+        title: "Chung cư CC1 – NMNĐ Vĩnh Tân 4, phường Đông Hải, tỉnh Khánh Hòa",
+        location: "Phường Đông Hải, Khánh Hòa",
+        capacity: "Đo đếm & O&M",
+        imageUrl: "/images/projects/vinh-tan-4.jpg",
+      },
+      {
+        oldTitle: "Hệ thống điện mặt trời khu vực Quán Thẻ",
+        title: "Cải tạo hạ tầng Tổ hợp Muối BIM – Quán Thẻ & NMĐMT Thiên Tân 1.4",
+        location: "Quán Thẻ, Ninh Thuận / Khánh Hòa",
+        capacity: "Hạ tầng & O&M",
+        imageUrl: "/images/projects/muoi-bim-quan-the.jpg",
+      },
+      {
+        oldTitle: "Hệ thống Hybrid lưu trữ hộ gia đình Nha Trang",
+        title: "Hệ thống Điện mặt trời Áp mái & Lưu trữ Hybrid Khánh Hòa",
+        location: "Cà Ná · Nha Trang, Khánh Hòa",
+        capacity: "6.6 – 15 kWp / Hybrid",
+        imageUrl: "/images/projects/chu-xuan-ca-na.jpg",
+      },
+    ];
+
+    for (const item of legacyRenames) {
+      await prisma.project.updateMany({
+        where: { title: item.oldTitle },
+        data: {
+          title: item.title,
+          location: item.location,
+          capacity: item.capacity,
+          imageUrl: item.imageUrl,
+        },
+      });
+    }
   }
 
   // Dữ liệu máy tính giá điện từ Excel (chỉ nạp lần đầu khi bảng đang trống)

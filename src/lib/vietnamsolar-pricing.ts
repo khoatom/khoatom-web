@@ -191,6 +191,55 @@ export const VIETNAMSOLAR_ENTERPRISE_COMBOS: PartnerPackageItem[] = [
     price: "2.000.000.000 đ",
     savings: "~75 triệu đ/tháng",
     equipment: "Trọn gói EPC + Hồ sơ pháp lý + Bảo trì O&M định kỳ",
-    billRange: "Đơn giá 10 triệu đ/kWp",
+    billRange: "Đơn giá 10 – 11,5 triệu đ/kWp",
+  },
+];
+
+export type BatteryAddonOption = {
+  kwh: number;
+  label: string;
+  compatibleInverter: string;
+  turnkeyPrice: string;
+  backupNote: string;
+  popular?: boolean;
+};
+
+/** Bảng giá nâng cấp pin lưu trữ Lithium trọn gói KHOATOM 2026 (tham chiếu Vietnam Solar & CoCo Solar) */
+export const BATTERY_ADDON_OPTIONS: BatteryAddonOption[] = [
+  {
+    kwh: 5,
+    label: "Gói Pin Lithium 5 kWh (51.2V – 100Ah)",
+    compatibleInverter: "Deye / Lumentree / LVTOPSUN / Easyway 5kW",
+    turnkeyPrice: "+28.000.000 đ",
+    backupNote: "Dự phòng 4–6 giờ cho tủ lạnh, Wi-Fi, chiếu sáng, 1 máy lạnh",
+  },
+  {
+    kwh: 10,
+    label: "Gói Pin Lithium 10 kWh (2×5kWh hoặc 10.24kWh)",
+    compatibleInverter: "Deye / Solis / Luxpower / Lumentree 6–10kW",
+    turnkeyPrice: "+52.000.000 đ",
+    backupNote: "Phổ biến nhất cho hộ gia đình dùng điều hòa ban đêm",
+    popular: true,
+  },
+  {
+    kwh: 15,
+    label: "Gói Pin Lithium 15 – 16 kWh (Cell Grade A 314Ah)",
+    compatibleInverter: "Deye / SolaX / Solis / Huawei 8–12kW",
+    turnkeyPrice: "+72.000.000 đ",
+    backupNote: "Tự chủ 85–95% điện đêm cho biệt thự, quán ăn, homestay",
+  },
+  {
+    kwh: 20,
+    label: "Gói Pin Lithium 20 kWh (Tủ ghép song song)",
+    compatibleInverter: "Hybrid 1 pha / 3 pha 10–15kW",
+    turnkeyPrice: "+94.000.000 đ",
+    backupNote: "Cắt đỉnh giờ cao điểm cho khách sạn mini, cơ sở kinh doanh",
+  },
+  {
+    kwh: 30,
+    label: "Gói Pin Lithium 30 kWh (Hệ lưu trữ 3 pha)",
+    compatibleInverter: "Hybrid 3 pha 15–30kW (Deye / Solis / Sungrow)",
+    turnkeyPrice: "+138.000.000 đ",
+    backupNote: "Chuyên dụng cho nhà xưởng, trạm sạc EV, biệt thự lớn",
   },
 ];

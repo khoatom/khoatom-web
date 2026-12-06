@@ -309,7 +309,7 @@ export const ENERGY_SECTORS: EnergySector[] = [
     typicalMetrics: [
       { label: "Độ trễ cập nhật", value: "Thời gian thực (< 2s)" },
       { label: "Cảnh báo thông minh", value: "AI Chatbot 24/7" },
-      { label: "Dự án tiêu biểu", value: "SCADA Trà Cổ · EV Bảo An" },
+      { label: "Dự án tiêu biểu", value: "SCADA Cụm ĐMT Trà Co · EV Bảo An" },
       { label: "Giao thức hỗ trợ", value: "IEC-104 · Modbus · MQTT" },
     ],
     imageUrl: "/images/sectors/sector-scada-om.jpg",
@@ -470,6 +470,7 @@ export type InstalledRooftopSystem = {
   monthlySavingsVnd: string;
   co2TonsPerYear: number;
   imageUrl: string;
+  videoUrl?: string;
   visualType: "sketchup" | "site" | "sector";
   visualLabel: string;
   sourceBadge: string;
@@ -502,9 +503,9 @@ export const INSTALLED_ROOFTOP_SYSTEMS: InstalledRooftopSystem[] = [
     monthlyYieldKwh: 6450,
     monthlySavingsVnd: "~16,5 triệu đ/tháng",
     co2TonsPerYear: 52.3,
-    imageUrl: "/images/sketchup/real-bv-thai-hoa.jpg",
+    imageUrl: "/images/projects/rooftop-commercial-done.jpg",
     visualType: "site",
-    visualLabel: "Ảnh khung giàn thực tế tại công trình",
+    visualLabel: "Ảnh công trình áp mái thương mại hoàn thiện (Flycam)",
     sourceBadge: "Hồ sơ KHOATOM – Thành viên TDC",
     lumentreeUrl: "https://lumentree.app/",
     telemetryNote:
@@ -580,9 +581,9 @@ export const INSTALLED_ROOFTOP_SYSTEMS: InstalledRooftopSystem[] = [
     monthlyYieldKwh: 12900,
     monthlySavingsVnd: "~34,2 triệu đ/tháng",
     co2TonsPerYear: 104.7,
-    imageUrl: "/images/sectors/sector-nmdmt.jpg",
-    visualType: "sector",
-    visualLabel: "Cấu hình công nghiệp 3 pha 100 kWp",
+    imageUrl: "/images/projects/solar-farm-myson.jpg",
+    visualType: "site",
+    visualLabel: "Ảnh thực tế trang trại Solar công nghiệp (Flycam)",
     sourceBadge: "Báo giá KHOATOM – Thành viên TDC",
     lumentreeUrl: "https://lumentree.app/",
     telemetryNote:
@@ -659,6 +660,7 @@ export const INSTALLED_ROOFTOP_SYSTEMS: InstalledRooftopSystem[] = [
     monthlySavingsVnd: "~22,8 triệu đ/tháng",
     co2TonsPerYear: 52.8,
     imageUrl: "/images/sketchup/sketchup-solar-canopy.png",
+    videoUrl: "/videos/tram-sac-vinfast.mp4",
     visualType: "sketchup",
     visualLabel: "Bản vẽ 3D SketchUp Mái che Solar Carport",
     sourceBadge: "Thiết kế 3D KHOATOM – TDC",
@@ -736,9 +738,9 @@ export const INSTALLED_ROOFTOP_SYSTEMS: InstalledRooftopSystem[] = [
     monthlyYieldKwh: 5850,
     monthlySavingsVnd: "~15,6 triệu đ/tháng",
     co2TonsPerYear: 47.5,
-    imageUrl: "/images/sectors/sector-nmdg.jpg",
-    visualType: "sector",
-    visualLabel: "Tổ hợp năng lượng sạch vùng nuôi trồng ven biển",
+    imageUrl: "/images/projects/wind-farm-real.jpg",
+    visualType: "site",
+    visualLabel: "Ảnh thực tế vùng năng lượng ven biển Nam Trung Bộ",
     sourceBadge: "HĐTM KHOATOM – Thành viên TDC",
     lumentreeUrl: "https://lumentree.app/",
     telemetryNote:
@@ -970,9 +972,9 @@ export const INSTALLED_ROOFTOP_SYSTEMS: InstalledRooftopSystem[] = [
     monthlyYieldKwh: 1410,
     monthlySavingsVnd: "~4,5 triệu đ/tháng",
     co2TonsPerYear: 11.4,
-    imageUrl: "/images/sectors/sector-rooftop-hybrid.jpg",
-    visualType: "sector",
-    visualLabel: "Giải pháp Hybrid ven biển Hòn Đỏ",
+    imageUrl: "/images/projects/gio-homestay.jpg",
+    visualType: "site",
+    visualLabel: "Ảnh thực tế Homestay áp mái năng lượng mặt trời",
     sourceBadge: "HĐ Thi công KHOATOM – TDC",
     lumentreeUrl: "https://lumentree.app/",
     telemetryNote:
@@ -1048,9 +1050,10 @@ export const INSTALLED_ROOFTOP_SYSTEMS: InstalledRooftopSystem[] = [
     monthlyYieldKwh: 8800,
     monthlySavingsVnd: "~23,8 triệu đ/tháng",
     co2TonsPerYear: 71.4,
-    imageUrl: "/images/sectors/sector-nmdmt.jpg",
-    visualType: "sector",
-    visualLabel: "Hệ thống 3 pha nhà xưởng công suất lớn",
+    imageUrl: "/images/projects/rooftop-tien-than.jpg",
+    videoUrl: "/videos/tien-than.mp4",
+    visualType: "site",
+    visualLabel: "Ảnh Flycam hệ thống nhà xưởng 3 pha hoàn thiện",
     sourceBadge: "Hồ sơ Báo giá KHOATOM 2026",
     lumentreeUrl: "https://lumentree.app/",
     telemetryNote:
@@ -1204,9 +1207,9 @@ export const INSTALLED_ROOFTOP_SYSTEMS: InstalledRooftopSystem[] = [
     monthlyYieldKwh: 1480,
     monthlySavingsVnd: "~5,1 triệu đ/tháng",
     co2TonsPerYear: 12.0,
-    imageUrl: "/images/sectors/sector-rooftop-hybrid.jpg",
-    visualType: "sector",
-    visualLabel: "Hệ thống Hybrid Lumentree cho hộ kinh doanh F&B",
+    imageUrl: "/images/projects/my-tan-rooftop.jpg",
+    visualType: "site",
+    visualLabel: "Ảnh thực tế dàn pin áp mái hộ kinh doanh hoàn thiện",
     sourceBadge: "HĐ Solar KHOATOM (Đã quét nhiệt FLIR)",
     lumentreeUrl: "https://lumentree.app/",
     telemetryNote:
@@ -1360,9 +1363,10 @@ export const INSTALLED_ROOFTOP_SYSTEMS: InstalledRooftopSystem[] = [
     monthlyYieldKwh: 920,
     monthlySavingsVnd: "~3,1 triệu đ/tháng",
     co2TonsPerYear: 7.5,
-    imageUrl: "/hero.png",
-    visualType: "sector",
-    visualLabel: "Hệ thống Hybrid hộ gia đình chuẩn Lumentree",
+    imageUrl: "/images/projects/chu-xuan-ca-na.jpg",
+    videoUrl: "/videos/chu-xuan-ca-na.mp4",
+    visualType: "site",
+    visualLabel: "Ảnh thực tế hệ thống Hybrid Cà Ná – Chú Xuân",
     sourceBadge: "HĐ Solar KHOATOM",
     lumentreeUrl: "https://lumentree.app/",
     telemetryNote:
@@ -1445,7 +1449,7 @@ export const TDC_KHOATOM_WORK_HIGHLIGHTS: TdcWorkHighlight[] = [
     title: "Bệnh viện Thái Hòa – Hệ thống 50 kWp 3 pha bám tải",
     sector: "Y tế · Công trình dân dụng lớn",
     scope: "Thiết kế mặt bằng, lắp dựng khung giàn thép mái & hệ thống Canadian 715Wp + Solis 3 pha.",
-    imageUrl: "/images/sketchup/real-bv-thai-hoa.jpg",
+    imageUrl: "/images/projects/rooftop-commercial-done.jpg",
   },
   {
     title: "Khách sạn Minh Tuấn – Bản vẽ 3D SketchUp giàn mái cao",
@@ -1460,5 +1464,64 @@ export const TDC_KHOATOM_WORK_HIGHLIGHTS: TdcWorkHighlight[] = [
     scope: "Thiết kế 3D mái che bãi đỗ xe năng lượng mặt trời cấp nguồn trực tiếp trụ sạc nhanh VinFast.",
     imageUrl: "/images/sketchup/sketchup-solar-canopy.png",
     isSketchup: true,
+  },
+];
+
+export type ProjectVideoItem = {
+  id: string;
+  title: string;
+  category: string;
+  location: string;
+  description: string;
+  videoUrl: string;
+  posterUrl: string;
+};
+
+/** Thư viện video quay thực tế bằng Flycam & hiện trường từ thư mục công trình KHOATOM */
+export const PROJECT_VIDEOS: ProjectVideoItem[] = [
+  {
+    id: "vid-vinfast",
+    title: "Hạ tầng nguồn & Trạm sạc VinFast Bảo An",
+    category: "Trạm sạc EV · Công trình thực tế",
+    location: "Bảo An, Khánh Hòa",
+    description: "Quay thực tế hiện trường thi công và nghiệm thu hạ tầng trạm sạc ô tô điện VinFast do KHOATOM triển khai.",
+    videoUrl: "/videos/tram-sac-vinfast.mp4",
+    posterUrl: "/images/sketchup/sketchup-solar-canopy.png",
+  },
+  {
+    id: "vid-chu-xuan",
+    title: "Hệ thống Hybrid Áp mái – Nhà Chú Xuân (Cà Ná)",
+    category: "Hộ gia đình · Hybrid Lưu trữ",
+    location: "Cà Ná, Khánh Hòa / Ninh Thuận",
+    description: "Toàn cảnh dàn tấm pin áp mái hướng biển Cà Ná vận hành êm ái cùng biến tần Hybrid & pin Lithium Lumentree.",
+    videoUrl: "/videos/chu-xuan-ca-na.mp4",
+    posterUrl: "/images/projects/chu-xuan-ca-na.jpg",
+  },
+  {
+    id: "vid-tien-than",
+    title: "Hệ thống Điện mặt trời Áp mái – Công ty TNHH Tiền Thân",
+    category: "Doanh nghiệp · Nhà xưởng 3 pha",
+    location: "Khánh Hòa / Nam Trung Bộ",
+    description: "Flycam toàn cảnh hệ thống điện mặt trời áp mái thương mại trên mái kho thép Hòa Phát – Công ty TNHH Tiền Thân.",
+    videoUrl: "/videos/tien-than.mp4",
+    posterUrl: "/images/projects/rooftop-tien-than.jpg",
+  },
+  {
+    id: "vid-nha-may-gao",
+    title: "Hệ thống Điện mặt trời 3 pha – Nhà máy Gạo",
+    category: "Sản xuất · Công nghiệp 3 pha",
+    location: "Nam Trung Bộ",
+    description: "Quá trình triển khai và nghiệm thu hệ thống điện mặt trời áp mái phục vụ dây chuyền xay xát công suất cao ban ngày.",
+    videoUrl: "/videos/nha-may-gao.mp4",
+    posterUrl: "/images/projects/rooftop-commercial-done.jpg",
+  },
+  {
+    id: "vid-anh-trung",
+    title: "Hệ thống Điện mặt trời Áp mái – Nhà Anh Trung",
+    category: "Hộ gia đình · Áp mái hoàn thiện",
+    location: "Khánh Hòa / Ninh Thuận",
+    description: "Ghi hình thực tế kết cấu khung giàn, bố trí tấm pin thẩm mỹ và bàn giao vận hành cho gia đình Anh Trung.",
+    videoUrl: "/videos/nha-anh-trung.mp4",
+    posterUrl: "/images/projects/my-tan-rooftop.jpg",
   },
 ];

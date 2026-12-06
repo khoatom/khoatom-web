@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Calculator, CheckCircle2, FileDown, Leaf, Send, TrendingUp } from "lucide-react";
+import { BatteryCharging, Calculator, CheckCircle2, FileDown, Leaf, Send, TrendingUp } from "lucide-react";
 import { formatVnd } from "@/lib/utils";
 import {
   BATTERY_OPTIONS,
-  batteryForGoal,
+  batteryStoragePrice,
   estimateSolar,
   type CalculatorParams,
   type ElectricityType,
@@ -41,6 +41,9 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
   const [leadSent, setLeadSent] = useState(false);
   const [leadErr, setLeadErr] = useState("");
 
+  // Dung lượng pin thực tế theo đúng lựa chọn của khách (KHÔNG tự ý ghi đè về 10 kWh như bản cũ)
+  const effectiveBatteryKwh = goal === "with_battery" ? batteryKwh : 0;
+
   const result = useMemo(() => {
     if (!showResult) return null;
     const bill = Number(monthlyBill) || 0;
@@ -48,38 +51,34 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
     const escRate = Math.min(10, Math.max(0, Number(escalationPct) || 0)) / 100;
     const effectivePhase: PhaseType =
       electricityType === "industrial" || electricityType === "ev_charging" ? "three" : phase;
-    const battery = goal === "with_battery" && batteryKwh === 0 ? 10 : batteryKwh;
 
-    const base = estimateSolar(
+    return estimateSolar(
       {
         monthlyBill: bill,
         daytimeRatio: ratio,
         electricityType,
         phase: effectivePhase,
-        batteryKwh: battery,
+        batteryKwh: effectiveBatteryKwh,
         annualEscalationRate: escRate,
       },
       params,
     );
+  }, [showResult, monthlyBill, daytimeRatio, electricityType, phase, effectiveBatteryKwh, escalationPct, params]);
 
-    if (base.error) return base;
-
-    const autoBattery = batteryForGoal(goal, base);
-    if (autoBattery !== battery) {
-      return estimateSolar(
-        {
-          monthlyBill: bill,
-          daytimeRatio: ratio,
-          electricityType,
-          phase: effectivePhase,
-          batteryKwh: autoBattery,
-          annualEscalationRate: escRate,
-        },
-        params,
-      );
+  function handleGoalChange(nextGoal: InvestmentGoal) {
+    setGoal(nextGoal);
+    if (nextGoal === "with_battery") {
+      setBatteryKwh((prev) => (prev > 0 ? prev : 10));
+    } else {
+      setBatteryKwh(0);
     }
-    return base;
-  }, [showResult, monthlyBill, daytimeRatio, electricityType, phase, batteryKwh, goal, escalationPct, params]);
+  }
+
+  function handleSelectBatteryFromTable(kwh: number) {
+    setBatteryKwh(kwh);
+    setGoal(kwh > 0 ? "with_battery" : "fast_payback");
+    setShowResult(true);
+  }
 
   function handleEstimate() {
     setShowResult(true);
@@ -92,7 +91,8 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
     const win = window.open("", "_blank", "width=860,height=920");
     if (!win) return;
     const today = new Date().toLocaleDateString("vi-VN");
-    const chosenBattery = goal === "with_battery" ? (batteryKwh || 10) : 0;
+    const chosenBattery = result.selectedBatteryKwh;
+    const bd = result.costBreakdown;
     const projRows = result.yearlyProjection
       .map(
         (r) => `
@@ -152,7 +152,7 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
 
   <div class="title">
     <h2>BẢNG ƯỚC TÍNH CẤU HÌNH &amp; HIỆU QUẢ ĐẦU TƯ ĐIỆN MẶT TRỜI</h2>
-    <div style="font-size:12px;color:#64748b;">(Tính theo Biểu giá điện EVN QĐ 2892/QĐ-BCT từ 01/11/2026 • Đơn giá tham khảo đối tác Vietnam Solar 2026 • Tăng giá ${escalationPct}%/năm)</div>
+    <div style="font-size:12px;color:#64748b;">(Biểu giá EVN QĐ 2892/QĐ-BCT từ 01/11/2026 • Tham chiếu đối tác Vietnam Solar &amp; CoCo Solar 2026 • Tăng giá ${escalationPct}%/năm)</div>
   </div>
 
   <div class="grid">
@@ -162,16 +162,17 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
       <div class="row"><span>Hóa đơn điện/tháng:</span><strong>${formatVnd(Number(monthlyBill) || 0)}</strong></div>
       <div class="row"><span>Tỷ lệ dùng ban ngày (6h–18h):</span><strong>${daytimeRatio}%</strong></div>
       <div class="row"><span>Điện lưới:</span><strong>${electricityType === "industrial" || electricityType === "ev_charging" || phase === "three" ? "3 pha" : "1 pha"}</strong></div>
-      <div class="row"><span>Pin lưu trữ chọn:</span><strong>${chosenBattery > 0 ? chosenBattery + " kWh" : "Hòa lưới không pin"}</strong></div>
+      <div class="row"><span>Pin lưu trữ chọn:</span><strong>${chosenBattery > 0 ? chosenBattery + " kWh Lithium" : "Hòa lưới không pin"}</strong></div>
     </div>
     <div class="box">
-      <h3>Cấu hình &amp; hiệu quả đề xuất</h3>
-      <div class="row"><span>Công suất lắp đặt:</span><strong style="color:#1e2b7a;">${result.suggestedKwp ?? "—"} kWp</strong></div>
-      <div class="row"><span>Diện tích mái ước tính:</span><strong>${result.areaM2 ?? "—"} m²</strong></div>
-      <div class="row"><span>Chi phí đầu tư trọn gói:</span><strong style="color:#e31e24;">${result.investmentCost != null ? formatVnd(result.investmentCost) : "—"}</strong></div>
+      <h3>Bóc tách đầu tư &amp; hiệu quả</h3>
+      <div class="row"><span>Công suất / Diện tích mái:</span><strong style="color:#1e2b7a;">${result.suggestedKwp ?? "—"} kWp (~${result.areaM2 ?? "—"} m²)</strong></div>
+      ${bd ? `<div class="row"><span>Hệ tấm pin, khung &amp; vật tư trọn gói:</span><strong>${formatVnd(bd.pvSystemCost)}</strong></div>` : ""}
+      ${bd && bd.hybridUpgradeCost > 0 ? `<div class="row"><span>Nâng cấp Inverter Hybrid + Tủ ATS:</span><strong>+${formatVnd(bd.hybridUpgradeCost)}</strong></div>` : ""}
+      ${bd && bd.batteryStorageCost > 0 ? `<div class="row"><span>Pin lưu trữ Lithium (${chosenBattery} kWh):</span><strong>+${formatVnd(bd.batteryStorageCost)}</strong></div>` : ""}
+      <div class="row"><span><strong>Tổng đầu tư trọn gói:</strong></span><strong style="color:#e31e24;">${result.investmentCost != null ? formatVnd(result.investmentCost) : "—"}</strong></div>
       <div class="row"><span>Tiết kiệm tháng năm đầu:</span><strong style="color:#139b48;">${result.monthlySavings != null ? formatVnd(result.monthlySavings) : "—"}</strong></div>
-      <div class="row"><span>Thời gian hoàn vốn (có tăng giá EVN):</span><strong>${result.paybackYearsEscalated ?? result.paybackYears ?? "—"} năm</strong></div>
-      <div class="row"><span>Giảm phát thải CO₂:</span><strong>~${result.co2TonsPerYear ?? "—"} tấn/năm</strong></div>
+      <div class="row"><span>Hoàn vốn (có tăng giá EVN):</span><strong>${result.paybackYearsEscalated ?? result.paybackYears ?? "—"} năm</strong></div>
     </div>
   </div>
 
@@ -182,7 +183,7 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
   </table>
 
   <div class="note">
-    <strong>Ghi chú:</strong> Số liệu trên là ước tính sơ bộ dựa trên thông số khách hàng cung cấp. KHOATOM hỗ trợ <strong>khảo sát mái &amp; đo tải thực tế hoàn toàn miễn phí</strong> để lập bản vẽ thiết kế và báo giá chi tiết tối ưu nhất.
+    <strong>Ghi chú:</strong> Số liệu trên là ước tính sơ bộ dựa trên thông số khách hàng cung cấp. KHOATOM hỗ trợ <strong>khảo sát mái &amp; đo tải thực tế hoàn toàn miễn phí</strong> để lập bản vẽ thiết kế 3D SketchUp và báo giá chi tiết tối ưu nhất.
   </div>
 
   <div class="ft">
@@ -202,8 +203,9 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
     setLeadSending(true);
     setLeadErr("");
     try {
+      const battText = result && result.selectedBatteryKwh > 0 ? `Pin ${result.selectedBatteryKwh} kWh` : "Hòa lưới không pin";
       const summary = result
-        ? `${result.suggestedKwp ?? "?"} kWp | ${ELEC_LABELS[electricityType]} | Hóa đơn ${formatVnd(Number(monthlyBill) || 0)} | Đầu tư ~${result.investmentCost != null ? formatVnd(result.investmentCost) : "—"}`
+        ? `${result.suggestedKwp ?? "?"} kWp + ${battText} | ${ELEC_LABELS[electricityType]} | Hóa đơn ${formatVnd(Number(monthlyBill) || 0)} | Tổng đầu tư ~${result.investmentCost != null ? formatVnd(result.investmentCost) : "—"}`
         : `${ELEC_LABELS[electricityType]}`;
       const res = await fetch("/api/quotes", {
         method: "POST",
@@ -212,8 +214,10 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
           fullName: leadName.trim(),
           phone: leadPhone.trim(),
           address: leadAddress.trim() || null,
-          capacity: result?.suggestedKwp ? `${result.suggestedKwp} kWp (${ELEC_LABELS[electricityType]})` : ELEC_LABELS[electricityType],
-          message: `Từ Công cụ ước tính nhanh: ${summary}`,
+          capacity: result?.suggestedKwp
+            ? `${result.suggestedKwp} kWp / ${battText}`
+            : ELEC_LABELS[electricityType],
+          message: `Từ Công cụ ước tính nhanh v2.5: ${summary}`,
         }),
       });
       if (!res.ok) {
@@ -235,10 +239,10 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
     <div id="uoc-tinh-nhanh" className="scroll-mt-24 rounded-xl border-2 border-khoatom-green/35 bg-green-50/50 p-5 shadow-sm">
       <h3 className="mb-1 flex items-center gap-2 font-bold text-khoatom-dark">
         <Calculator className="h-5 w-5 text-khoatom-green" />
-        Công cụ ước tính nhanh v2.2
+        Công cụ ước tính nhanh v2.5
       </h3>
       <p className="mb-4 text-xs leading-relaxed text-gray-600">
-        Cập nhật <strong>EVN QĐ 2892/QĐ-BCT (01/11/2026 — 5 bậc sinh hoạt)</strong> &amp; đơn giá đối tác{" "}
+        Chuẩn hóa theo <strong>EVN QĐ 2892/QĐ-BCT (01/11/2026)</strong> &amp; đơn giá đối tác{" "}
         <a
           href="https://vietnamsolar.vn/"
           target="_blank"
@@ -246,6 +250,15 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
           className="font-semibold text-khoatom-blue underline"
         >
           Vietnam Solar
+        </a>
+        {" • "}
+        <a
+          href="https://cocosolar.vn/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-khoatom-blue underline"
+        >
+          CoCo Solar
         </a>
       </p>
 
@@ -330,8 +343,8 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
           <div className="flex flex-wrap gap-4">
             {(
               [
-                ["fast_payback", "Hoàn vốn nhanh"],
-                ["with_battery", "Có pin lưu trữ"],
+                ["fast_payback", "Hòa lưới (Hoàn vốn nhanh)"],
+                ["with_battery", "Hybrid (Có pin lưu trữ)"],
               ] as const
             ).map(([value, label]) => (
               <label key={value} className="flex cursor-pointer items-center gap-2 text-sm">
@@ -340,7 +353,7 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
                   name="goal"
                   value={value}
                   checked={goal === value}
-                  onChange={() => setGoal(value)}
+                  onChange={() => handleGoalChange(value)}
                   className="text-khoatom-green"
                 />
                 {label}
@@ -351,17 +364,27 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
 
         {goal === "with_battery" && (
           <label className="block text-xs font-semibold text-gray-700">
-            Bộ lưu điện (kWh)
+            Dung lượng pin lưu trữ Lithium (kWh) — tự động cập nhật giá trọn gói
             <select
               value={batteryKwh}
-              onChange={(e) => setBatteryKwh(Number(e.target.value))}
+              onChange={(e) => {
+                const nextKwh = Number(e.target.value);
+                setBatteryKwh(nextKwh);
+                if (nextKwh === 0) setGoal("fast_payback");
+                if (showResult) setShowResult(true);
+              }}
               className={inputClass}
             >
-              {BATTERY_OPTIONS.map((kwh) => (
-                <option key={kwh} value={kwh}>
-                  {kwh === 0 ? "Không có pin" : `${kwh} kWh`}
-                </option>
-              ))}
+              {BATTERY_OPTIONS.map((kwh) => {
+                const addPrice = batteryStoragePrice(kwh, params.batteryUnitCostPer5Kwh || 28_000_000);
+                return (
+                  <option key={kwh} value={kwh}>
+                    {kwh === 0
+                      ? "0 kWh (Chuyển về Hòa lưới)"
+                      : `${kwh} kWh (+${(addPrice / 1_000_000).toFixed(0)} triệu tiền pin)`}
+                  </option>
+                );
+              })}
             </select>
           </label>
         )}
@@ -384,10 +407,17 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
                   <div className="rounded-lg bg-blue-50/70 p-2.5">
                     <span className="text-gray-500">Công suất đề xuất</span>
                     <p className="mt-0.5 text-base font-black text-khoatom-blue">{result.suggestedKwp ?? "—"} kWp</p>
+                    <p className="text-[11px] text-slate-500">~{result.areaM2 ?? "—"} m² mái</p>
                   </div>
-                  <div className="rounded-lg bg-blue-50/70 p-2.5">
-                    <span className="text-gray-500">Diện tích mái</span>
-                    <p className="mt-0.5 text-base font-black text-khoatom-blue">{result.areaM2 ?? "—"} m²</p>
+                  <div className="rounded-lg bg-emerald-50/80 p-2.5">
+                    <span className="text-gray-500">Pin lưu trữ chọn</span>
+                    <p className="mt-0.5 flex items-center gap-1 text-base font-black text-emerald-700">
+                      <BatteryCharging className="h-4 w-4 shrink-0" />
+                      {result.selectedBatteryKwh > 0 ? `${result.selectedBatteryKwh} kWh` : "Hòa lưới"}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Tự chủ ~{result.autonomyPct ?? 0}% điện tiêu thụ
+                    </p>
                   </div>
                   <div className="rounded-lg bg-green-50/80 p-2.5">
                     <span className="text-gray-500">Tiết kiệm / tháng</span>
@@ -396,12 +426,50 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
                     </p>
                   </div>
                   <div className="rounded-lg bg-red-50/70 p-2.5">
-                    <span className="text-gray-500">Chi phí đầu tư</span>
+                    <span className="text-gray-500">Tổng đầu tư trọn gói</span>
                     <p className="mt-0.5 text-sm font-black text-khoatom-red">
                       {result.investmentCost != null ? formatVnd(result.investmentCost) : "—"}
                     </p>
                   </div>
                 </div>
+
+                {/* Bóc tách chi phí minh bạch theo dung lượng pin */}
+                {result.costBreakdown && (
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 text-xs">
+                    <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-khoatom-blue">
+                      Bóc tách báo giá trọn gói (đã gồm thi công &amp; bảo hành)
+                    </p>
+                    <div className="space-y-1 text-slate-700">
+                      <div className="flex justify-between gap-2">
+                        <span>
+                          Hệ pin PV + Khung + Vật tư ({result.suggestedKwp} kWp ×{" "}
+                          {(result.costBreakdown.unitCostPerKwp / 1_000_000).toFixed(1)} tr)
+                        </span>
+                        <strong className="shrink-0 tabular-nums">{formatVnd(result.costBreakdown.pvSystemCost)}</strong>
+                      </div>
+                      {result.costBreakdown.hybridUpgradeCost > 0 && (
+                        <div className="flex justify-between gap-2">
+                          <span>Nâng cấp Biến tần Hybrid + Tủ ATS chống mất điện</span>
+                          <strong className="shrink-0 text-khoatom-blue tabular-nums">
+                            +{formatVnd(result.costBreakdown.hybridUpgradeCost)}
+                          </strong>
+                        </div>
+                      )}
+                      {result.costBreakdown.batteryStorageCost > 0 && (
+                        <div className="flex justify-between gap-2">
+                          <span>Pin lưu trữ Lithium ({result.selectedBatteryKwh} kWh)</span>
+                          <strong className="shrink-0 text-emerald-700 tabular-nums">
+                            +{formatVnd(result.costBreakdown.batteryStorageCost)}
+                          </strong>
+                        </div>
+                      )}
+                      <div className="mt-1 flex justify-between gap-2 border-t border-slate-200 pt-1.5 font-extrabold text-khoatom-red">
+                        <span>Tổng cộng trọn gói</span>
+                        <span className="tabular-nums">{formatVnd(result.costBreakdown.totalInvestment)}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
                   <span className="flex items-center gap-1.5 font-semibold text-gray-700">
@@ -418,6 +486,56 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
                     </span>
                   )}
                 </div>
+
+                {/* Bảng so sánh nhanh các mức pin lưu trữ — nhấn trực tiếp để đổi dung lượng */}
+                {result.plans.length > 0 && (
+                  <div className="border-t pt-2.5">
+                    <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-gray-500">
+                      So sánh nhanh theo dung lượng pin (nhấn để chọn)
+                    </p>
+                    <div className="overflow-x-auto rounded-lg border border-slate-200">
+                      <table className="w-full text-[11px]">
+                        <thead className="bg-slate-100 text-slate-700">
+                          <tr>
+                            <th className="px-2 py-1.5 text-left">Pin</th>
+                            <th className="px-2 py-1.5 text-right">Đầu tư</th>
+                            <th className="px-2 py-1.5 text-right">Tiết kiệm/th</th>
+                            <th className="px-2 py-1.5 text-right">Hoàn vốn</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {result.plans
+                            .filter((p) => [0, 5, 10, 15, 20, 30].includes(p.batteryKwh) || p.selected)
+                            .map((p) => (
+                              <tr
+                                key={p.batteryKwh}
+                                onClick={() => handleSelectBatteryFromTable(p.batteryKwh)}
+                                className={`cursor-pointer border-t transition ${
+                                  p.selected
+                                    ? "bg-emerald-50 font-bold text-emerald-900"
+                                    : "bg-white hover:bg-blue-50/60"
+                                }`}
+                              >
+                                <td className="px-2 py-1.5 whitespace-nowrap">
+                                  {p.batteryKwh === 0 ? "Không pin" : `${p.batteryKwh} kWh`}
+                                  {p.selected && <span className="ml-1 text-[10px] text-emerald-700">●</span>}
+                                </td>
+                                <td className="px-2 py-1.5 text-right tabular-nums">
+                                  {p.investmentCost != null ? `${(p.investmentCost / 1_000_000).toFixed(0)} tr` : "—"}
+                                </td>
+                                <td className="px-2 py-1.5 text-right text-khoatom-green tabular-nums">
+                                  {p.monthlySavings != null ? `${(p.monthlySavings / 1_000_000).toFixed(2)} tr` : "—"}
+                                </td>
+                                <td className="px-2 py-1.5 text-right tabular-nums">
+                                  {p.paybackYears != null ? `${p.paybackYears} năm` : "—"}
+                                </td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
 
                 <p className="text-xs text-gray-500">{result.phaseNote}</p>
 

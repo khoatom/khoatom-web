@@ -15,12 +15,11 @@ const DEFAULT_PARAMS: CalculatorParams = {
   powerSafetyFactor: 1.15,
   panelWattage: 655,
   areaFactor: 2.75,
-  // Suất đầu tư trọn gói tham khảo đối tác Vietnam Solar 2026:
-  // Hòa lưới 5–20 kWp: ~11,9 – 16 triệu/kWp (chuẩn 13 triệu/kWp)
-  // Doanh nghiệp 3 pha (57–200 kWp): 10 triệu/kWp
-  // Hybrid lưu trữ: 14,5 triệu/kWp + ~28 triệu / 5 kWh pin Lithium
+  // Suất đầu tư trọn gói 2026 chuẩn hóa theo đối tác Vietnam Solar & CoCo Solar (đảm bảo biên lợi nhuận KHOATOM):
+  // Hòa lưới ≤6 kWp: 14 tr/kWp | 6–12 kWp: 13 tr/kWp | 12–30 kWp: 12 tr/kWp | Doanh nghiệp ≥30 kWp: 11,5 tr/kWp
+  // Hybrid lưu trữ: cộng phụ phí Inverter Hybrid + ATS (15–28 tr) + Pin Lithium bậc thang (28tr/5kWh, 52tr/10kWh, 72tr/15kWh...)
   baseCostPerKwp: 13_000_000,
-  industrialBaseCostPerKwp: 10_000_000,
+  industrialBaseCostPerKwp: 11_500_000,
   batteryCostPerKwp: 14_500_000,
   batteryUnitCostPer5Kwh: 28_000_000,
   batteryEfficiency: 0.85,
