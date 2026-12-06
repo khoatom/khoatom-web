@@ -17,7 +17,7 @@ export function Footer({ settings, navItems }: { settings: SiteSettings; navItem
   const phone2Clean = cleanDigits(settings.phone2);
 
   return (
-    <footer className="bg-khoatom-navy text-white">
+    <footer className="bg-khoatom-navy text-white print:hidden">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-4">
         <div>
           <div className="mb-4 flex items-center gap-2.5">
@@ -89,6 +89,11 @@ export function Footer({ settings, navItems }: { settings: SiteSettings; navItem
                 <SiteNavLink label={n.label} href={n.href} className="hover:text-white" />
               </li>
             ))}
+            <li>
+              <Link href="/ho-so-nang-luc" className="font-semibold text-sky-200 hover:text-white">
+                Hồ sơ năng lực (HSNL) Dự thầu
+              </Link>
+            </li>
             <li>
               <Link href="/thi-cong-bao-tri-dien-mat-troi-khanh-hoa" className="hover:text-white">
                 Thi công &amp; bảo trì điện mặt trời Khánh Hòa

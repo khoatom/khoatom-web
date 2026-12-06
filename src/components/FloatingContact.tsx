@@ -7,7 +7,7 @@ export function FloatingContact({ settings }: { settings: SiteSettings }) {
   const p2 = settings.phone2.replace(/[^\d]/g, "");
 
   return (
-    <div className="fixed right-4 bottom-4 z-40 flex flex-col gap-2.5">
+    <div className="fixed right-4 bottom-4 z-40 flex flex-col gap-2.5 print:hidden">
       <Link
         href="/bao-gia#uoc-tinh-nhanh"
         title="Ước tính chi phí điện mặt trời"

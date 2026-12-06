@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Building2, FolderKanban, HelpCircle, Layers, PhoneCall, Sun } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, Building2, FileCheck2, FolderKanban, HelpCircle, Layers, PhoneCall, Sun } from "lucide-react";
 
 export type HomeTabKey = "linh-vuc" | "ap-mai" | "du-an" | "bao-tri" | "lien-he";
 
@@ -105,6 +106,14 @@ export function HomeTabbedContent({
                 </button>
               );
             })}
+            <Link
+              href="/ho-so-nang-luc"
+              className="inline-flex items-center gap-2 rounded-2xl border-2 border-khoatom-red/30 bg-red-50/80 px-4 py-2.5 text-xs font-extrabold text-khoatom-red transition hover:border-khoatom-red hover:bg-khoatom-red hover:text-white sm:px-5 sm:py-3 sm:text-sm"
+            >
+              <FileCheck2 className="h-4 w-4" aria-hidden />
+              <span>Hồ sơ năng lực (HSNL)</span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
           </div>
         </div>
       </div>

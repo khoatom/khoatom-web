@@ -95,7 +95,7 @@ export function WindTurbineCursor() {
     <div
       ref={wrapRef}
       aria-hidden="true"
-      className="pointer-events-none fixed top-0 left-0 z-[9999] opacity-0 transition-opacity duration-150 will-change-transform"
+      className="pointer-events-none fixed top-0 left-0 z-[9999] opacity-0 transition-opacity duration-150 will-change-transform print:hidden"
     >
       <svg
         width="32"

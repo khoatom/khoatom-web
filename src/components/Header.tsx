@@ -33,6 +33,7 @@ function NavItemLink({
     (item.label === "Dịch vụ" && pathname === "/dich-vu") ||
     (item.label === "Báo giá" && pathname === "/bao-gia") ||
     ((item.label === "Áp mái" || href === "/ap-mai") && pathname === "/ap-mai") ||
+    ((item.label === "Hồ sơ năng lực" || href === "/ho-so-nang-luc") && pathname === "/ho-so-nang-luc") ||
     (hashId && pathname === "/" && urlHash === `#${hashId}`);
 
   return (
@@ -73,7 +74,7 @@ export function Header({
   const hasRooftopTab = sortedNav.some(
     (item) => item.href === "/ap-mai" || item.label.toLowerCase().includes("áp mái"),
   );
-  const displayNav: NavItem[] = hasRooftopTab
+  const withRooftop: NavItem[] = hasRooftopTab
     ? sortedNav
     : [
         ...sortedNav.slice(0, 3),
@@ -85,6 +86,26 @@ export function Header({
           active: true,
         },
         ...sortedNav.slice(3),
+      ];
+
+  const hasProfileTab = withRooftop.some(
+    (item) =>
+      item.href === "/ho-so-nang-luc" ||
+      item.label.toLowerCase().includes("năng lực") ||
+      item.label.toLowerCase() === "hsnl",
+  );
+  const displayNav: NavItem[] = hasProfileTab
+    ? withRooftop
+    : [
+        ...withRooftop.slice(0, 5),
+        {
+          id: "nav-hsnl-auto",
+          label: "Hồ sơ năng lực",
+          href: "/ho-so-nang-luc",
+          sortOrder: 5.5,
+          active: true,
+        },
+        ...withRooftop.slice(5),
       ];
 
   const goHome = () => {
@@ -99,7 +120,7 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-100 bg-white shadow-sm">
+    <header className="sticky top-0 z-50 border-b border-gray-100 bg-white shadow-sm print:hidden">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
         <Link
           href="/"
