@@ -7,6 +7,7 @@ import { Footer } from "@/components/Footer";
 import { ContactBox } from "@/components/ContactBox";
 import { QuickEstimator } from "@/components/QuickEstimator";
 import { PricingPageClient } from "@/components/PricingPageClient";
+import { SolarOperationSimulator24h } from "@/components/SolarOperationSimulator24h";
 import { FloatingContact } from "@/components/FloatingContact";
 import { getSiteData } from "@/lib/data";
 import { loadCalculatorParams } from "@/lib/calculator-params";
@@ -86,6 +87,8 @@ export default async function BaoGiaPage() {
           </div>
         </div>
       </section>
+
+      <SolarOperationSimulator24h compact />
 
       <section className="border-t bg-gray-50 py-8">
         <div className="mx-auto flex max-w-7xl flex-wrap justify-center gap-6 px-4">

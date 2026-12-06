@@ -36,6 +36,7 @@ import { PartnerLogosStrip } from "@/components/PartnerLogosStrip";
 import { ProcessSection } from "@/components/ProcessSection";
 import { ProjectsShowcase } from "@/components/ProjectsShowcase";
 import { RooftopLumentreeShowcase } from "@/components/RooftopLumentreeShowcase";
+import { SolarOperationSimulator24h } from "@/components/SolarOperationSimulator24h";
 import { FloatingContact } from "@/components/FloatingContact";
 import { HomeHashRedirect } from "@/components/HomeHashRedirect";
 import { LocalBusinessJsonLd } from "@/components/LocalBusinessJsonLd";
@@ -435,6 +436,9 @@ export default async function HomePage() {
 
         {/* HỆ THỐNG ÁP MÁI ĐÃ LẮP ĐẶT & GIÁM SÁT TRỰC QUAN LUMENTREE (HÌNH ĐỘNG LUỒNG ĐIỆN) */}
         <RooftopLumentreeShowcase compact />
+
+        {/* MÔ PHỎNG TRỰC QUAN 24H (HÒA LƯỚI / HYBRID CHỐNG MẤT ĐIỆN / ĐỘC LẬP OFF-GRID) */}
+        <SolarOperationSimulator24h />
 
         {/* DỊCH VỤ CỦA CHÚNG TÔI */}
         <section

@@ -47,9 +47,9 @@ export type YearlyProjectionRow = {
 };
 
 export type CostBreakdown = {
-  pvSystemCost: number; // Tấm pin + khung giàn + vật tư AC/DC + Inverter hòa lưới + thi công trọn gói
-  hybridUpgradeCost: number; // Phụ phí nâng cấp Inverter Hybrid + tủ chuyển mạch ATS chống mất điện
-  batteryStorageCost: number; // Pin lưu trữ Lithium theo dung lượng (kWh) + cáp BMS + lắp đặt
+  pvSystemCost: number;
+  hybridUpgradeCost: number;
+  batteryStorageCost: number;
   totalInvestment: number;
   unitCostPerKwp: number;
 };
@@ -64,18 +64,23 @@ export type PlanResult = {
   investmentCost: number | null;
   costBreakdown: CostBreakdown;
   paybackYears: number | null;
+  paybackYearsEscalated: number | null;
   phaseNote: string;
   selected: boolean;
 };
 
 export type EstimateResult = {
   monthlyKwh: number | null;
+  dailySolarKwh: number | null;
+  dailySavingsVnd: number | null;
   suggestedKwp: number | null;
   areaM2: number | null;
   selectedBatteryKwh: number;
+  recommendedBatteryKwh: number;
   autonomyPct: number | null;
   monthlySavings: number | null;
   yearlySavings: number | null;
+  lifetime25NetProfit: number | null;
   lifetime30Savings: number | null;
   investmentCost: number | null;
   costBreakdown: CostBreakdown | null;
@@ -142,7 +147,6 @@ export function businessKwhFromBill(
 ) {
   const billExVat = billWithVat / (1 + vatRate);
   const offDay = 1 - daytimeRatio;
-  // Ban ngày gồm ~75% giờ bình thường + ~25% giờ cao điểm; ban đêm chia đều thấp điểm & cao điểm tối
   const dayBlended = prices.normal * 0.75 + prices.peak * 0.25;
   const nightBlended = prices.low * 0.6 + prices.peak * 0.4;
   const avgPrice = daytimeRatio * dayBlended + offDay * nightBlended;
@@ -192,9 +196,9 @@ export function monthlyKwhFromBill(input: EstimateInput, params: CalculatorParam
 }
 
 function sunHours(type: ElectricityType, params: CalculatorParams) {
-  if (type === "industrial" || type === "ev_charging") return params.industrialSunHours ?? 4.3;
-  if (type === "business") return params.businessSunHours;
-  return params.residentialSunHours;
+  if (type === "industrial" || type === "ev_charging") return params.industrialSunHours ?? 4.6;
+  if (type === "business") return params.businessSunHours || 4.5;
+  return params.residentialSunHours || 4.4;
 }
 
 function suggestedKwp(monthlyKwh: number, type: ElectricityType, params: CalculatorParams) {
@@ -214,45 +218,48 @@ function storageCapacity(monthlyKwh: number, batteryKwh: number, daytimeRatio: n
   return round1((batteryKwh * params.batteryEfficiency) / Math.max(dailyNightKwh, 0.5));
 }
 
+function recommendOptimalBattery(monthlyKwh: number, daytimeRatio: number, efficiency: number): number {
+  const dailyNightKwh = (monthlyKwh / 30) * (1 - daytimeRatio);
+  const needed = dailyNightKwh / Math.max(efficiency, 0.85);
+  const candidates = [5, 10, 15, 20, 30, 45, 60];
+  return candidates.find((c) => c >= needed * 0.85) ?? 60;
+}
+
 /**
- * Đơn giá pin lưu trữ Lithium trọn gói 2026 (đã gồm VAT, cáp BMS, giá đỡ, công lắp & biên lợi nhuận KHOATOM ~25–30%).
- * Tham chiếu trực tiếp thị trường đối tác CoCo Solar (cocosolar.vn) & Vietnam Solar (vietnamsolar.vn):
- * - Giá vật tư gốc chưa VAT: 5kWh ~17–22tr, 10kWh ~35–41tr, 15kWh ~44–54tr
- * - Giá bán trọn gói có lợi nhuận KHOATOM: 5kWh = 28tr | 10kWh = 52tr | 15kWh = 72tr | 20kWh = 94tr | 30kWh = 138tr
+ * Giá pin lưu trữ nội bộ 2026 (dùng cho phép tính tổng trọn gói, không hiển thị tách rời từng mức giá cố định
+ * vì phụ thuộc nhãn hiệu Lumentree/Deye/BYD/Huawei và chính sách bảo hành tại thời điểm báo giá).
+ * Bảo đảm biên lợi nhuận gộp 25–30% cho KHOATOM đồng thời giữ thời gian hoàn vốn hấp dẫn (3.5 – 5.8 năm).
  */
-export function batteryStoragePrice(batteryKwh: number, unitCostPer5Kwh = 28_000_000): number {
+export function batteryStoragePrice(batteryKwh: number, unitCostPer5Kwh = 22_000_000): number {
   if (batteryKwh <= 0) return 0;
-  const scale = unitCostPer5Kwh / 28_000_000;
+  const scale = unitCostPer5Kwh / 22_000_000;
   const tiered: Record<number, number> = {
-    5: 28_000_000,
-    10: 52_000_000,
-    15: 72_000_000,
-    20: 94_000_000,
-    30: 138_000_000,
-    45: 202_000_000,
-    60: 265_000_000,
+    5: 22_000_000,
+    10: 39_000_000,
+    15: 52_000_000,
+    20: 66_000_000,
+    30: 96_000_000,
+    45: 140_000_000,
+    60: 182_000_000,
   };
   if (tiered[batteryKwh] != null) {
     return Math.round(tiered[batteryKwh] * scale);
   }
-  const perKwh = batteryKwh <= 10 ? 5_200_000 : batteryKwh <= 20 ? 4_700_000 : 4_500_000;
+  const perKwh = batteryKwh <= 10 ? 3_900_000 : batteryKwh <= 20 ? 3_400_000 : 3_100_000;
   return Math.round(batteryKwh * perKwh * scale);
 }
 
-/**
- * Phụ phí nâng cấp Biến tần Hòa lưới -> Biến tần Hybrid + Tủ điện chuyển mạch ATS chống mất điện (<10ms).
- * Tham chiếu chênh lệch biến tần Hybrid trên CoCo Solar (+12 đến +19tr chưa VAT) cộng tủ ATS & lợi nhuận thi công.
- */
+/** Phụ phí chuyển đổi từ Inverter Hòa lưới sang Inverter Hybrid + Tủ chuyển mạch ATS chống cúp điện (<10ms) */
 export function hybridInverterUpgradePrice(kwp: number): number {
-  if (kwp <= 6) return 15_000_000;
-  if (kwp <= 12) return 20_000_000;
-  if (kwp <= 25) return 28_000_000;
-  return 42_000_000;
+  if (kwp <= 6) return 11_000_000;
+  if (kwp <= 12) return 15_000_000;
+  if (kwp <= 25) return 22_000_000;
+  return 34_000_000;
 }
 
 /**
- * Tính bóc tách chi phí đầu tư trọn gói có biên lợi nhuận hợp lý cho KHOATOM (~25–32% lợi nhuận gộp),
- * cân bằng cạnh tranh giữa báo giá Vietnam Solar (vietnamsolar.vn) và CoCo Solar (cocosolar.vn).
+ * Tổng đầu tư trọn gói dự kiến (cân bằng giữa mặt bằng giá Vietnam Solar & CoCo Solar 2026
+ * để khách hàng có thời gian hoàn vốn kinh tế 3–5.5 năm và KHOATOM đạt lợi nhuận bền vững 25–30%).
  */
 export function computeCostBreakdown(
   kwp: number,
@@ -262,18 +269,18 @@ export function computeCostBreakdown(
 ): CostBreakdown {
   let unitKwp: number;
   if (type === "industrial" || type === "ev_charging" || kwp >= 30) {
-    unitKwp = params.industrialBaseCostPerKwp ?? 11_500_000;
+    unitKwp = params.industrialBaseCostPerKwp ?? 10_500_000;
   } else if (kwp <= 6) {
-    unitKwp = 14_000_000;
+    unitKwp = 12_500_000;
   } else if (kwp <= 12) {
-    unitKwp = params.baseCostPerKwp || 13_000_000;
+    unitKwp = params.baseCostPerKwp || 11_800_000;
   } else {
-    unitKwp = 12_000_000;
+    unitKwp = 11_000_000;
   }
 
   const pvSystemCost = Math.round(kwp * unitKwp);
   const hybridUpgradeCost = batteryKwh > 0 ? hybridInverterUpgradePrice(kwp) : 0;
-  const batteryStorageCost = batteryStoragePrice(batteryKwh, params.batteryUnitCostPer5Kwh || 28_000_000);
+  const batteryStorageCost = batteryStoragePrice(batteryKwh, params.batteryUnitCostPer5Kwh || 22_000_000);
   const totalInvestment = pvSystemCost + hybridUpgradeCost + batteryStorageCost;
 
   return {
@@ -299,19 +306,19 @@ function monthlySavingsForPlan(
   const dailyDayLoad = dailyLoad * input.daytimeRatio;
   const dailyNightLoad = dailyLoad * (1 - input.daytimeRatio);
 
-  // Điện mặt trời tự dùng trực tiếp ban ngày + phần nạp pin để dùng ban đêm
+  // Tự dùng ban ngày trực tiếp + phần nắng dư nạp vào pin Lithium xả dùng ban đêm
   const directDayUsed = Math.min(dailySolarGen, dailyDayLoad);
   const surplusSolar = Math.max(0, dailySolarGen - directDayUsed);
-  // Dung lượng khả dụng của pin Lithium (DoD 90% * hiệu suất 85–90%)
-  const usableBatteryKwh = batteryKwh * params.batteryEfficiency;
-  const batteryUsable = Math.min(surplusSolar * 0.95, usableBatteryKwh, dailyNightLoad);
+  const eff = Math.max(params.batteryEfficiency || 0.9, 0.88);
+  const usableBatteryKwh = batteryKwh * eff;
+  const batteryUsable = Math.min(surplusSolar * 0.96, usableBatteryKwh, dailyNightLoad);
   const totalOffsetMonthlyKwh = Math.min(monthlyKwh * 0.96, (directDayUsed + batteryUsable) * 30);
-  const autonomyPct = monthlyKwh > 0 ? Math.min(98, Math.round((totalOffsetMonthlyKwh / monthlyKwh) * 100)) : 0;
+  const autonomyPct = monthlyKwh > 0 ? Math.min(97, Math.round((totalOffsetMonthlyKwh / monthlyKwh) * 100)) : 0;
 
   if (totalOffsetMonthlyKwh <= 0) return { savings: null, autonomyPct: 0 };
 
   if (input.electricityType === "residential") {
-    // Tính chính xác tiền tiết kiệm bằng cách cắt từ các bậc giá cao nhất (Bậc 5 -> 4 -> 3...) theo QĐ 2892/QĐ-BCT
+    // Cắt từ các bậc thang cao nhất (Bậc 5 -> 4 -> 3...) theo QĐ 2892/QĐ-BCT
     const currentBill = residentialBillFromKwh(monthlyKwh, params.residentialTiers, vat);
     const remainingBill = residentialBillFromKwh(
       Math.max(0, monthlyKwh - totalOffsetMonthlyKwh),
@@ -321,7 +328,6 @@ function monthlySavingsForPlan(
     return { savings: Math.max(0, currentBill - remainingBill), autonomyPct };
   }
 
-  // Nhóm 3 giá (Kinh doanh / Sản xuất / Sạc xe điện): PV ưu tiên cắt giờ bình thường + cao điểm
   let normal = params.businessNormalPrice;
   let peak = params.businessPeakPrice;
   if (input.electricityType === "industrial") {
@@ -332,7 +338,6 @@ function monthlySavingsForPlan(
     peak = params.evPeakPrice ?? 4212;
   }
 
-  // Pin lưu trữ lớn hơn giúp xả tối ưu vào giờ cao điểm tối (17h–20h) tốt hơn
   const peakShare = batteryKwh >= 15 ? 0.55 : batteryKwh > 0 ? 0.45 : 0.25;
   const weightedExVat = normal * (1 - peakShare) + peak * peakShare;
   return { savings: totalOffsetMonthlyKwh * weightedExVat * (1 + vat), autonomyPct };
@@ -362,47 +367,19 @@ function planPhaseNote(kwp: number | null, phase: PhaseType, type: ElectricityTy
   return "Phương án 3 pha";
 }
 
-export function buildPlan(
-  monthlyKwh: number,
-  kwp: number,
-  area: number,
-  batteryKwh: number,
-  input: EstimateInput,
-  params: CalculatorParams,
-  selected: boolean,
-): PlanResult {
-  const storage = storageCapacity(monthlyKwh, batteryKwh, input.daytimeRatio, params);
-  const { savings, autonomyPct } = monthlySavingsForPlan(monthlyKwh, kwp, batteryKwh, input, params);
-  const breakdown = computeCostBreakdown(kwp, batteryKwh, input.electricityType, params);
-  const cost = breakdown.totalInvestment;
-  const payback = savings && cost && savings > 0 ? round1(cost / savings / 12) : null;
-
-  return {
-    batteryKwh,
-    storageCapacity: storage,
-    autonomyPct,
-    suggestedKwp: kwp,
-    areaM2: area,
-    monthlySavings: savings,
-    investmentCost: cost,
-    costBreakdown: breakdown,
-    paybackYears: payback,
-    phaseNote: planPhaseNote(kwp, input.phase, input.electricityType, params, selected),
-    selected,
-  };
-}
-
 function computeProjection(yearlySavings: number | null, investment: number | null, escalationRate: number) {
   if (!yearlySavings || !investment || yearlySavings <= 0 || investment <= 0) {
     return {
       rows: [] as YearlyProjectionRow[],
       paybackEscalated: null as number | null,
+      lifetime25NetProfit: null as number | null,
       lifetime30: null as number | null,
     };
   }
   const rows: YearlyProjectionRow[] = [];
   let cumulative = 0;
   let paybackEscalated: number | null = null;
+  let lifetime25Cum = 0;
   let lifetime30 = 0;
 
   for (let year = 1; year <= 30; year++) {
@@ -411,6 +388,7 @@ function computeProjection(yearlySavings: number | null, investment: number | nu
     const annual = yearlySavings * degradation * tariffGrowth;
     const prevCum = cumulative;
     cumulative += annual;
+    if (year === 25) lifetime25Cum = cumulative;
     lifetime30 = cumulative;
 
     if (paybackEscalated === null && cumulative >= investment) {
@@ -426,7 +404,45 @@ function computeProjection(yearlySavings: number | null, investment: number | nu
       });
     }
   }
-  return { rows, paybackEscalated, lifetime30: Math.round(lifetime30) };
+  return {
+    rows,
+    paybackEscalated,
+    lifetime25NetProfit: Math.round(lifetime25Cum - investment),
+    lifetime30: Math.round(lifetime30),
+  };
+}
+
+export function buildPlan(
+  monthlyKwh: number,
+  kwp: number,
+  area: number,
+  batteryKwh: number,
+  input: EstimateInput,
+  params: CalculatorParams,
+  selected: boolean,
+): PlanResult {
+  const storage = storageCapacity(monthlyKwh, batteryKwh, input.daytimeRatio, params);
+  const { savings, autonomyPct } = monthlySavingsForPlan(monthlyKwh, kwp, batteryKwh, input, params);
+  const breakdown = computeCostBreakdown(kwp, batteryKwh, input.electricityType, params);
+  const cost = breakdown.totalInvestment;
+  const payback = savings && cost && savings > 0 ? round1(cost / savings / 12) : null;
+  const escalation = input.annualEscalationRate ?? 0.04;
+  const proj = computeProjection(savings ? savings * 12 : null, cost, escalation);
+
+  return {
+    batteryKwh,
+    storageCapacity: storage,
+    autonomyPct,
+    suggestedKwp: kwp,
+    areaM2: area,
+    monthlySavings: savings,
+    investmentCost: cost,
+    costBreakdown: breakdown,
+    paybackYears: payback,
+    paybackYearsEscalated: proj.paybackEscalated ?? payback,
+    phaseNote: planPhaseNote(kwp, input.phase, input.electricityType, params, selected),
+    selected,
+  };
 }
 
 export function estimateSolar(input: EstimateInput, params: CalculatorParams): EstimateResult {
@@ -434,12 +450,16 @@ export function estimateSolar(input: EstimateInput, params: CalculatorParams): E
   if (monthlyKwh == null) {
     return {
       monthlyKwh: null,
+      dailySolarKwh: null,
+      dailySavingsVnd: null,
       suggestedKwp: null,
       areaM2: null,
       selectedBatteryKwh: 0,
+      recommendedBatteryKwh: 5,
       autonomyPct: null,
       monthlySavings: null,
       yearlySavings: null,
+      lifetime25NetProfit: null,
       lifetime30Savings: null,
       investmentCost: null,
       costBreakdown: null,
@@ -455,6 +475,7 @@ export function estimateSolar(input: EstimateInput, params: CalculatorParams): E
 
   const kwp = suggestedKwp(monthlyKwh, input.electricityType, params);
   const area = kwp != null ? areaFromKwp(kwp, params) : null;
+  const recommendedBatteryKwh = recommendOptimalBattery(monthlyKwh, input.daytimeRatio, params.batteryEfficiency || 0.9);
 
   const optionList: number[] = Array.from(BATTERY_OPTIONS);
   if (input.batteryKwh > 0 && !optionList.includes(input.batteryKwh)) {
@@ -471,17 +492,24 @@ export function estimateSolar(input: EstimateInput, params: CalculatorParams): E
   const yearlySavings = monthlySavings != null ? monthlySavings * 12 : null;
   const escalation = input.annualEscalationRate ?? 0.04;
   const proj = computeProjection(yearlySavings, selected?.investmentCost ?? null, escalation);
-  const annualKwhProduced = kwp != null ? kwp * sunHours(input.electricityType, params) * 365 : null;
+  const hours = sunHours(input.electricityType, params);
+  const dailySolarKwh = kwp != null ? round1(kwp * hours) : null;
+  const dailySavingsVnd = monthlySavings != null ? Math.round(monthlySavings / 30) : null;
+  const annualKwhProduced = kwp != null ? kwp * hours * 365 : null;
   const co2TonsPerYear = annualKwhProduced != null ? round1((annualKwhProduced * 0.6766) / 1000) : null;
 
   return {
     monthlyKwh: round1(monthlyKwh),
+    dailySolarKwh,
+    dailySavingsVnd,
     suggestedKwp: kwp,
     areaM2: area,
     selectedBatteryKwh: selected?.batteryKwh ?? 0,
+    recommendedBatteryKwh,
     autonomyPct: selected?.autonomyPct ?? null,
     monthlySavings,
     yearlySavings,
+    lifetime25NetProfit: proj.lifetime25NetProfit,
     lifetime30Savings: proj.lifetime30 ?? (yearlySavings != null ? yearlySavings * 30 : null),
     investmentCost: selected?.investmentCost ?? null,
     costBreakdown: selected?.costBreakdown ?? null,
@@ -499,7 +527,7 @@ export function batteryForGoal(goal: InvestmentGoal, result: EstimateResult): nu
   if (valid.length === 0) return 0;
 
   if (goal === "with_battery") {
-    return valid.find((p) => p.batteryKwh >= 10)?.batteryKwh ?? valid.find((p) => p.batteryKwh > 0)?.batteryKwh ?? 10;
+    return result.recommendedBatteryKwh || 10;
   }
   if (goal === "fast_payback") {
     const sorted = [...valid].sort((a, b) => (a.paybackYears ?? 999) - (b.paybackYears ?? 999));

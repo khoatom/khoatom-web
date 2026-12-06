@@ -194,7 +194,7 @@ export function PricingPageClient({
           {(
             [
               ["hybrid", "Hybrid Lưu trữ (5–30 kWp)"],
-              ["battery", "Báo giá Pin Lithium (5–30 kWh)"],
+              ["battery", "Tùy chọn Pin Lithium (5–30 kWh)"],
               ["ongrid", "Hòa lưới (5–20 kWp)"],
               ["enterprise", "Combo Nhà xưởng (57–200 kWp)"],
               ["evn", "Biểu giá EVN QĐ 2892"],
@@ -224,8 +224,7 @@ export function PricingPageClient({
         {partnerTab === "battery" && (
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
             <p className="text-xs leading-relaxed text-slate-600">
-              Đơn giá pin lưu trữ Lithium trọn gói (đã bao gồm cáp giao tiếp BMS, giá đỡ/tủ lắp đặt, VAT và bảo hành chính hãng 5–10 năm).
-              Thay đổi dung lượng pin ở <strong>Công cụ ước tính nhanh</strong> bên cạnh để xem tổng giá gói tự động cập nhật theo từng bậc kWh.
+              Giá pin lưu trữ thay đổi theo từng thời điểm, thương hiệu (BYD, Deye, Huawei, Lumentree, LVTOPSUN, SolaX…) và chính sách bảo hành 5–10 năm. Chọn dung lượng pin ở <strong>Công cụ ước tính nhanh</strong> bên cạnh để xem tổng đầu tư trọn gói dự kiến hoặc liên hệ KHOATOM để nhận báo giá chính xác theo hãng.
             </p>
             <div className="overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full min-w-[540px] text-xs">
@@ -234,7 +233,7 @@ export function PricingPageClient({
                     <th className="p-2.5 text-left">Dung lượng pin</th>
                     <th className="p-2.5 text-left">Tương thích Inverter</th>
                     <th className="p-2.5 text-left">Khả năng dự phòng</th>
-                    <th className="p-2.5 text-right">Đơn giá trọn gói</th>
+                    <th className="p-2.5 text-right">Báo giá</th>
                   </tr>
                 </thead>
                 <tbody>

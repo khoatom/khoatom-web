@@ -8,21 +8,20 @@ import { EVN_QD_2892 } from "./vietnamsolar-pricing";
  * 2. Bảng giá niêm yết 2026 của đối tác Vietnam Solar (vietnamsolar.vn)
  */
 const DEFAULT_PARAMS: CalculatorParams = {
-  residentialSunHours: 4.0,
-  businessSunHours: 4.2,
-  industrialSunHours: 4.3,
+  // Bức xạ mặt trời thực tế khu vực Khánh Hòa – Nam Trung Bộ (trung bình 4,4 – 4,6 giờ nắng đỉnh/ngày)
+  residentialSunHours: 4.4,
+  businessSunHours: 4.5,
+  industrialSunHours: 4.6,
   residentialSavingsPrice: 3100,
   powerSafetyFactor: 1.15,
   panelWattage: 655,
   areaFactor: 2.75,
-  // Suất đầu tư trọn gói 2026 chuẩn hóa theo đối tác Vietnam Solar & CoCo Solar (đảm bảo biên lợi nhuận KHOATOM):
-  // Hòa lưới ≤6 kWp: 14 tr/kWp | 6–12 kWp: 13 tr/kWp | 12–30 kWp: 12 tr/kWp | Doanh nghiệp ≥30 kWp: 11,5 tr/kWp
-  // Hybrid lưu trữ: cộng phụ phí Inverter Hybrid + ATS (15–28 tr) + Pin Lithium bậc thang (28tr/5kWh, 52tr/10kWh, 72tr/15kWh...)
-  baseCostPerKwp: 13_000_000,
-  industrialBaseCostPerKwp: 11_500_000,
-  batteryCostPerKwp: 14_500_000,
-  batteryUnitCostPer5Kwh: 28_000_000,
-  batteryEfficiency: 0.85,
+  // Suất đầu tư trọn gói 2026 chuẩn hóa theo đối tác Vietnam Solar & CoCo Solar (đảm bảo hoàn vốn kinh tế 3.5–5.5 năm & lợi nhuận KHOATOM 25–30%):
+  baseCostPerKwp: 11_800_000,
+  industrialBaseCostPerKwp: 10_500_000,
+  batteryCostPerKwp: 13_000_000,
+  batteryUnitCostPer5Kwh: 22_000_000,
+  batteryEfficiency: 0.90,
   batteryCapacityFactor: 4.5,
   batteryCalcSunHours: 4.2,
   singlePhaseWarningKwp: 8,
@@ -71,6 +70,7 @@ export async function loadCalculatorParams(): Promise<CalculatorParams> {
       if (key && p.value > 0) {
         if (key === "panelWattage" && p.value < 550) continue;
         if (key === "singlePhaseWarningKwp" && p.value < 6) continue;
+        if (key === "batteryEfficiency" && p.value < 0.88) continue;
         merged[key] = p.value;
       }
     }

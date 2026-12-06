@@ -19,6 +19,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { FloatingContact } from "@/components/FloatingContact";
 import { RooftopLumentreeShowcase } from "@/components/RooftopLumentreeShowcase";
+import { SolarOperationSimulator24h } from "@/components/SolarOperationSimulator24h";
 import { getSiteData } from "@/lib/data";
 import {
   INSTALLED_ROOFTOP_SYSTEMS,
@@ -169,6 +170,9 @@ export default async function RooftopSystemsPage() {
 
         {/* Bảng giám sát trực quan luồng năng lượng động */}
         <RooftopLumentreeShowcase />
+
+        {/* Mô phỏng 24h On-Grid / Hybrid chống mất điện / Off-Grid */}
+        <SolarOperationSimulator24h compact />
 
         {/* Thư viện Video quay thực tế công trình KHOATOM */}
         <section id="video-thuc-te" aria-labelledby="video-gallery-heading" className="scroll-mt-24 border-t border-slate-200 bg-white py-14">

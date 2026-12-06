@@ -204,42 +204,42 @@ export type BatteryAddonOption = {
   popular?: boolean;
 };
 
-/** Bảng giá nâng cấp pin lưu trữ Lithium trọn gói KHOATOM 2026 (tham chiếu Vietnam Solar & CoCo Solar) */
+/** Bảng cấu hình pin lưu trữ Lithium theo phân khúc (giá cụ thể tư vấn theo hãng & thời điểm bảo hành) */
 export const BATTERY_ADDON_OPTIONS: BatteryAddonOption[] = [
   {
     kwh: 5,
-    label: "Gói Pin Lithium 5 kWh (51.2V – 100Ah)",
-    compatibleInverter: "Deye / Lumentree / LVTOPSUN / Easyway 5kW",
-    turnkeyPrice: "+28.000.000 đ",
+    label: "Pin Lithium 5 kWh (51.2V – 100Ah)",
+    compatibleInverter: "Deye / Lumentree / LVTOPSUN / Solis 5kW",
+    turnkeyPrice: "Liên hệ theo hãng",
     backupNote: "Dự phòng 4–6 giờ cho tủ lạnh, Wi-Fi, chiếu sáng, 1 máy lạnh",
   },
   {
     kwh: 10,
-    label: "Gói Pin Lithium 10 kWh (2×5kWh hoặc 10.24kWh)",
+    label: "Pin Lithium 10 kWh (2×5kWh hoặc 10.24kWh)",
     compatibleInverter: "Deye / Solis / Luxpower / Lumentree 6–10kW",
-    turnkeyPrice: "+52.000.000 đ",
+    turnkeyPrice: "Liên hệ theo hãng",
     backupNote: "Phổ biến nhất cho hộ gia đình dùng điều hòa ban đêm",
     popular: true,
   },
   {
     kwh: 15,
-    label: "Gói Pin Lithium 15 – 16 kWh (Cell Grade A 314Ah)",
+    label: "Pin Lithium 15 – 16 kWh (Cell Grade A 314Ah)",
     compatibleInverter: "Deye / SolaX / Solis / Huawei 8–12kW",
-    turnkeyPrice: "+72.000.000 đ",
+    turnkeyPrice: "Liên hệ theo hãng",
     backupNote: "Tự chủ 85–95% điện đêm cho biệt thự, quán ăn, homestay",
   },
   {
     kwh: 20,
-    label: "Gói Pin Lithium 20 kWh (Tủ ghép song song)",
+    label: "Pin Lithium 20 kWh (Tủ ghép song song)",
     compatibleInverter: "Hybrid 1 pha / 3 pha 10–15kW",
-    turnkeyPrice: "+94.000.000 đ",
+    turnkeyPrice: "Liên hệ theo hãng",
     backupNote: "Cắt đỉnh giờ cao điểm cho khách sạn mini, cơ sở kinh doanh",
   },
   {
     kwh: 30,
-    label: "Gói Pin Lithium 30 kWh (Hệ lưu trữ 3 pha)",
+    label: "Pin Lithium 30 kWh (Hệ lưu trữ 3 pha)",
     compatibleInverter: "Hybrid 3 pha 15–30kW (Deye / Solis / Sungrow)",
-    turnkeyPrice: "+138.000.000 đ",
+    turnkeyPrice: "Liên hệ theo hãng",
     backupNote: "Chuyên dụng cho nhà xưởng, trạm sạc EV, biệt thự lớn",
   },
 ];
