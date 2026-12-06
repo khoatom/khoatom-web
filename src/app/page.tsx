@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Award,
+  BatteryCharging,
   Building2,
   Calculator,
   CheckCircle2,
@@ -22,6 +23,7 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
+  Unplug,
   Wrench,
   Zap,
 } from "lucide-react";
@@ -35,14 +37,17 @@ import { EnergySectorsSection } from "@/components/EnergySectorsSection";
 import { PartnerLogosStrip } from "@/components/PartnerLogosStrip";
 import { ProcessSection } from "@/components/ProcessSection";
 import { ProjectsShowcase } from "@/components/ProjectsShowcase";
+import { QuickEstimator } from "@/components/QuickEstimator";
 import { RooftopLumentreeShowcase } from "@/components/RooftopLumentreeShowcase";
 import { SolarOperationSimulator24h } from "@/components/SolarOperationSimulator24h";
+import { HomeTabbedContent } from "@/components/HomeTabbedContent";
 import { FloatingContact } from "@/components/FloatingContact";
 import { HomeHashRedirect } from "@/components/HomeHashRedirect";
 import { LocalBusinessJsonLd } from "@/components/LocalBusinessJsonLd";
 import { ServiceJsonLd } from "@/components/ServiceJsonLd";
 import { FaqJsonLd } from "@/components/FaqJsonLd";
 import { getSiteData, parseHighlights } from "@/lib/data";
+import { loadCalculatorParams } from "@/lib/calculator-params";
 import { serviceImageAlt } from "@/lib/imageAlt";
 import { canonical, SITE_URL } from "@/lib/seo";
 
@@ -116,7 +121,6 @@ function resolveServiceFallbackImage(title: string): string {
 function toReadableHeading(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return "";
-  // Chuyển dòng ALL-CAPS quá dài sang dạng câu dễ đọc hơn nhưng vẫn giữ nguyên thương hiệu/từ viết tắt
   const isAllUpper = trimmed === trimmed.toUpperCase() && trimmed.length > 14;
   if (!isAllUpper) return trimmed;
   const lower = trimmed.toLowerCase();
@@ -134,6 +138,45 @@ const heroTrustPillars = [
   { icon: Settings, title: "Vận hành hiệu quả", desc: "Bảo trì O&M chủ động tại chỗ" },
 ];
 
+const INSTALL_TYPES_SUMMARY = [
+  {
+    icon: Zap,
+    title: "1. Hệ Hòa lưới bám tải (On-Grid)",
+    badge: "Hoàn vốn nhanh nhất (3 – 4 năm)",
+    color: "blue",
+    bestFor: "Nhà xưởng, văn phòng, cửa hàng, hộ dùng nhiều điện ban ngày (>50%).",
+    points: [
+      "Chi phí đầu tư ban đầu thấp nhất (không mua pin lưu trữ)",
+      "Bám tải Zero-Export chống phát ngược lưới EVN",
+      "Lưu ý: Khi lưới EVN mất điện, Inverter ngừng phát để bảo vệ an toàn",
+    ],
+  },
+  {
+    icon: BatteryCharging,
+    title: "2. Hệ Lưu trữ thông minh (Hybrid + UPS)",
+    badge: "Phổ biến nhất · Chống cúp điện <10ms",
+    color: "emerald",
+    bestFor: "Hộ gia đình đi làm ban ngày (dùng mạnh 18h–22h), khách sạn, kinh doanh.",
+    points: [
+      "Ban ngày nắng dư sạc đầy pin Lithium, buổi tối xả dùng điện 0đ",
+      "Chuyển mạch UPS <10ms khi cúp điện — tủ lạnh, Wi-Fi, camera, máy lạnh chạy liên tục",
+      "Tận dụng ~92–96% sản lượng mặt trời, cắt sạch bậc thang giá cao QĐ 2892",
+    ],
+  },
+  {
+    icon: Unplug,
+    title: "3. Hệ Độc lập hoàn toàn (Off-Grid)",
+    badge: "Tự chủ 100% · Không cần lưới EVN",
+    color: "amber",
+    bestFor: "Nhà vườn, trang trại, rẫy nông nghiệp, đảo, trạm bơm chưa có lưới điện.",
+    points: [
+      "Hoạt động độc lập 24/24h bằng tổ hợp tấm pin PV + cụm pin Lithium dung lượng lớn",
+      "0 đồng hóa đơn điện hàng tháng, miễn nhiễm hoàn toàn với sự cố lưới quốc gia",
+      "Thiết kế dung lượng pin khớp tải ban đêm để vận hành liên tục không bị cạn pin",
+    ],
+  },
+] as const;
+
 const SERVICE_AREAS = [
   "TP. Nha Trang",
   "TP. Cam Ranh",
@@ -149,12 +192,12 @@ const HOME_FAQS = [
   {
     question: "Chi phí lắp đặt điện mặt trời áp mái tại Khánh Hòa khoảng bao nhiêu?",
     answer:
-      "Với hộ gia đình (5–10 kWp hòa lưới hoặc Hybrid có lưu trữ), tổng mức đầu tư thường từ 65 đến 185 triệu đồng tùy cấu hình pin lưu trữ và hãng Inverter. Với nhà xưởng 3 pha (50–500 kWp), suất đầu tư tối ưu hơn nhiều và có thể ước tính nhanh trực tiếp tại mục Báo giá trên website.",
+      "Với hộ gia đình (3–10 kWp hòa lưới hoặc Hybrid có lưu trữ), tổng mức đầu tư thường từ 45 đến 175 triệu đồng tùy cấu hình công suất vừa đủ, dung lượng pin lưu trữ và hãng Inverter. Với nhà xưởng 3 pha (50–500 kWp), suất đầu tư tối ưu hơn nhiều và có thể ước tính nhanh trực tiếp ngay trên trang chủ.",
   },
   {
     question: "Lắp điện mặt trời ở Khánh Hòa bao lâu thì hoàn vốn?",
     answer:
-      "Khánh Hòa là một trong những địa phương có số giờ nắng cao nhất cả nước (trung bình 4,5–5,2 giờ nắng đỉnh/ngày). Hệ thống điện mặt trời áp mái cho nhà xưởng và cơ sở kinh doanh thường hoàn vốn sau 3–4,5 năm, còn hộ gia đình khoảng 4–5,5 năm, trong khi tuổi thọ tấm pin lên tới 25+ năm.",
+      "Khánh Hòa là một trong những địa phương có số giờ nắng cao nhất cả nước (trung bình 4,4–4,8 giờ nắng đỉnh/ngày). Hệ thống điện mặt trời áp mái cho nhà xưởng và cơ sở kinh doanh thường hoàn vốn sau 2,8–3,8 năm, còn hộ gia đình khoảng 3,5–5 năm, trong khi tuổi thọ tấm pin lên tới 25+ năm.",
   },
   {
     question: "Hệ thống lắp gần biển Khánh Hòa có bị ăn mòn muối không?",
@@ -164,7 +207,7 @@ const HOME_FAQS = [
   {
     question: "KHOATOM có hỗ trợ khảo sát mái và lập phương án miễn phí không?",
     answer:
-      "Có. Đội ngũ kỹ sư KHOATOM tại Khánh Hòa trực tiếp khảo sát kết cấu mái, đo đạc hướng nắng, phân tích hóa đơn điện 3 tháng gần nhất và gửi bảng mô phỏng sản lượng – dòng tiền hoàn vốn 10 năm hoàn toàn miễn phí trước khi khách hàng quyết định.",
+      "Có. Đội ngũ kỹ sư KHOATOM tại Khánh Hòa trực tiếp khảo sát kết cấu mái, đo đạc hướng nắng, phân tích hóa đơn điện 3 tháng gần nhất và gửi bản vẽ 3D SketchUp cùng báo giá PDF kèm biểu đồ hoạt động 24h hoàn toàn miễn phí trước khi khách hàng quyết định.",
   },
 ];
 
@@ -194,8 +237,9 @@ function EmptyDataView({ dbError }: { dbError?: boolean }) {
 
 export default async function HomePage() {
   let data;
+  let calculatorParams;
   try {
-    data = await getSiteData();
+    [data, calculatorParams] = await Promise.all([getSiteData(), loadCalculatorParams()]);
   } catch {
     return <EmptyDataView dbError />;
   }
@@ -224,14 +268,193 @@ export default async function HomePage() {
   const heroImageSrc =
     s.heroImage && s.heroImage !== "/khoatom-future-hero.png" ? s.heroImage : "/hero.png";
 
+  // Nội dung 5 Tab gọn nhẹ — chỉ hiển thị đúng tab khách hàng đang chọn
+  const sectorsTab = (
+    <>
+      <EnergySectorsSection />
+      <section aria-labelledby="services-heading" className="bg-white py-14 lg:py-16">
+        <div className="mx-auto max-w-7xl px-4">
+          <div className="mb-10 text-center">
+            <span className="section-eyebrow">Giải pháp trọn gói</span>
+            <h2 id="services-heading" className="section-title">
+              Dịch vụ điện mặt trời &amp; kỹ thuật của {s.brandName}
+            </h2>
+            <p className="section-subtitle">
+              Đồng hành từ khảo sát, thiết kế cấu hình tối ưu đến thi công nghiệm thu và bảo trì dài hạn cho doanh
+              nghiệp, nhà xưởng và hộ gia đình.
+            </p>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {data.services.map((svc) => {
+              const detailHref = resolveServiceHref(svc.title);
+              const svcImage = svc.imageUrl || resolveServiceFallbackImage(svc.title);
+              return (
+                <article
+                  key={svc.id}
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
+                >
+                  <div className="relative aspect-[16/10] overflow-hidden bg-slate-900">
+                    <Image
+                      src={svcImage}
+                      alt={serviceImageAlt(svc.title, s.brandName)}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      className="object-cover transition duration-500 group-hover:scale-105"
+                    />
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent"
+                    />
+                    <div className="absolute bottom-2.5 left-2.5 rounded-xl bg-white/90 p-2 text-khoatom-blue shadow-sm backdrop-blur">
+                      {resolveServiceIcon(svc.icon, svc.title)}
+                    </div>
+                  </div>
+                  <div className="flex flex-1 flex-col p-5">
+                    <h3 className="text-base font-bold leading-snug text-slate-900 group-hover:text-khoatom-blue">
+                      {svc.title}
+                    </h3>
+                    <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{svc.description}</p>
+                    <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3.5">
+                      <Link
+                        href={detailHref}
+                        aria-label={`Xem chi tiết dịch vụ ${svc.title}`}
+                        className="inline-flex items-center gap-1.5 text-sm font-bold text-khoatom-blue transition hover:text-khoatom-green"
+                      >
+                        Xem chi tiết
+                        <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" aria-hidden />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+      <BenefitsSection benefits={data.benefits} />
+    </>
+  );
+
+  const rooftopTab = <RooftopLumentreeShowcase compact />;
+
+  const projectsTab = (
+    <ProjectsShowcase projects={data.projects} brandName={s.brandName} phone={s.phone1} />
+  );
+
+  const processFaqTab = (
+    <>
+      <ProcessSection steps={data.processSteps} />
+      <section aria-labelledby="faq-heading" className="border-t border-slate-100 bg-slate-50/70 py-14 lg:py-16">
+        <div className="mx-auto max-w-4xl px-4">
+          <div className="mb-8 text-center">
+            <span className="section-eyebrow">Giải đáp kỹ thuật &amp; đầu tư</span>
+            <h2 id="faq-heading" className="section-title">
+              Câu hỏi thường gặp về điện mặt trời tại Khánh Hòa
+            </h2>
+          </div>
+          <div className="space-y-3">
+            {HOME_FAQS.map((faq, idx) => (
+              <details
+                key={faq.question}
+                name="khoatom-faq"
+                open={idx === 0}
+                className="faq-item group rounded-2xl border border-slate-200/90 bg-white shadow-xs transition open:border-blue-200 open:shadow-sm"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold text-slate-900 select-none sm:px-6 sm:text-base">
+                  <span>{faq.question}</span>
+                  <ChevronDown
+                    className="faq-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 group-open:text-khoatom-blue"
+                    aria-hidden
+                  />
+                </summary>
+                <div className="border-t border-slate-100 px-5 pt-3 pb-5 text-sm leading-relaxed text-slate-600 sm:px-6">
+                  {faq.answer}
+                </div>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+
+  const aboutContactTab = (
+    <>
+      <section aria-labelledby="contact-heading" className="bg-white py-14">
+        <div className="mx-auto max-w-7xl px-4">
+          <div className="mb-8 text-center">
+            <span className="section-eyebrow">Khảo sát &amp; tư vấn miễn phí</span>
+            <h2 id="contact-heading" className="section-title">
+              Liên hệ đội ngũ kỹ sư {s.brandName}
+            </h2>
+            <p className="section-subtitle">
+              Gọi trực tiếp hoặc nhắn Zalo để được tư vấn cấu hình phù hợp và đặt lịch khảo sát hiện trường.
+            </p>
+          </div>
+          <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-2">
+            <ContactBox settings={s} />
+            <GoogleMapEmbed address={s.address} />
+          </div>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="about-heading"
+        className="bg-gradient-to-b from-khoatom-navy to-[#081736] py-14 text-white"
+      >
+        <div className="mx-auto max-w-6xl px-4 text-center">
+          <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-blue-100">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
+            Về doanh nghiệp
+          </span>
+          <h2 id="about-heading" className="text-2xl font-black tracking-tight md:text-3xl">
+            {s.companyName}
+          </h2>
+          <p className="mx-auto mt-3 max-w-2xl text-base text-blue-100">{s.tagline}</p>
+          <p className="mx-auto mt-1.5 text-xs font-medium text-blue-200/80 sm:text-sm">
+            Mã số thuế: 4500670190 • Địa chỉ: {s.address}
+          </p>
+
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { icon: Zap, text: "Giải pháp tối ưu – Hiệu quả cao" },
+              { icon: Building2, text: "Thi công chuẩn kỹ thuật" },
+              { icon: Shield, text: "Vận hành an toàn bền vững" },
+              { icon: Factory, text: "Đồng hành O&M dài lâu" },
+            ].map(({ icon: Icon, text }) => (
+              <div
+                key={text}
+                className="flex items-center justify-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 text-sm font-semibold text-white"
+              >
+                <Icon className="h-5 w-5 shrink-0 text-emerald-400" aria-hidden />
+                <span>{text}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-8 border-t border-white/10 pt-6">
+            <p className="mb-3 text-xs font-bold uppercase tracking-wider text-blue-200/80">
+              Khu vực thi công &amp; bảo trì trọng điểm
+            </p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {SERVICE_AREAS.map((area) => (
+                <span
+                  key={area}
+                  className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-blue-100"
+                >
+                  {area}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+
   return (
     <>
-      <LocalBusinessJsonLd
-        name={s.companyName}
-        phone={s.phone1}
-        email={s.email}
-        address={s.address}
-      />
+      <LocalBusinessJsonLd name={s.companyName} phone={s.phone1} email={s.email} address={s.address} />
       <ServiceJsonLd
         name="Thi công, lắp đặt và bảo trì điện mặt trời áp mái Khánh Hòa"
         description="Tư vấn, thiết kế, lắp đặt, vệ sinh tấm pin, giám sát SCADA và bảo trì O&M hệ thống điện mặt trời áp mái cho doanh nghiệp, nhà xưởng và hộ gia đình tại Khánh Hòa."
@@ -254,16 +477,15 @@ export default async function HomePage() {
       <Header settings={s} navItems={data.navItems} />
 
       <main id="main-content">
-        {/* HERO SECTION — Nền động năng lượng SVG, sáng rõ, chuẩn LCP & SEO */}
+        {/* 1. HERO GỌN ĐẸP VỚI NỀN ĐỘNG NĂNG LƯỢNG */}
         <section
           aria-labelledby="hero-heading"
           className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-br from-[#eef5ff] via-white to-[#ecfdf5]/80"
         >
           <AnimatedHeroBackground />
 
-          <div className="relative mx-auto max-w-7xl px-4 py-10 sm:py-12 lg:py-14">
+          <div className="relative mx-auto max-w-7xl px-4 py-9 sm:py-11 lg:py-12">
             <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
-              {/* Cột trái: Nội dung chính & CTA */}
               <div className="lg:col-span-7">
                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/90 px-3.5 py-1.5 text-xs font-bold tracking-wide text-khoatom-blue shadow-xs">
                   <span className="h-2 w-2 rounded-full bg-khoatom-green" aria-hidden />
@@ -313,20 +535,20 @@ export default async function HomePage() {
                 )}
 
                 <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <Link
-                    href="/bao-gia#uoc-tinh-nhanh"
+                  <a
+                    href="#uoc-tinh-nhanh"
                     className="inline-flex items-center gap-2 rounded-xl bg-khoatom-blue px-6 py-3.5 text-sm font-bold text-white shadow-md shadow-blue-900/15 transition hover:bg-khoatom-navy sm:text-base"
                   >
                     <Calculator className="h-4 w-4" aria-hidden />
                     Ước tính chi phí ngay
-                  </Link>
-                  <Link
-                    href="/dich-vu"
+                  </a>
+                  <a
+                    href="#mo-phong-24h"
                     className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3.5 text-sm font-bold text-slate-800 shadow-xs transition hover:border-khoatom-blue hover:text-khoatom-blue sm:text-base"
                   >
-                    Xem giải pháp
+                    Xem mô phỏng 24h
                     <ArrowRight className="h-4 w-4" aria-hidden />
-                  </Link>
+                  </a>
                   <a
                     href={`tel:${phoneClean}`}
                     className="inline-flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-khoatom-green transition hover:bg-emerald-50 sm:text-base"
@@ -337,53 +559,49 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              {/* Cột phải: Ảnh công trình điện mặt trời thực tế với hiệu ứng chuyển động mượt */}
               <div className="lg:col-span-5">
-                <div className="relative">
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-xl shadow-slate-900/10">
-                    <Image
-                      src={heroImageSrc}
-                      alt="Hệ thống điện mặt trời áp mái do KHOATOM thiết kế và thi công tại Khánh Hòa"
-                      fill
-                      priority
-                      sizes="(max-width: 1024px) 100vw, 44vw"
-                      className="animate-ken-burns object-cover"
-                    />
-                    <div
-                      aria-hidden
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/70 to-transparent"
-                    />
-                    <Link
-                      href="/ap-mai"
-                      className="animate-float-gentle absolute top-3 right-3 inline-flex items-center gap-2 rounded-full border border-white/25 bg-slate-950/75 px-3 py-1.5 text-[11px] font-bold text-white shadow-lg backdrop-blur transition hover:bg-emerald-700"
-                    >
-                      <span className="relative flex h-2 w-2">
-                        <span className="animate-pulse-beacon absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
-                        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-                      </span>
-                      Giám sát Lumentree 24/7
-                    </Link>
-                    <div className="absolute right-3 bottom-3 left-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-white">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/75 px-3 py-1 backdrop-blur">
-                        <MapPin className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
-                        Khảo sát miễn phí tại Khánh Hòa
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-khoatom-green/90 px-3 py-1 backdrop-blur">
-                        <Award className="h-3.5 w-3.5" aria-hidden />
-                        Bảo hành 25 năm
-                      </span>
-                    </div>
+                <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-xl shadow-slate-900/10">
+                  <Image
+                    src={heroImageSrc}
+                    alt="Hệ thống điện mặt trời áp mái do KHOATOM thiết kế và thi công tại Khánh Hòa"
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 44vw"
+                    className="animate-ken-burns object-cover"
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/70 to-transparent"
+                  />
+                  <Link
+                    href="/ap-mai"
+                    className="animate-float-gentle absolute top-3 right-3 inline-flex items-center gap-2 rounded-full border border-white/25 bg-slate-950/75 px-3 py-1.5 text-[11px] font-bold text-white shadow-lg backdrop-blur transition hover:bg-emerald-700"
+                  >
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-pulse-beacon absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                    </span>
+                    Giám sát Lumentree 24/7
+                  </Link>
+                  <div className="absolute right-3 bottom-3 left-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-white">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/75 px-3 py-1 backdrop-blur">
+                      <MapPin className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
+                      Khảo sát miễn phí tại Khánh Hòa
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-khoatom-green/90 px-3 py-1 backdrop-blur">
+                      <Award className="h-3.5 w-3.5" aria-hidden />
+                      Bảo hành 25 năm
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* 4 trụ cột năng lực nằm gọn trong khung nhìn above-the-fold */}
-            <div className="mt-8 grid grid-cols-2 gap-3 lg:mt-10 lg:grid-cols-4 lg:gap-4">
+            <div className="mt-7 grid grid-cols-2 gap-3 lg:mt-8 lg:grid-cols-4 lg:gap-4">
               {heroTrustPillars.map(({ icon: Icon, title, desc }) => (
                 <div
                   key={title}
-                  className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-white/90 p-3.5 shadow-xs backdrop-blur"
+                  className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-white/90 p-3 shadow-xs backdrop-blur"
                 >
                   <div className="rounded-lg bg-blue-50 p-2 text-khoatom-blue">
                     <Icon className="h-5 w-5" aria-hidden />
@@ -398,281 +616,128 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* DẢI ĐIỀU HƯỚNG SEO ĐỊA PHƯƠNG KHÁNH HÒA (Internal Linking chuẩn mực, không trùng anchor) */}
-        <section aria-label="Chuyên môn và khu vực phục vụ" className="border-b border-slate-100 bg-white py-6">
-          <div className="mx-auto max-w-6xl px-4 text-center">
-            <p className="text-sm leading-7 text-slate-600 md:text-[0.95rem]">
-              <strong className="font-bold text-slate-900">{s.companyName}</strong> chuyên{" "}
-              <Link
-                href="/lap-dat-dien-mat-troi-khanh-hoa"
-                className="font-semibold text-khoatom-blue underline decoration-blue-300 underline-offset-4 transition hover:text-khoatom-green"
-              >
-                lắp đặt điện mặt trời Khánh Hòa
-              </Link>
-              ,{" "}
-              <Link
-                href="/thi-cong-bao-tri-dien-mat-troi-khanh-hoa"
-                className="font-semibold text-khoatom-blue underline decoration-blue-300 underline-offset-4 transition hover:text-khoatom-green"
-              >
-                thi công &amp; bảo trì điện mặt trời O&amp;M
-              </Link>
-              , vệ sinh tấm pin, giám sát SCADA và{" "}
-              <Link
-                href="/bao-gia"
-                className="font-semibold text-khoatom-blue underline decoration-blue-300 underline-offset-4 transition hover:text-khoatom-green"
-              >
-                báo giá hệ thống năng lượng mặt trời
-              </Link>{" "}
-              tại Nha Trang, Cam Ranh, Ninh Hòa và khu vực Nam Trung Bộ.
-            </p>
-          </div>
-        </section>
-
-        {/* DẢI LOGO THƯƠNG HIỆU INVERTER & TẤM PIN MẶT TRỜI TIER 1 */}
+        {/* DẢI LOGO THƯƠNG HIỆU INVERTER & TẤM PIN TIER 1 */}
         <PartnerLogosStrip />
 
-        {/* LĨNH VỰC QUẢN LÝ VẬN HÀNH ĐA NĂNG LƯỢNG (NMĐMT · NMĐG · NMNĐ · NMTĐ · SCADA) */}
-        <EnergySectorsSection />
-
-        {/* HỆ THỐNG ÁP MÁI ĐÃ LẮP ĐẶT & GIÁM SÁT TRỰC QUAN LUMENTREE (HÌNH ĐỘNG LUỒNG ĐIỆN) */}
-        <RooftopLumentreeShowcase compact />
-
-        {/* MÔ PHỎNG TRỰC QUAN 24H (HÒA LƯỚI / HYBRID CHỐNG MẤT ĐIỆN / ĐỘC LẬP OFF-GRID) */}
+        {/* 2. CÁCH HỆ THỐNG HOẠT ĐỘNG & BIỂU ĐỒ 24H CÁC LOẠI HÌNH LẮP ĐẶT (TRỌNG TÂM TRANG CHỦ) */}
         <SolarOperationSimulator24h />
 
-        {/* DỊCH VỤ CỦA CHÚNG TÔI */}
+        {/* 3. SO SÁNH 3 LOẠI HÌNH LẮP ĐẶT + BẢNG ƯỚC TÍNH NHANH NGAY TRÊN TRANG CHỦ */}
         <section
-          id="dich-vu-tom-tat"
-          aria-labelledby="services-heading"
-          className="section-auto scroll-mt-24 bg-white py-16 lg:py-20"
+          aria-labelledby="home-estimator-heading"
+          className="border-t border-slate-200/80 bg-gradient-to-b from-slate-50/70 to-white py-12 lg:py-16"
         >
           <div className="mx-auto max-w-7xl px-4">
-            <div className="mb-12 text-center">
-              <span className="section-eyebrow">Giải pháp trọn gói</span>
-              <h2 id="services-heading" className="section-title">
-                Dịch vụ điện mặt trời &amp; kỹ thuật của {s.brandName}
+            <div className="mb-8 text-center">
+              <span className="section-eyebrow">
+                <Calculator className="h-3.5 w-3.5" aria-hidden />
+                Tính toán đầu tư &amp; Xuất báo giá PDF có biểu đồ 24h
+              </span>
+              <h2 id="home-estimator-heading" className="section-title">
+                Chọn loại hình lắp đặt &amp; Ước tính chi phí nhanh trong 30 giây
               </h2>
               <p className="section-subtitle">
-                Đồng hành từ khảo sát, thiết kế cấu hình tối ưu đến thi công nghiệm thu và bảo trì dài hạn
-                cho doanh nghiệp, nhà xưởng và hộ gia đình.
+                Thuật toán tự đề xuất <strong>công suất tấm pin vừa đủ để tối ưu chi phí đầu tư</strong> theo biểu giá
+                điện mới EVN QĐ 2892/QĐ-BCT (01/11/2026) và xuất ngay báo giá PDF chuyên nghiệp.
               </p>
             </div>
 
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {data.services.map((svc) => {
-                const detailHref = resolveServiceHref(svc.title);
-                const svcImage = svc.imageUrl || resolveServiceFallbackImage(svc.title);
-                return (
+            <div className="grid items-start gap-8 lg:grid-cols-12">
+              {/* Cột trái (7/12): 3 loại hình lắp đặt + liên kết SEO địa phương */}
+              <div className="space-y-4 lg:col-span-7">
+                {INSTALL_TYPES_SUMMARY.map(({ icon: Icon, title, badge, color, bestFor, points }) => (
                   <article
-                    key={svc.id}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
+                    key={title}
+                    className={`rounded-2xl border bg-white p-5 shadow-xs transition hover:shadow-md ${
+                      color === "emerald"
+                        ? "border-emerald-200 ring-1 ring-emerald-100"
+                        : color === "amber"
+                          ? "border-amber-200"
+                          : "border-blue-200"
+                    }`}
                   >
-                    <div className="relative aspect-[16/10] overflow-hidden bg-slate-900">
-                      <Image
-                        src={svcImage}
-                        alt={serviceImageAlt(svc.title, s.brandName)}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                        className="object-cover transition duration-500 group-hover:scale-105"
-                      />
-                      <div
-                        aria-hidden
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent"
-                      />
-                      <div className="absolute bottom-2.5 left-2.5 rounded-xl bg-white/90 p-2 text-khoatom-blue shadow-sm backdrop-blur">
-                        {resolveServiceIcon(svc.icon, svc.title)}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-1 flex-col p-5">
-                      <h3 className="text-base font-bold leading-snug text-slate-900 group-hover:text-khoatom-blue">
-                        {svc.title}
-                      </h3>
-                      <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{svc.description}</p>
-                      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3.5">
-                        <Link
-                          href={detailHref}
-                          aria-label={`Xem chi tiết dịch vụ ${svc.title}`}
-                          className="inline-flex items-center gap-1.5 text-sm font-bold text-khoatom-blue transition hover:text-khoatom-green"
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="flex items-center gap-2 text-base font-black text-slate-900">
+                        <span
+                          className={`rounded-lg p-1.5 ${
+                            color === "emerald"
+                              ? "bg-emerald-100 text-emerald-700"
+                              : color === "amber"
+                                ? "bg-amber-100 text-amber-700"
+                                : "bg-blue-100 text-khoatom-blue"
+                          }`}
                         >
-                          Xem chi tiết
-                          <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" aria-hidden />
-                        </Link>
-                      </div>
+                          <Icon className="h-4 w-4" aria-hidden />
+                        </span>
+                        {title}
+                      </h3>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          color === "emerald"
+                            ? "bg-emerald-50 text-emerald-800"
+                            : color === "amber"
+                              ? "bg-amber-50 text-amber-900"
+                              : "bg-blue-50 text-khoatom-blue"
+                        }`}
+                      >
+                        {badge}
+                      </span>
                     </div>
+                    <p className="mt-2 text-xs font-semibold text-slate-600">
+                      Phù hợp: <span className="font-normal text-slate-700">{bestFor}</span>
+                    </p>
+                    <ul className="mt-2.5 space-y-1.5">
+                      {points.map((pt) => (
+                        <li key={pt} className="flex items-start gap-2 text-xs leading-relaxed text-slate-600">
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-khoatom-green" aria-hidden />
+                          <span>{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </article>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* LỢI ÍCH VƯỢT TRỘI */}
-        <BenefitsSection benefits={data.benefits} />
-
-        {/* DỰ ÁN TIÊU BIỂU */}
-        <ProjectsShowcase projects={data.projects} brandName={s.brandName} phone={s.phone1} />
-
-        {/* QUY TRÌNH BẢO TRÌ & THI CÔNG */}
-        <ProcessSection steps={data.processSteps} />
-
-        {/* BANNER CTA CHUYỂN ĐỔI — Dẫn trực tiếp vào công cụ ước tính 30 giây */}
-        <section aria-labelledby="cta-estimator-heading" className="section-auto bg-white py-14">
-          <div className="mx-auto max-w-7xl px-4">
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-khoatom-navy via-khoatom-blue to-[#0b4bb8] px-6 py-10 text-white shadow-xl sm:px-10 lg:flex lg:items-center lg:justify-between lg:gap-8 lg:px-12">
-              <div
-                aria-hidden
-                className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-emerald-400/20 blur-3xl"
-              />
-              <div className="relative max-w-2xl">
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-                  Công cụ tính toán miễn phí v2.0
-                </p>
-                <h2 id="cta-estimator-heading" className="mt-2 text-2xl font-black leading-tight sm:text-3xl">
-                  Ước tính công suất, chi phí &amp; hoàn vốn chỉ trong 30 giây
-                </h2>
-                <p className="mt-2.5 text-sm leading-relaxed text-blue-100 sm:text-base">
-                  Hỗ trợ đầy đủ điện sinh hoạt gia đình, hộ kinh doanh và điện sản xuất 3 pha nhà xưởng theo
-                  biểu giá EVN mới nhất — xuất ngay báo giá PDF chuyên nghiệp.
-                </p>
-              </div>
-              <div className="relative mt-6 flex flex-wrap gap-3 lg:mt-0 lg:shrink-0">
-                <Link
-                  href="/bao-gia#uoc-tinh-nhanh"
-                  className="inline-flex items-center gap-2 rounded-xl bg-khoatom-green px-6 py-3.5 text-sm font-bold text-white shadow-lg transition hover:bg-green-600 sm:text-base"
-                >
-                  <Calculator className="h-4 w-4" aria-hidden />
-                  Tính toán ngay
-                </Link>
-                <a
-                  href={`tel:${phoneClean}`}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-white/10 px-5 py-3.5 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20 sm:text-base"
-                >
-                  <Phone className="h-4 w-4" aria-hidden />
-                  {s.phone1}
-                </a>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* CÂU HỎI THƯỜNG GẶP (FAQ CHUẨN SEO — Native <details> accessible 100%) */}
-        <section
-          id="cau-hoi-thuong-gap"
-          aria-labelledby="faq-heading"
-          className="section-auto scroll-mt-24 border-y border-slate-100 bg-slate-50/70 py-16 lg:py-20"
-        >
-          <div className="mx-auto max-w-4xl px-4">
-            <div className="mb-10 text-center">
-              <span className="section-eyebrow">Giải đáp kỹ thuật &amp; đầu tư</span>
-              <h2 id="faq-heading" className="section-title">
-                Câu hỏi thường gặp về điện mặt trời tại Khánh Hòa
-              </h2>
-              <p className="section-subtitle">
-                Những thông tin quan trọng giúp chủ đầu tư và hộ gia đình ra quyết định chính xác trước khi lắp đặt.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              {HOME_FAQS.map((faq, idx) => (
-                <details
-                  key={faq.question}
-                  name="khoatom-faq"
-                  open={idx === 0}
-                  className="faq-item group rounded-2xl border border-slate-200/90 bg-white shadow-xs transition open:border-blue-200 open:shadow-sm"
-                >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold text-slate-900 select-none sm:px-6 sm:text-base">
-                    <span>{faq.question}</span>
-                    <ChevronDown
-                      className="faq-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 group-open:text-khoatom-blue"
-                      aria-hidden
-                    />
-                  </summary>
-                  <div className="border-t border-slate-100 px-5 pt-3 pb-5 text-sm leading-relaxed text-slate-600 sm:px-6">
-                    {faq.answer}
-                  </div>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* LIÊN HỆ TƯ VẤN & BẢN ĐỒ */}
-        <section
-          id="lien-he"
-          aria-labelledby="contact-heading"
-          className="section-auto scroll-mt-24 bg-white py-16 lg:py-20"
-        >
-          <div className="mx-auto max-w-7xl px-4">
-            <div className="mb-10 text-center">
-              <span className="section-eyebrow">Khảo sát &amp; tư vấn miễn phí</span>
-              <h2 id="contact-heading" className="section-title">
-                Liên hệ đội ngũ kỹ sư {s.brandName}
-              </h2>
-              <p className="section-subtitle">
-                Gọi trực tiếp hoặc nhắn Zalo để được tư vấn cấu hình phù hợp và đặt lịch khảo sát hiện trường.
-              </p>
-            </div>
-            <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-2">
-              <ContactBox settings={s} />
-              <GoogleMapEmbed address={s.address} />
-            </div>
-          </div>
-        </section>
-
-        {/* GIỚI THIỆU DOANH NGHIỆP & KHU VỰC PHỤC VỤ (E-E-A-T & Local SEO) */}
-        <section
-          id="gioi-thieu"
-          aria-labelledby="about-heading"
-          className="section-auto scroll-mt-24 bg-gradient-to-b from-khoatom-navy to-[#081736] py-16 text-white"
-        >
-          <div className="mx-auto max-w-6xl px-4 text-center">
-            <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-blue-100">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
-              Về doanh nghiệp
-            </span>
-            <h2 id="about-heading" className="text-2xl font-black tracking-tight md:text-3xl">
-              {s.companyName}
-            </h2>
-            <p className="mx-auto mt-3 max-w-2xl text-base text-blue-100">{s.tagline}</p>
-            <p className="mx-auto mt-1.5 text-xs font-medium text-blue-200/80 sm:text-sm">
-              Mã số thuế: 4500670190 • Địa chỉ: {s.address}
-            </p>
-
-            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                { icon: Zap, text: "Giải pháp tối ưu – Hiệu quả cao" },
-                { icon: Building2, text: "Thi công chuẩn kỹ thuật" },
-                { icon: Shield, text: "Vận hành an toàn bền vững" },
-                { icon: Factory, text: "Đồng hành O&M dài lâu" },
-              ].map(({ icon: Icon, text }) => (
-                <div
-                  key={text}
-                  className="flex items-center justify-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 text-sm font-semibold text-white"
-                >
-                  <Icon className="h-5 w-5 shrink-0 text-emerald-400" aria-hidden />
-                  <span>{text}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-8 border-t border-white/10 pt-6">
-              <p className="mb-3 text-xs font-bold uppercase tracking-wider text-blue-200/80">
-                Khu vực thi công &amp; bảo trì trọng điểm
-              </p>
-              <div className="flex flex-wrap justify-center gap-2">
-                {SERVICE_AREAS.map((area) => (
-                  <span
-                    key={area}
-                    className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-blue-100"
-                  >
-                    {area}
-                  </span>
                 ))}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 text-xs text-slate-600">
+                  <p className="max-w-lg leading-relaxed">
+                    <strong className="text-slate-900">{s.companyName}</strong> chuyên{" "}
+                    <Link href="/lap-dat-dien-mat-troi-khanh-hoa" className="font-semibold text-khoatom-blue underline">
+                      lắp đặt điện mặt trời Khánh Hòa
+                    </Link>{" "}
+                    &amp;{" "}
+                    <Link
+                      href="/thi-cong-bao-tri-dien-mat-troi-khanh-hoa"
+                      className="font-semibold text-khoatom-blue underline"
+                    >
+                      bảo trì O&amp;M nhà máy điện
+                    </Link>
+                    .
+                  </p>
+                  <Link
+                    href="/bao-gia"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-khoatom-blue bg-white px-4 py-2 text-xs font-bold text-khoatom-blue transition hover:bg-khoatom-blue hover:text-white"
+                  >
+                    Xem bảng giá trọn gói 2026
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  </Link>
+                </div>
+              </div>
+
+              {/* Cột phải (5/12): Bảng Ước tính nhanh trực tiếp ngay trên Trang chủ */}
+              <div className="lg:col-span-5">
+                <QuickEstimator params={calculatorParams} />
               </div>
             </div>
           </div>
         </section>
+
+        {/* 4. PHÂN LOẠI NỘI DUNG THEO 5 TAB GỌN NHẸ (CHỈ HIỂN THỊ TAB ĐANG CHỌN) */}
+        <HomeTabbedContent
+          sectorsTab={sectorsTab}
+          rooftopTab={rooftopTab}
+          projectsTab={projectsTab}
+          processFaqTab={processFaqTab}
+          aboutContactTab={aboutContactTab}
+        />
       </main>
 
       <Footer settings={s} navItems={data.navItems} />

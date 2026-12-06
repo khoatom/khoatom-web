@@ -201,11 +201,34 @@ function sunHours(type: ElectricityType, params: CalculatorParams) {
   return params.residentialSunHours || 4.4;
 }
 
-function suggestedKwp(monthlyKwh: number, type: ElectricityType, params: CalculatorParams) {
+/**
+ * Tính công suất tấm pin lắp đặt VỪA ĐỦ (Right-Sized) để tối ưu chi phí đầu tư,
+ * tránh lãng phí tấm pin dư thừa và rút ngắn thời gian hoàn vốn cho chủ đầu tư:
+ * - Hòa lưới (không pin): bám sát tải ban ngày (hệ số phủ đỉnh trưa 1.22x, không dư quá 92% tổng tải ngày)
+ * - Hybrid (có pin lưu trữ): vừa đủ cấp tải ban ngày + nạp đầy phần pin xả dùng ban đêm (+4% dự phòng)
+ */
+function suggestedKwpForPlan(
+  monthlyKwh: number,
+  daytimeRatio: number,
+  batteryKwh: number,
+  type: ElectricityType,
+  params: CalculatorParams,
+) {
   const hours = sunHours(type, params);
   if (!hours) return null;
-  const raw = (monthlyKwh / 30 / hours) * params.powerSafetyFactor;
-  return Math.max(3, round1(raw));
+  const dailyLoad = monthlyKwh / 30;
+  const dailyDayLoad = dailyLoad * daytimeRatio;
+  const dailyNightLoad = dailyLoad * (1 - daytimeRatio);
+
+  if (batteryKwh <= 0) {
+    const targetDailyKwh = Math.min(dailyLoad * 0.92, dailyDayLoad * 1.22);
+    return Math.max(3, round1(targetDailyKwh / hours));
+  }
+
+  const eff = Math.max(params.batteryEfficiency || 0.9, 0.88);
+  const storableNightKwh = Math.min(dailyNightLoad, batteryKwh * eff);
+  const targetDailyKwh = (dailyDayLoad + storableNightKwh / 0.94) * 1.04;
+  return Math.max(3, round1(targetDailyKwh / hours));
 }
 
 function areaFromKwp(kwp: number, params: CalculatorParams) {
@@ -473,8 +496,6 @@ export function estimateSolar(input: EstimateInput, params: CalculatorParams): E
     };
   }
 
-  const kwp = suggestedKwp(monthlyKwh, input.electricityType, params);
-  const area = kwp != null ? areaFromKwp(kwp, params) : null;
   const recommendedBatteryKwh = recommendOptimalBattery(monthlyKwh, input.daytimeRatio, params.batteryEfficiency || 0.9);
 
   const optionList: number[] = Array.from(BATTERY_OPTIONS);
@@ -483,11 +504,15 @@ export function estimateSolar(input: EstimateInput, params: CalculatorParams): E
     optionList.sort((a, b) => a - b);
   }
 
-  const plans = optionList.map((batteryKwh) =>
-    buildPlan(monthlyKwh, kwp ?? 0, area ?? 0, batteryKwh, input, params, batteryKwh === input.batteryKwh),
-  );
+  const plans = optionList.map((batteryKwh) => {
+    const planKwp = suggestedKwpForPlan(monthlyKwh, input.daytimeRatio, batteryKwh, input.electricityType, params) ?? 3;
+    const planArea = areaFromKwp(planKwp, params);
+    return buildPlan(monthlyKwh, planKwp, planArea, batteryKwh, input, params, batteryKwh === input.batteryKwh);
+  });
 
   const selected = plans.find((p) => p.selected) ?? plans[0];
+  const kwp = selected?.suggestedKwp ?? null;
+  const area = selected?.areaM2 ?? null;
   const monthlySavings = selected?.monthlySavings ?? null;
   const yearlySavings = monthlySavings != null ? monthlySavings * 12 : null;
   const escalation = input.annualEscalationRate ?? 0.04;

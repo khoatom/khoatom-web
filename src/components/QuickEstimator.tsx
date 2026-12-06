@@ -20,6 +20,7 @@ import {
   type InvestmentGoal,
   type PhaseType,
 } from "@/lib/calculator";
+import { renderSimulationSvgHtml } from "@/lib/solar-simulation";
 
 const inputClass =
   "mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-khoatom-blue focus:outline-none";
@@ -100,6 +101,15 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
     if (!win) return;
     const today = new Date().toLocaleDateString("vi-VN");
     const chosenBattery = result.selectedBatteryKwh;
+    const dailyLoadKwh = result.monthlyKwh != null ? Number((result.monthlyKwh / 30).toFixed(1)) : 20;
+    const chartSvgHtml = renderSimulationSvgHtml({
+      mode: chosenBattery > 0 ? "hybrid" : "ongrid",
+      pvKwp: result.suggestedKwp ?? 5,
+      batteryKwh: chosenBattery,
+      daytimePct: Math.min(80, Math.max(20, Number(daytimeRatio) || 40)),
+      dailyLoadKwh,
+      blackoutWindow: "none",
+    });
     const projRows = result.yearlyProjection
       .map(
         (r) => `
@@ -136,7 +146,8 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
   th { background: #1e2b7a; color: #fff; }
   .note { margin-top: 16px; font-size: 12px; color: #475569; background: #fff9eb; border-left: 4px solid #f59e0b; padding: 10px 12px; }
   .ft { margin-top: 24px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 12px; }
-  @media print { .no-print { display: none; } }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  @media print { .no-print { display: none; } body { margin: 16px; } }
 </style>
 </head>
 <body>
@@ -172,8 +183,8 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
       <div class="row"><span>Pin lưu trữ chọn:</span><strong>${chosenBattery > 0 ? chosenBattery + " kWh Lithium" : "Hòa lưới bám tải"}</strong></div>
     </div>
     <div class="box">
-      <h3>Cấu hình &amp; hiệu quả kinh tế</h3>
-      <div class="row"><span>Công suất / Diện tích mái:</span><strong style="color:#1e2b7a;">${result.suggestedKwp ?? "—"} kWp (~${result.areaM2 ?? "—"} m²)</strong></div>
+      <h3>Cấu hình tối ưu &amp; hiệu quả kinh tế</h3>
+      <div class="row"><span>Công suất vừa đủ / Diện tích mái:</span><strong style="color:#1e2b7a;">${result.suggestedKwp ?? "—"} kWp (~${result.areaM2 ?? "—"} m²)</strong></div>
       <div class="row"><span>Sản lượng nắng trung bình:</span><strong>~${result.dailySolarKwh ?? "—"} kWh/ngày</strong></div>
       <div class="row"><span>Tổng đầu tư trọn gói dự kiến:</span><strong style="color:#e31e24;">${result.investmentCost != null ? formatVnd(result.investmentCost) : "—"}</strong></div>
       <div class="row"><span>Tiết kiệm tháng năm đầu:</span><strong style="color:#139b48;">${result.monthlySavings != null ? formatVnd(result.monthlySavings) : "—"} (~${result.dailySavingsVnd != null ? formatVnd(result.dailySavingsVnd) : "—"}/ngày)</strong></div>
@@ -182,7 +193,9 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
     </div>
   </div>
 
-  <h3 style="color:#1e2b7a;font-size:14px;margin-bottom:4px;">Dự phóng dòng tiền tiết kiệm 10 năm đầu (VNĐ)</h3>
+  ${chartSvgHtml}
+
+  <h3 style="color:#1e2b7a;font-size:14px;margin-top:16px;margin-bottom:4px;">Dự phóng dòng tiền tiết kiệm 10 năm đầu (VNĐ)</h3>
   <table>
     <thead><tr><th>Năm</th><th>Tiết kiệm trong năm</th><th>Tiết kiệm lũy kế</th><th>Lãi / Lỗ ròng sau đầu tư</th></tr></thead>
     <tbody>${projRows}</tbody>
@@ -407,7 +420,7 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
               <>
                 <div className="grid grid-cols-2 gap-2.5 text-xs">
                   <div className="rounded-lg bg-blue-50/70 p-2.5">
-                    <span className="text-gray-500">Công suất đề xuất</span>
+                    <span className="text-gray-500">Công suất vừa đủ tối ưu</span>
                     <p className="mt-0.5 text-base font-black text-khoatom-blue">{result.suggestedKwp ?? "—"} kWp</p>
                     <p className="text-[11px] text-slate-500">
                       ~{result.areaM2 ?? "—"} m² • {result.dailySolarKwh ?? "—"} kWh/ngày
@@ -516,7 +529,7 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
                                 }`}
                               >
                                 <td className="px-2 py-1.5 whitespace-nowrap">
-                                  {p.batteryKwh === 0 ? "Hòa lưới" : `Pin ${p.batteryKwh} kWh`}
+                                  {p.batteryKwh === 0 ? `${p.suggestedKwp}kWp Hòa lưới` : `${p.suggestedKwp}kWp + ${p.batteryKwh}kWh`}
                                   {p.batteryKwh === result.recommendedBatteryKwh && (
                                     <span className="ml-1 rounded bg-blue-100 px-1 py-0.5 text-[9px] font-bold text-khoatom-blue">
                                       Tối ưu
