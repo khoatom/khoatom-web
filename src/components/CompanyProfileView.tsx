@@ -24,6 +24,7 @@ import {
   ShieldCheck,
   Sparkles,
   Target,
+  Truck,
   Wrench,
   Zap,
 } from "lucide-react";
@@ -47,6 +48,9 @@ export type ProfileCompanySettings = {
   website: string;
   logoUrl: string;
 };
+
+const TDC_MAPS_URL =
+  "https://www.google.com/maps/search/?api=1&query=Duong+702+Thon+Khanh+Hoi+Tri+Hai+Ninh+Hai+Ninh+Thuan";
 
 const CHAPTER_NAV: { id: string; num: string; label: MultilingualText }[] = [
   {
@@ -72,7 +76,7 @@ const CHAPTER_NAV: { id: string; num: string; label: MultilingualText }[] = [
   {
     id: "chuong-5-thiet-bi-hse",
     num: "05",
-    label: { vi: "Thiết bị & HSE", en: "Equipment & HSE", zh: "装备与HSE", ru: "Техника и HSE" },
+    label: { vi: "Máy móc & HSE", en: "Machinery & HSE", zh: "机械与HSE", ru: "Техника и HSE" },
   },
   {
     id: "chuong-6-du-an",
@@ -244,15 +248,241 @@ export function CompanyProfileView({
   const phone1Clean = settings.phone1.replace(/[^\d+]/g, "");
   const phone2Digits = settings.phone2.replace(/[^\d]/g, "");
 
+  // Bảng màu thương hiệu đầy đủ: Cam chủ đạo TDC (theo PROFILE TDC HOAN CHINH2.ai) vs Xanh Navy/Đỏ EVN-Rosatom KHOATOM
+  const th = isTdc
+    ? {
+        coverBg: "bg-[#241206] print:bg-[#241206]",
+        coverOverlay: "bg-gradient-to-br from-[#241206]/95 via-[#5c2308]/90 to-[#c2410c]/85",
+        coverFrame: "border-orange-300/30 bg-white/[0.04]",
+        langGroupBox: "border-orange-300/40 bg-stone-950/50",
+        langPrompt: "text-orange-200",
+        langGlobe: "text-orange-300",
+        langBtnActive: "bg-white text-[#9a3412] shadow-md ring-2 ring-orange-300",
+        langBtnIdle: "text-orange-100 hover:bg-white/15 hover:text-white",
+        printBtn: "bg-[#ea580c] hover:bg-[#c2410c]",
+        coverPill: "border-orange-300/45 bg-orange-500/20 text-orange-100",
+        coverPillIcon: "text-amber-300",
+        coverAccentText: "bg-gradient-to-r from-amber-300 via-orange-300 to-yellow-200",
+        coverDescText: "text-orange-50/95",
+        coverPrimaryBtn: "bg-white text-[#9a3412] hover:bg-orange-50",
+        coverPrimaryIcon: "text-[#ea580c]",
+        kpiCardHover: "hover:border-orange-300/60 hover:bg-white/15",
+        kpiUnit: "text-amber-300",
+        kpiBar: "bg-gradient-to-r from-amber-300 to-orange-400",
+        kpiSub: "text-orange-100/85",
+        navPill: "border-orange-200/70 bg-orange-50/50 text-slate-700 hover:border-[#ea580c] hover:bg-orange-50 hover:text-[#c2410c]",
+        navNum: "text-[#ea580c]",
+        stickyLangActive: "bg-[#ea580c] text-white shadow-xs",
+        stickyLangIdle: "text-slate-600 hover:bg-white hover:text-[#c2410c]",
+        eyebrow: "text-[#ea580c]",
+        eyebrowDot: "bg-[#ea580c]",
+        heading: "text-[#2c1507]",
+        chBadge: "border-orange-200 bg-orange-50 text-[#c2410c]",
+        forewordCard: "border-orange-900/20 bg-gradient-to-br from-[#7c2d12] via-[#b8420c] to-[#ea580c]",
+        forewordQuote: "text-amber-200",
+        forewordBody: "text-orange-50/95",
+        forewordIcon: "text-amber-300",
+        forewordSign: "text-orange-100",
+        legalHeaderBg: "bg-orange-50/70",
+        legalIcon: "text-[#ea580c]",
+        legalBadge: "bg-orange-100 text-[#9a3412]",
+        legalRowHighlight: "bg-orange-50/60",
+        legalValueHighlight: "font-extrabold text-[#9a3412]",
+        clusterPanel: "border-orange-200/90 bg-[#fff7ed]",
+        primaryBadge: "bg-[#ea580c] text-white",
+        clusterCardHover: "hover:border-orange-400/70 hover:shadow-md",
+        codeStar: "bg-[#c2410c] text-white",
+        codeNormal: "bg-orange-50 text-[#c2410c]",
+        checkIcon: "text-[#ea580c]",
+        visionCardBorder: "border-orange-200/80",
+        visionTag: "bg-[#ea580c]",
+        missionTag: "bg-[#c2410c]",
+        brandTag: "bg-[#292524]",
+        wheelCenterStroke: "#ea580c",
+        wheelCenterFill: "#ea580c",
+        wheelBtnActive: "bg-[#ea580c] text-white shadow-xs",
+        wheelBtnIdle: "border border-slate-200 bg-slate-50 text-slate-600 hover:border-[#ea580c]",
+        valueBorderLeft: "border-[#ea580c]",
+        meaningBox: "border-orange-100 bg-orange-50/45",
+        meaningBadge: "bg-[#ea580c]",
+        meaningDot: "bg-[#ea580c]",
+        actionBox: "border-amber-200/80 bg-amber-50/45",
+        actionBadge: "bg-[#c2410c]",
+        actionTitle: "text-[#9a3412]",
+        actionCheck: "text-[#c2410c]",
+        diffCardHover: "hover:border-orange-400/70 hover:shadow-md",
+        diffCode: "text-[#ea580c]/30",
+        diffBadge: "bg-orange-50 text-[#c2410c]",
+        ch3SectionBg: "bg-[#fff7ed]",
+        ch3OuterBox: "border-orange-200/90 bg-white/95",
+        ch3HeaderBorder: "border-orange-100",
+        ch3Eyebrow: "text-[#ea580c]",
+        ringTabActive: "border-[#c2410c] bg-[#9a3412] text-white shadow-md",
+        ringTabIdle: "border-orange-200/70 bg-white text-slate-700 hover:border-orange-400 hover:bg-orange-50/60",
+        ringCodeActive: "text-amber-300",
+        ringCodeIdle: "text-[#ea580c]",
+        ringDotActive: "#fbbf24",
+        ringShowcaseBox: "border-orange-100 bg-gradient-to-br from-[#fffaf5] via-white to-[#ffedd5]",
+        orbitOuter: "border-orange-400/65",
+        orbitInner: "border-orange-200/90",
+        ch4Badge: "border-orange-200 bg-orange-50 text-[#9a3412]",
+        orgBoard: "border-[#ea580c] bg-gradient-to-r from-[#7c2d12] via-[#9a3412] to-[#c2410c]",
+        orgBoardSub: "text-orange-100",
+        orgLine: "bg-orange-400/55",
+        deptCardHover: "hover:border-[#ea580c] hover:bg-white hover:shadow-md",
+        deptCode: "bg-[#ea580c]",
+        deptCount: "bg-orange-100 text-[#c2410c]",
+        deptDot: "bg-[#ea580c]",
+        govStrip: "border-orange-200/80 bg-orange-50/60",
+        govIcon1: "text-[#ea580c]",
+        govIcon2: "text-[#c2410c]",
+        govIcon3: "text-[#d97706]",
+        equipHeader: "bg-gradient-to-r from-[#7c2d12] to-[#ea580c]",
+        equipIcon: "text-amber-200",
+        equipSpec: "text-[#c2410c]",
+        hseCardBorder: "border-orange-200/80",
+        hseBadge: "bg-orange-50 text-[#c2410c]",
+        filterActive: "bg-[#ea580c] text-white shadow-xs",
+        filterIdle: "border border-slate-200 bg-white text-slate-600 hover:border-[#ea580c] hover:text-[#c2410c]",
+        trackCardHover: "hover:-translate-y-0.5 hover:border-orange-400/80 hover:shadow-lg",
+        trackScalePill: "bg-[#ea580c]/95",
+        trackYearPill: "text-amber-200",
+        trackPinIcon: "text-amber-400",
+        trackClient: "text-[#c2410c]",
+        tableLink: "text-[#c2410c]",
+        tableHead: "bg-gradient-to-r from-[#7c2d12] to-[#c2410c]",
+        tableScale: "text-[#c2410c]",
+        backCoverBg: "bg-gradient-to-br from-[#241206] via-[#7c2d12] to-[#c2410c]",
+        backFrame: "border-orange-300/30 bg-white/[0.05]",
+        backBadge: "border-orange-300/45 bg-orange-500/20 text-orange-100",
+        backDesc: "text-orange-50/90",
+        backSub: "text-orange-100/90",
+        backLink: "text-amber-300",
+        backDesk: "text-amber-200",
+        backHotline: "bg-[#ea580c] hover:bg-[#c2410c]",
+        backPrintBtn: "bg-white text-[#9a3412] hover:bg-orange-50",
+        backPrintIcon: "text-[#ea580c]",
+      }
+    : {
+        coverBg: "bg-[#07193a] print:bg-[#07193a]",
+        coverOverlay: "bg-gradient-to-br from-[#061533]/95 via-[#0a2458]/88 to-[#063244]/88",
+        coverFrame: "border-sky-200/25 bg-white/[0.03]",
+        langGroupBox: "border-sky-300/35 bg-slate-950/45",
+        langPrompt: "text-sky-200",
+        langGlobe: "text-sky-300",
+        langBtnActive: "bg-white text-khoatom-navy shadow-md ring-2 ring-sky-300",
+        langBtnIdle: "text-blue-100 hover:bg-white/15 hover:text-white",
+        printBtn: "bg-khoatom-red hover:bg-red-700",
+        coverPill: "border-emerald-400/35 bg-emerald-500/15 text-emerald-200",
+        coverPillIcon: "text-emerald-300",
+        coverAccentText: "bg-gradient-to-r from-sky-300 via-cyan-200 to-emerald-300",
+        coverDescText: "text-blue-100/95",
+        coverPrimaryBtn: "bg-white text-khoatom-navy hover:bg-sky-50",
+        coverPrimaryIcon: "text-khoatom-blue",
+        kpiCardHover: "hover:border-sky-300/50 hover:bg-white/15",
+        kpiUnit: "text-sky-300",
+        kpiBar: "bg-gradient-to-r from-sky-300 to-emerald-400",
+        kpiSub: "text-blue-100/80",
+        navPill: "border-slate-200 bg-slate-50 text-slate-700 hover:border-khoatom-blue hover:bg-blue-50 hover:text-khoatom-blue",
+        navNum: "text-khoatom-blue",
+        stickyLangActive: "bg-khoatom-blue text-white shadow-xs",
+        stickyLangIdle: "text-slate-600 hover:bg-white hover:text-khoatom-blue",
+        eyebrow: "text-khoatom-red",
+        eyebrowDot: "bg-khoatom-red",
+        heading: "text-khoatom-navy",
+        chBadge: "border-blue-200 bg-blue-50 text-khoatom-blue",
+        forewordCard: "border-blue-900/15 bg-gradient-to-br from-[#0b2355] via-[#103276] to-[#0a214a]",
+        forewordQuote: "text-sky-200",
+        forewordBody: "text-blue-100/95",
+        forewordIcon: "text-sky-300",
+        forewordSign: "text-blue-200",
+        legalHeaderBg: "bg-slate-50",
+        legalIcon: "text-khoatom-blue",
+        legalBadge: "bg-emerald-50 text-emerald-800",
+        legalRowHighlight: "bg-blue-50/45",
+        legalValueHighlight: "font-extrabold text-khoatom-navy",
+        clusterPanel: "border-slate-200/90 bg-[#f6f9fd]",
+        primaryBadge: "bg-khoatom-blue text-white",
+        clusterCardHover: "hover:border-khoatom-blue/50 hover:shadow-md",
+        codeStar: "bg-khoatom-red text-white",
+        codeNormal: "bg-blue-50 text-khoatom-blue",
+        checkIcon: "text-khoatom-green",
+        visionCardBorder: "border-blue-200/80",
+        visionTag: "bg-khoatom-blue",
+        missionTag: "bg-khoatom-red",
+        brandTag: "bg-emerald-700",
+        wheelCenterStroke: "#003da5",
+        wheelCenterFill: "#e31e24",
+        wheelBtnActive: "bg-khoatom-blue text-white shadow-xs",
+        wheelBtnIdle: "border border-slate-200 bg-slate-50 text-slate-600 hover:border-khoatom-blue",
+        valueBorderLeft: "border-khoatom-blue",
+        meaningBox: "border-blue-100 bg-blue-50/40",
+        meaningBadge: "bg-khoatom-blue",
+        meaningDot: "bg-khoatom-blue",
+        actionBox: "border-red-100 bg-red-50/40",
+        actionBadge: "bg-khoatom-red",
+        actionTitle: "text-khoatom-red",
+        actionCheck: "text-khoatom-red",
+        diffCardHover: "hover:border-khoatom-blue/60 hover:shadow-md",
+        diffCode: "text-khoatom-blue/25",
+        diffBadge: "bg-blue-50 text-khoatom-blue",
+        ch3SectionBg: "bg-[#f3f8fd]",
+        ch3OuterBox: "border-sky-200/90 bg-white/85",
+        ch3HeaderBorder: "border-sky-100",
+        ch3Eyebrow: "text-khoatom-blue",
+        ringTabActive: "border-khoatom-blue bg-khoatom-navy text-white shadow-md",
+        ringTabIdle: "border-slate-200 bg-white text-slate-700 hover:border-sky-400 hover:bg-sky-50/50",
+        ringCodeActive: "text-sky-300",
+        ringCodeIdle: "text-khoatom-blue",
+        ringDotActive: "#38bdf8",
+        ringShowcaseBox: "border-sky-100 bg-gradient-to-br from-[#f8fbff] via-white to-[#eef6ff]",
+        orbitOuter: "border-sky-400/60",
+        orbitInner: "border-sky-200/90",
+        ch4Badge: "border-emerald-200 bg-emerald-50 text-emerald-800",
+        orgBoard: "border-khoatom-blue bg-khoatom-navy",
+        orgBoardSub: "text-blue-200",
+        orgLine: "bg-khoatom-blue/40",
+        deptCardHover: "hover:border-khoatom-blue hover:bg-white hover:shadow-md",
+        deptCode: "bg-khoatom-blue",
+        deptCount: "bg-blue-100 text-khoatom-blue",
+        deptDot: "bg-khoatom-blue",
+        govStrip: "border-blue-100 bg-blue-50/50",
+        govIcon1: "text-khoatom-blue",
+        govIcon2: "text-khoatom-red",
+        govIcon3: "text-emerald-700",
+        equipHeader: "bg-khoatom-navy",
+        equipIcon: "text-sky-300",
+        equipSpec: "text-khoatom-blue",
+        hseCardBorder: "border-red-200/70",
+        hseBadge: "bg-red-50 text-khoatom-red",
+        filterActive: "bg-khoatom-blue text-white shadow-xs",
+        filterIdle: "border border-slate-200 bg-white text-slate-600 hover:border-khoatom-blue hover:text-khoatom-blue",
+        trackCardHover: "hover:-translate-y-0.5 hover:border-khoatom-blue/60 hover:shadow-lg",
+        trackScalePill: "bg-khoatom-blue/95",
+        trackYearPill: "text-sky-200",
+        trackPinIcon: "text-emerald-400",
+        trackClient: "text-khoatom-blue",
+        tableLink: "text-khoatom-blue",
+        tableHead: "bg-khoatom-navy",
+        tableScale: "text-khoatom-blue",
+        backCoverBg: "bg-gradient-to-br from-[#07193a] via-[#0c275f] to-[#083344]",
+        backFrame: "border-sky-200/25 bg-white/[0.04]",
+        backBadge: "border-sky-300/35 bg-sky-400/15 text-sky-200",
+        backDesc: "text-blue-100/90",
+        backSub: "text-blue-200",
+        backLink: "text-sky-300",
+        backDesk: "text-sky-200",
+        backHotline: "bg-khoatom-green hover:bg-green-700",
+        backPrintBtn: "bg-white text-khoatom-navy hover:bg-sky-50",
+        backPrintIcon: "text-khoatom-red",
+      };
+
   return (
     <div lang={currentLangMeta.htmlLang} className="bg-white text-slate-900">
       {/* ===================================================================== */}
-      {/* TRANG BÌA HỒ SƠ NĂNG LỰC (FUSION ROSATOM ARCHITECTURAL + EVN ENERGY) */}
+      {/* TRANG BÌA HỒ SƠ NĂNG LỰC                                              */}
       {/* ===================================================================== */}
-      <section
-        aria-labelledby="hsnl-cover-heading"
-        className={`relative overflow-hidden text-white ${isTdc ? "bg-[#0e213a] print:bg-[#0e213a]" : "bg-[#07193a] print:bg-[#07193a]"}`}
-      >
+      <section aria-labelledby="hsnl-cover-heading" className={`relative overflow-hidden text-white ${th.coverBg}`}>
         <div className="pointer-events-none absolute inset-0">
           <Image
             src={profileData.coverImage}
@@ -260,95 +490,89 @@ export function CompanyProfileView({
             fill
             priority
             sizes="100vw"
-            className="object-cover opacity-30"
+            className="object-cover opacity-35"
           />
-          <div
-            className={`absolute inset-0 ${
-              isTdc
-                ? "bg-gradient-to-br from-[#0c1d36]/95 via-[#162f50]/90 to-[#3a250e]/85"
-                : "bg-gradient-to-br from-[#061533]/95 via-[#0a2458]/88 to-[#063244]/88"
-            }`}
-          />
+          <div className={`absolute inset-0 ${th.coverOverlay}`} />
         </div>
 
-        {/* Họa tiết vòng quỹ đạo nguyên tử (Rosatom) + Chùm tia năng lượng (EVN) */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 600 600"
-          className="pointer-events-none absolute -top-24 -right-24 h-[520px] w-[520px] opacity-25"
-        >
-          <circle
-            cx="300"
-            cy="300"
-            r="240"
-            fill="none"
-            stroke={isTdc ? "#fbbf24" : "#38bdf8"}
-            strokeWidth="1"
-            strokeDasharray="6 8"
-          />
-          <circle cx="300" cy="300" r="175" fill="none" stroke={isTdc ? "#fdba74" : "#93c5fd"} strokeWidth="1" />
-          <circle
-            cx="300"
-            cy="300"
-            r="110"
-            fill="none"
-            stroke={isTdc ? "#ea8223" : "#e31e24"}
-            strokeWidth="1.2"
-            strokeOpacity="0.65"
-          />
-          <ellipse
-            cx="300"
-            cy="300"
-            rx="250"
-            ry="95"
-            fill="none"
-            stroke={isTdc ? "#f59e0b" : "#60a5fa"}
-            strokeWidth="1"
-            transform="rotate(-28 300 300)"
-          />
-          <ellipse
-            cx="300"
-            cy="300"
-            rx="250"
-            ry="95"
-            fill="none"
-            stroke={isTdc ? "#38bdf8" : "#38bdf8"}
-            strokeWidth="1"
-            transform="rotate(32 300 300)"
-          />
-          <circle cx="540" cy="300" r="5" fill={isTdc ? "#fbbf24" : "#38bdf8"} />
-          <circle cx="175" cy="148" r="4" fill={isTdc ? "#ea8223" : "#e31e24"} />
-          <circle cx="425" cy="450" r="4" fill="#34d399" />
-        </svg>
+        {/* Họa tiết hình học đặc trưng: Dải chéo Cam kiến trúc (TDC) hoặc Vòng quỹ đạo năng lượng (KHOATOM) */}
+        {isTdc ? (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 800 600"
+            className="pointer-events-none absolute -top-10 right-0 h-full w-[640px] opacity-25"
+          >
+            <polygon points="340,0 520,0 300,600 120,600" fill="#f97316" fillOpacity="0.32" />
+            <polygon points="560,0 650,0 430,600 340,600" fill="#fbbf24" fillOpacity="0.22" />
+            <line x1="290" y1="0" x2="70" y2="600" stroke="#fdba74" strokeWidth="2" strokeDasharray="8 8" />
+            <circle cx="580" cy="180" r="145" fill="none" stroke="#fb923c" strokeWidth="1.2" strokeDasharray="6 6" />
+            <circle cx="580" cy="180" r="95" fill="none" stroke="#fde68a" strokeWidth="1.2" />
+          </svg>
+        ) : (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 600 600"
+            className="pointer-events-none absolute -top-24 -right-24 h-[520px] w-[520px] opacity-25"
+          >
+            <circle cx="300" cy="300" r="240" fill="none" stroke="#38bdf8" strokeWidth="1" strokeDasharray="6 8" />
+            <circle cx="300" cy="300" r="175" fill="none" stroke="#93c5fd" strokeWidth="1" />
+            <circle cx="300" cy="300" r="110" fill="none" stroke="#e31e24" strokeWidth="1.2" strokeOpacity="0.65" />
+            <ellipse
+              cx="300"
+              cy="300"
+              rx="250"
+              ry="95"
+              fill="none"
+              stroke="#60a5fa"
+              strokeWidth="1"
+              transform="rotate(-28 300 300)"
+            />
+            <ellipse
+              cx="300"
+              cy="300"
+              rx="250"
+              ry="95"
+              fill="none"
+              stroke="#38bdf8"
+              strokeWidth="1"
+              transform="rotate(32 300 300)"
+            />
+            <circle cx="540" cy="300" r="5" fill="#38bdf8" />
+            <circle cx="175" cy="148" r="4" fill="#e31e24" />
+            <circle cx="425" cy="450" r="4" fill="#34d399" />
+          </svg>
+        )}
 
         <div className="relative mx-auto max-w-7xl px-4 py-10 sm:py-14 lg:py-16">
-          {/* Thanh chuyển đổi Liên danh KHOATOM ↔ Thành viên TDC */}
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 p-1 text-xs backdrop-blur">
-              <span className="rounded-full bg-white px-3.5 py-1 font-black text-khoatom-navy shadow-xs">
-                {t(profileData.currentTabLabel)}
+          {/* Thanh chuyển đổi Liên danh — chỉ hiển thị khi không yêu cầu ẩn */}
+          {!profileData.hideConsortiumBar && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 p-1 text-xs backdrop-blur">
+                <span className="rounded-full bg-white px-3.5 py-1 font-black text-khoatom-navy shadow-xs">
+                  {t(profileData.currentTabLabel)}
+                </span>
+                <Link
+                  href={partnerHrefWithLang}
+                  className="inline-flex items-center gap-1 rounded-full px-3.5 py-1 font-bold text-sky-100 transition hover:bg-white/15 hover:text-white"
+                >
+                  <span>{t(profileData.partnerSwitchLabel)}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </Link>
+              </div>
+              <span className="text-[11px] font-semibold text-blue-200/85">
+                {lang === "vi"
+                  ? "Hệ sinh thái Liên danh KHOATOM – Thành viên TDC"
+                  : lang === "zh"
+                    ? "KHOATOM – TDC 战略联合体资质门户"
+                    : lang === "ru"
+                      ? "Портал консорциума KHOATOM – TDC"
+                      : "KHOATOM – TDC Strategic Consortium Portal"}
               </span>
-              <Link
-                href={partnerHrefWithLang}
-                className="inline-flex items-center gap-1 rounded-full px-3.5 py-1 font-bold text-sky-100 transition hover:bg-white/15 hover:text-white"
-              >
-                <span>{t(profileData.partnerSwitchLabel)}</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-              </Link>
             </div>
-            <span className="text-[11px] font-semibold text-blue-200/85">
-              {lang === "vi"
-                ? "Hệ sinh thái Liên danh KHOATOM – Thành viên TDC"
-                : lang === "zh"
-                  ? "KHOATOM – TDC 战略联合体资质门户"
-                  : lang === "ru"
-                    ? "Портал консорциума KHOATOM – TDC"
-                    : "KHOATOM – TDC Strategic Consortium Portal"}
-            </span>
-          </div>
+          )}
 
-          <div className="rounded-[28px] border border-sky-200/25 bg-white/[0.03] p-6 backdrop-blur-xs sm:p-9 lg:p-11">
-            {/* Thanh tiêu đề trên cùng: Nhãn HSNL + Bộ chọn 4 Ngôn ngữ (Việt · Anh · Trung · Nga) + Xuất PDF A4 */}
+          <div className={`rounded-[28px] border p-6 backdrop-blur-xs sm:p-9 lg:p-11 ${th.coverFrame}`}>
+            {/* Thanh tiêu đề trên cùng: Nhãn HSNL + Bộ chọn 4 Ngôn ngữ + Xuất PDF A4 */}
             <div className="mb-8 flex flex-col gap-4 border-b border-white/15 pb-5 xl:flex-row xl:items-center xl:justify-between">
               <div className="flex items-center gap-3">
                 <div className="rounded-xl bg-white p-1.5 shadow-md">
@@ -374,10 +598,10 @@ export function CompanyProfileView({
                 <div
                   role="group"
                   aria-label={t(ui.selectLangAria)}
-                  className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-sky-300/35 bg-slate-950/45 p-1.5 shadow-inner backdrop-blur"
+                  className={`inline-flex flex-wrap items-center gap-1 rounded-2xl border p-1.5 shadow-inner backdrop-blur ${th.langGroupBox}`}
                 >
-                  <span className="hidden items-center gap-1 px-2 text-[11px] font-bold text-sky-200 sm:inline-flex">
-                    <Globe className="h-3.5 w-3.5 text-sky-300" aria-hidden />
+                  <span className={`hidden items-center gap-1 px-2 text-[11px] font-bold sm:inline-flex ${th.langPrompt}`}>
+                    <Globe className={`h-3.5 w-3.5 ${th.langGlobe}`} aria-hidden />
                     {t(ui.selectLangPrompt)}
                   </span>
                   {LANGUAGE_OPTIONS.map((opt) => {
@@ -389,9 +613,7 @@ export function CompanyProfileView({
                         onClick={() => handleSelectLang(opt.code)}
                         aria-pressed={active}
                         className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
-                          active
-                            ? "bg-white text-khoatom-navy shadow-md ring-2 ring-sky-300"
-                            : "text-blue-100 hover:bg-white/15 hover:text-white"
+                          active ? th.langBtnActive : th.langBtnIdle
                         }`}
                       >
                         <LangFlag code={opt.code} />
@@ -404,9 +626,7 @@ export function CompanyProfileView({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold text-white shadow-lg transition sm:text-sm ${
-                    isTdc ? "bg-[#ea8223] hover:bg-[#d96c14]" : "bg-khoatom-red hover:bg-red-700"
-                  }`}
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold text-white shadow-lg transition sm:text-sm ${th.printBtn}`}
                 >
                   <Printer className="h-4 w-4" aria-hidden />
                   {t(ui.printBtn)}
@@ -417,8 +637,10 @@ export function CompanyProfileView({
             {/* Nội dung Trang bìa */}
             <div className="grid items-center gap-8 lg:grid-cols-12">
               <div className="lg:col-span-7">
-                <div className="mb-4 inline-flex flex-wrap items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold tracking-wider text-emerald-200 uppercase">
-                  <Sparkles className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
+                <div
+                  className={`mb-4 inline-flex flex-wrap items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-bold tracking-wider uppercase ${th.coverPill}`}
+                >
+                  <Sparkles className={`h-3.5 w-3.5 ${th.coverPillIcon}`} aria-hidden />
                   {t(ui.coverPill)}
                 </div>
 
@@ -427,63 +649,65 @@ export function CompanyProfileView({
                   className="text-3xl font-black leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.75rem]"
                 >
                   {t(ui.coverHeadingPrefix)}{" "}
-                  <span
-                    className={`bg-clip-text text-transparent ${
-                      isTdc
-                        ? "bg-gradient-to-r from-amber-300 via-yellow-200 to-orange-300"
-                        : "bg-gradient-to-r from-sky-300 via-cyan-200 to-emerald-300"
-                    }`}
-                  >
+                  <span className={`bg-clip-text text-transparent ${th.coverAccentText}`}>
                     {t(ui.coverHeadingAccent)}
                   </span>
                 </h1>
 
-                <p className="mt-4 max-w-2xl text-sm leading-relaxed text-blue-100/95 sm:text-base">
+                <p className={`mt-4 max-w-2xl text-sm leading-relaxed sm:text-base ${th.coverDescText}`}>
                   {t(ui.coverDesc)}
                 </p>
 
                 <div className="mt-6 flex flex-wrap gap-3 print:hidden">
                   <a
                     href="#chuong-1-phap-ly"
-                    className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-khoatom-navy shadow-md transition hover:bg-sky-50"
+                    className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-extrabold shadow-md transition ${th.coverPrimaryBtn}`}
                   >
-                    <FileCheck2 className="h-4 w-4 text-khoatom-blue" aria-hidden />
+                    <FileCheck2 className={`h-4 w-4 ${th.coverPrimaryIcon}`} aria-hidden />
                     {t(ui.coverCtaLegal)}
                   </a>
                   <a
-                    href="#chuong-6-du-an"
+                    href="#chuong-5-thiet-bi-hse"
                     className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20"
                   >
-                    {t(ui.coverCtaProjects)}
-                    <ArrowRight className="h-4 w-4" aria-hidden />
+                    {isTdc ? (
+                      <>
+                        <Truck className="h-4 w-4 text-amber-300" aria-hidden />
+                        {t(CHAPTER_NAV[4].label)}
+                      </>
+                    ) : (
+                      <>
+                        {t(ui.coverCtaProjects)}
+                        <ArrowRight className="h-4 w-4" aria-hidden />
+                      </>
+                    )}
                   </a>
+                  {isTdc && (
+                    <a
+                      href="#chuong-6-du-an"
+                      className="inline-flex items-center gap-2 rounded-xl border border-orange-300/35 bg-orange-500/20 px-5 py-3 text-sm font-bold text-orange-50 backdrop-blur transition hover:bg-orange-500/35"
+                    >
+                      {t(ui.coverCtaProjects)}
+                      <ArrowRight className="h-4 w-4" aria-hidden />
+                    </a>
+                  )}
                 </div>
               </div>
 
-              {/* 4 Thẻ chỉ số kính mờ (Frosted Glass KPI Cards — phong cách Rosatom) */}
+              {/* 4 Thẻ chỉ số kính mờ (Frosted Glass KPI Cards) */}
               <div className="grid grid-cols-2 gap-3.5 lg:col-span-5">
                 {profileData.heroMetrics.map((m) => (
                   <div
                     key={m.label.vi}
-                    className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md transition hover:border-sky-300/50 hover:bg-white/15"
+                    className={`rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md transition ${th.kpiCardHover}`}
                   >
                     <div className="flex items-baseline gap-1">
                       <span className="text-3xl font-black tracking-tight text-white sm:text-4xl">{m.value}</span>
-                      {m.unit && (
-                        <span className={`text-sm font-extrabold ${isTdc ? "text-amber-300" : "text-sky-300"}`}>
-                          {m.unit}
-                        </span>
-                      )}
+                      {m.unit && <span className={`text-sm font-extrabold ${th.kpiUnit}`}>{m.unit}</span>}
                     </div>
-                    <div
-                      className={`my-2 h-0.5 w-10 ${
-                        isTdc
-                          ? "bg-gradient-to-r from-amber-300 to-orange-400"
-                          : "bg-gradient-to-r from-sky-300 to-emerald-400"
-                      }`}
-                    />
+                    <div className={`my-2 h-0.5 w-10 ${th.kpiBar}`} />
                     <p className="text-xs font-extrabold text-white sm:text-sm">{t(m.label)}</p>
-                    <p className="mt-1 text-[11px] leading-snug text-blue-100/80">{t(m.sub)}</p>
+                    <p className={`mt-1 text-[11px] leading-snug ${th.kpiSub}`}>{t(m.sub)}</p>
                   </div>
                 ))}
               </div>
@@ -505,9 +729,9 @@ export function CompanyProfileView({
               <a
                 key={ch.id}
                 href={`#${ch.id}`}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-khoatom-blue hover:bg-blue-50 hover:text-khoatom-blue"
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${th.navPill}`}
               >
-                <span className="font-black text-khoatom-blue">{ch.num}</span>
+                <span className={`font-black ${th.navNum}`}>{ch.num}</span>
                 <span>{t(ch.label)}</span>
               </a>
             ))}
@@ -524,9 +748,7 @@ export function CompanyProfileView({
                   title={opt.nativeLabel}
                   aria-pressed={active}
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-black transition ${
-                    active
-                      ? "bg-khoatom-blue text-white shadow-xs"
-                      : "text-slate-600 hover:bg-white hover:text-khoatom-blue"
+                    active ? th.stickyLangActive : th.stickyLangIdle
                   }`}
                 >
                   <LangFlag code={opt.code} />
@@ -539,21 +761,21 @@ export function CompanyProfileView({
       </nav>
 
       {/* ===================================================================== */}
-      {/* CHƯƠNG 01: THƯ NGỎ LÃNH ĐẠO & HỒ SƠ PHÁP LÝ DỰ THẦU (PHONG CÁCH EVN) */}
+      {/* CHƯƠNG 01: THƯ NGỎ LÃNH ĐẠO & HỒ SƠ PHÁP LÝ DỰ THẦU                   */}
       {/* ===================================================================== */}
       <section id="chuong-1-phap-ly" className="scroll-mt-32 border-b border-slate-200/80 bg-white py-14 lg:py-18">
         <div className="mx-auto max-w-7xl px-4">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
             <div>
-              <span className="inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] text-khoatom-red uppercase">
-                <span className="inline-block h-2 w-2 rounded-full bg-khoatom-red" />
+              <span className={`inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] uppercase ${th.eyebrow}`}>
+                <span className={`inline-block h-2 w-2 rounded-full ${th.eyebrowDot}`} />
                 {t(ui.ch1Eyebrow)}
               </span>
-              <h2 className="mt-1.5 text-2xl font-black tracking-tight text-khoatom-navy sm:text-3xl">
+              <h2 className={`mt-1.5 text-2xl font-black tracking-tight sm:text-3xl ${th.heading}`}>
                 {t(ui.ch1Title)}
               </h2>
             </div>
-            <span className="rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-extrabold text-khoatom-blue">
+            <span className={`rounded-full border px-3.5 py-1.5 text-xs font-extrabold ${th.chBadge}`}>
               {t(ui.ch1Badge)}
             </span>
           </div>
@@ -561,23 +783,19 @@ export function CompanyProfileView({
           <div className="grid gap-8 lg:grid-cols-12">
             {/* Cột trái: Thư ngỏ Giám đốc */}
             <div
-              className={`print-avoid-break flex flex-col justify-between rounded-3xl border border-blue-900/15 p-7 text-white shadow-xl lg:col-span-5 ${
-                isTdc
-                  ? "bg-gradient-to-br from-[#132948] via-[#1c3b64] to-[#2e2414]"
-                  : "bg-gradient-to-br from-[#0b2355] via-[#103276] to-[#0a214a]"
-              }`}
+              className={`print-avoid-break flex flex-col justify-between rounded-3xl border p-7 text-white shadow-xl lg:col-span-5 ${th.forewordCard}`}
             >
               <div>
                 <div className="mb-5 flex items-center justify-between border-b border-white/15 pb-4">
                   <span className="text-xs font-extrabold tracking-widest text-amber-300 uppercase">
                     {t(ui.forewordEyebrow)}
                   </span>
-                  <Award className="h-5 w-5 text-sky-300" aria-hidden />
+                  <Award className={`h-5 w-5 ${th.forewordIcon}`} aria-hidden />
                 </div>
 
-                <p className="text-lg font-extrabold leading-snug text-sky-200">{t(ui.forewordQuote)}</p>
+                <p className={`text-lg font-extrabold leading-snug ${th.forewordQuote}`}>{t(ui.forewordQuote)}</p>
 
-                <div className="mt-4 space-y-3.5 text-sm leading-relaxed text-blue-100/95">
+                <div className={`mt-4 space-y-3.5 text-sm leading-relaxed ${th.forewordBody}`}>
                   <p>{t(ui.forewordP1)}</p>
                   <p>{t(ui.forewordP2)}</p>
                   <p>{t(ui.forewordP3)}</p>
@@ -586,12 +804,12 @@ export function CompanyProfileView({
 
               <div className="mt-7 flex items-center justify-between gap-4 border-t border-white/15 pt-5">
                 <div>
-                  <p className="text-xs font-semibold text-blue-200">{t(ui.forewordSignOff)}</p>
+                  <p className={`text-xs font-semibold ${th.forewordSign}`}>{t(ui.forewordSignOff)}</p>
                   <p className="mt-1 text-base font-black tracking-wide text-white">{t(ui.directorName)}</p>
                   <p className="text-xs font-bold text-amber-300">{t(ui.directorRole)}</p>
                 </div>
-                <div className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-right text-[11px]">
-                  <p className="font-bold text-emerald-300">{profileData.egpBadgeTitle}</p>
+                <div className="rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-right text-[11px]">
+                  <p className="font-bold text-amber-200">{profileData.egpBadgeTitle}</p>
                   <p className="font-mono text-white">{profileData.egpBadgeValue}</p>
                 </div>
               </div>
@@ -599,12 +817,12 @@ export function CompanyProfileView({
 
             {/* Cột phải: Bảng Hồ sơ Pháp lý chuẩn dự thầu */}
             <div className="print-avoid-break overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-6 py-4">
+              <div className={`flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-6 py-4 ${th.legalHeaderBg}`}>
                 <div className="flex items-center gap-2.5">
-                  <Landmark className="h-5 w-5 text-khoatom-blue" aria-hidden />
+                  <Landmark className={`h-5 w-5 ${th.legalIcon}`} aria-hidden />
                   <h3 className="text-base font-black text-slate-900">{t(ui.legalCardTitle)}</h3>
                 </div>
-                <span className="rounded-md bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800">
+                <span className={`rounded-md px-2.5 py-1 text-[11px] font-extrabold ${th.legalBadge}`}>
                   {t(ui.legalActiveBadge)}
                 </span>
               </div>
@@ -612,11 +830,11 @@ export function CompanyProfileView({
                 <table className="w-full text-left text-xs sm:text-sm">
                   <tbody className="divide-y divide-slate-100">
                     {profileData.legalRows.map((row) => (
-                      <tr key={row.label.vi} className={row.highlight ? "bg-blue-50/45" : "hover:bg-slate-50/70"}>
+                      <tr key={row.label.vi} className={row.highlight ? th.legalRowHighlight : "hover:bg-slate-50/70"}>
                         <th className="w-[38%] px-5 py-3 align-top font-bold text-slate-600">{t(row.label)}</th>
                         <td
                           className={`px-5 py-3 align-top ${
-                            row.highlight ? "font-extrabold text-khoatom-navy" : "font-medium text-slate-800"
+                            row.highlight ? th.legalValueHighlight : "font-medium text-slate-800"
                           }`}
                         >
                           {t(row.value)}
@@ -630,13 +848,13 @@ export function CompanyProfileView({
           </div>
 
           {/* 6 Cụm Ngành nghề Đăng ký Kinh doanh */}
-          <div className="mt-10 rounded-3xl border border-slate-200/90 bg-[#f6f9fd] p-6 sm:p-8">
+          <div className={`mt-10 rounded-3xl border p-6 sm:p-8 ${th.clusterPanel}`}>
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg font-black text-khoatom-navy">{t(ui.codesHeading)}</h3>
+                <h3 className={`text-lg font-black ${th.heading}`}>{t(ui.codesHeading)}</h3>
                 <p className="mt-1 text-xs text-slate-600 sm:text-sm">{t(ui.codesSub)}</p>
               </div>
-              <span className="rounded-full bg-khoatom-blue px-3.5 py-1 text-xs font-extrabold text-white">
+              <span className={`rounded-full px-3.5 py-1 text-xs font-extrabold ${th.primaryBadge}`}>
                 {t(ui.primaryCodeBadge)}
               </span>
             </div>
@@ -645,15 +863,15 @@ export function CompanyProfileView({
               {profileData.businessClusters.map((cluster) => (
                 <article
                   key={cluster.id}
-                  className="print-avoid-break flex flex-col rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs transition hover:border-khoatom-blue/50 hover:shadow-md"
+                  className={`print-avoid-break flex flex-col rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs transition ${th.clusterCardHover}`}
                 >
-                  <h4 className="text-sm font-black leading-snug text-khoatom-navy">{t(cluster.title)}</h4>
+                  <h4 className={`text-sm font-black leading-snug ${th.heading}`}>{t(cluster.title)}</h4>
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {cluster.codes.map((code) => (
                       <span
                         key={code}
                         className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-bold ${
-                          code.includes("*") ? "bg-khoatom-red text-white" : "bg-blue-50 text-khoatom-blue"
+                          code.includes("*") ? th.codeStar : th.codeNormal
                         }`}
                       >
                         {code}
@@ -664,7 +882,7 @@ export function CompanyProfileView({
                   <ul className="mt-auto space-y-1.5 border-t border-slate-100 pt-3 text-[11.5px] font-semibold text-slate-700">
                     {cluster.highlights.map((h) => (
                       <li key={h.vi} className="flex items-start gap-1.5">
-                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-khoatom-green" aria-hidden />
+                        <CheckCircle2 className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${th.checkIcon}`} aria-hidden />
                         <span>{t(h)}</span>
                       </li>
                     ))}
@@ -677,7 +895,7 @@ export function CompanyProfileView({
       </section>
 
       {/* ===================================================================== */}
-      {/* CHƯƠNG 02: TẦM NHÌN, SỨ MỆNH, BÁNH XE 5 GIÁ TRỊ EVN & 4 LỢI THẾ      */}
+      {/* CHƯƠNG 02: TẦM NHÌN, SỨ MỆNH, BÁNH XE 5 GIÁ TRỊ & 4 LỢI THẾ          */}
       {/* ===================================================================== */}
       <section
         id="chuong-2-van-hoa"
@@ -685,38 +903,34 @@ export function CompanyProfileView({
       >
         <div className="mx-auto max-w-7xl px-4">
           <div className="mb-10 border-b border-slate-200 pb-5">
-            <span className="inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] text-khoatom-red uppercase">
-              <span className="inline-block h-2 w-2 rounded-full bg-khoatom-red" />
+            <span className={`inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] uppercase ${th.eyebrow}`}>
+              <span className={`inline-block h-2 w-2 rounded-full ${th.eyebrowDot}`} />
               {t(ui.ch2Eyebrow)}
             </span>
-            <h2 className="mt-1.5 text-2xl font-black tracking-tight text-khoatom-navy sm:text-3xl">
+            <h2 className={`mt-1.5 text-2xl font-black tracking-tight sm:text-3xl ${th.heading}`}>
               {t(ui.ch2Title)}
             </h2>
           </div>
 
           <div className="mb-12 grid gap-5 md:grid-cols-3">
-            <div className="print-avoid-break rounded-2xl border border-blue-200/80 bg-white p-6 shadow-xs">
-              <div className="mb-3 inline-flex items-center gap-2 rounded-xl bg-khoatom-blue px-3 py-1.5 text-xs font-black text-white">
+            <div className={`print-avoid-break rounded-2xl border bg-white p-6 shadow-xs ${th.visionCardBorder}`}>
+              <div className={`mb-3 inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-black text-white ${th.visionTag}`}>
                 <Compass className="h-4 w-4" aria-hidden />
                 {t(ui.visionTag)}
               </div>
               <p className="text-sm leading-relaxed text-slate-700">{t(ui.visionBody)}</p>
             </div>
 
-            <div className="print-avoid-break rounded-2xl border border-blue-200/80 bg-white p-6 shadow-xs">
-              <div
-                className={`mb-3 inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-black text-white ${
-                  isTdc ? "bg-[#ea8223]" : "bg-khoatom-red"
-                }`}
-              >
+            <div className={`print-avoid-break rounded-2xl border bg-white p-6 shadow-xs ${th.visionCardBorder}`}>
+              <div className={`mb-3 inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-black text-white ${th.missionTag}`}>
                 <Target className="h-4 w-4" aria-hidden />
                 {t(ui.missionTag)}
               </div>
               <p className="text-sm leading-relaxed text-slate-700">{t(ui.missionBody)}</p>
             </div>
 
-            <div className="print-avoid-break rounded-2xl border border-emerald-200/80 bg-white p-6 shadow-xs">
-              <div className="mb-3 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-black text-white">
+            <div className={`print-avoid-break rounded-2xl border bg-white p-6 shadow-xs ${th.visionCardBorder}`}>
+              <div className={`mb-3 inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-black text-white ${th.brandTag}`}>
                 <ShieldCheck className="h-4 w-4" aria-hidden />
                 {t(ui.brandTag)}
               </div>
@@ -724,14 +938,14 @@ export function CompanyProfileView({
             </div>
           </div>
 
-          {/* BÁNH XE 5 GIÁ TRỊ CỐT LÕI TƯƠNG TÁC (CẢM HỨNG VĂN HÓA EVN) */}
+          {/* BÁNH XE 5 GIÁ TRỊ CỐT LÕI TƯƠNG TÁC */}
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-lg font-black text-khoatom-navy">{t(ui.wheelTitle)}</h3>
+                <h3 className={`text-lg font-black ${th.heading}`}>{t(ui.wheelTitle)}</h3>
                 <p className="text-xs text-slate-500 print:hidden">{t(ui.wheelHint)}</p>
               </div>
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
+              <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${isTdc ? "bg-orange-50 text-[#c2410c]" : "bg-slate-100 text-slate-600"}`}>
                 {t(ui.wheelBadge)}
               </span>
             </div>
@@ -744,7 +958,7 @@ export function CompanyProfileView({
                   role="img"
                   aria-label={t(ui.wheelTitle)}
                 >
-                  <circle cx="180" cy="180" r="168" fill="none" stroke="#cbd5e1" strokeWidth="1.5" strokeDasharray="5 5" />
+                  <circle cx="180" cy="180" r="168" fill="none" stroke={isTdc ? "#fdba74" : "#cbd5e1"} strokeWidth="1.5" strokeDasharray="5 5" />
                   {profileData.coreValues.map((val, idx) => {
                     const start = idx * 72 + 2;
                     const end = (idx + 1) * 72 - 2;
@@ -796,18 +1010,18 @@ export function CompanyProfileView({
                       </g>
                     );
                   })}
-                  <circle cx="180" cy="180" r="54" fill="#ffffff" stroke={isTdc ? "#ea8223" : "#003da5"} strokeWidth="3" />
+                  <circle cx="180" cy="180" r="54" fill="#ffffff" stroke={th.wheelCenterStroke} strokeWidth="3" />
                   <text
                     x="180"
                     y="176"
                     textAnchor="middle"
-                    fill={isTdc ? "#ea8223" : "#e31e24"}
+                    fill={th.wheelCenterFill}
                     fontSize="14"
                     fontWeight="900"
                   >
                     {profileData.shortBrand}
                   </text>
-                  <text x="180" y="193" textAnchor="middle" fill="#0c224d" fontSize="9" fontWeight="700">
+                  <text x="180" y="193" textAnchor="middle" fill={isTdc ? "#431407" : "#0c224d"} fontSize="9" fontWeight="700">
                     {t(ui.wheelCenterSub)}
                   </text>
                 </svg>
@@ -819,9 +1033,7 @@ export function CompanyProfileView({
                       type="button"
                       onClick={() => setActiveValueId(val.id)}
                       className={`rounded-full px-3 py-1 text-xs font-bold transition ${
-                        val.id === activeValue.id
-                          ? "bg-khoatom-blue text-white shadow-xs"
-                          : "border border-slate-200 bg-slate-50 text-slate-600 hover:border-khoatom-blue"
+                        val.id === activeValue.id ? th.wheelBtnActive : th.wheelBtnIdle
                       }`}
                     >
                       {val.number}. {t(val.shortLabel)}
@@ -831,58 +1043,47 @@ export function CompanyProfileView({
               </div>
 
               <div className="space-y-5 lg:col-span-7">
-                <div className="border-l-4 border-khoatom-blue pl-4">
-                  <p className="text-xs font-black tracking-wider text-khoatom-red uppercase">
+                <div className={`border-l-4 pl-4 ${th.valueBorderLeft}`}>
+                  <p className={`text-xs font-black tracking-wider uppercase ${th.eyebrow}`}>
                     {t(ui.valuePrefix)} {activeValue.number}
                   </p>
-                  <h4 className="mt-0.5 text-xl font-black text-khoatom-navy sm:text-2xl">{t(activeValue.title)}</h4>
+                  <h4 className={`mt-0.5 text-xl font-black sm:text-2xl ${th.heading}`}>{t(activeValue.title)}</h4>
                   <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-600">{t(activeValue.tagline)}</p>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-blue-100 bg-blue-50/40 p-4">
+                  <div className={`rounded-2xl border p-4 ${th.meaningBox}`}>
                     <div className="mb-3 flex items-center gap-2">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-khoatom-blue text-xs font-black text-white">
+                      <span className={`inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-black text-white ${th.meaningBadge}`}>
                         ✦
                       </span>
-                      <span className="text-xs font-black tracking-wider text-khoatom-navy uppercase">
+                      <span className={`text-xs font-black tracking-wider uppercase ${th.heading}`}>
                         {t(ui.meaningLabel)}
                       </span>
                     </div>
                     <ul className="space-y-2.5 text-xs leading-relaxed text-slate-700 sm:text-sm">
                       {activeValue.meaning.map((m) => (
                         <li key={m.vi} className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-khoatom-blue" />
+                          <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${th.meaningDot}`} />
                           <span>{t(m)}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
 
-                  <div className="rounded-2xl border border-red-100 bg-red-50/40 p-4">
+                  <div className={`rounded-2xl border p-4 ${th.actionBox}`}>
                     <div className="mb-3 flex items-center gap-2">
-                      <span
-                        className={`inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-black text-white ${
-                          isTdc ? "bg-[#ea8223]" : "bg-khoatom-red"
-                        }`}
-                      >
+                      <span className={`inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-black text-white ${th.actionBadge}`}>
                         ✦
                       </span>
-                      <span
-                        className={`text-xs font-black tracking-wider uppercase ${
-                          isTdc ? "text-[#b85a0b]" : "text-khoatom-red"
-                        }`}
-                      >
+                      <span className={`text-xs font-black tracking-wider uppercase ${th.actionTitle}`}>
                         {t(ui.actionLabel)}
                       </span>
                     </div>
                     <ul className="space-y-2.5 text-xs leading-relaxed text-slate-700 sm:text-sm">
                       {activeValue.actions.map((a) => (
                         <li key={a.vi} className="flex items-start gap-2">
-                          <CheckCircle2
-                            className={`mt-0.5 h-4 w-4 shrink-0 ${isTdc ? "text-[#ea8223]" : "text-khoatom-red"}`}
-                            aria-hidden
-                          />
+                          <CheckCircle2 className={`mt-0.5 h-4 w-4 shrink-0 ${th.actionCheck}`} aria-hidden />
                           <span>{t(a)}</span>
                         </li>
                       ))}
@@ -896,7 +1097,7 @@ export function CompanyProfileView({
             <div className="hidden grid-cols-1 gap-3 print:grid">
               {profileData.coreValues.map((val) => (
                 <div key={val.id} className="print-avoid-break rounded-xl border border-slate-200 p-3.5">
-                  <p className="text-sm font-black text-khoatom-navy">
+                  <p className={`text-sm font-black ${th.heading}`}>
                     {val.number}. {t(val.title)} — <span className="font-semibold text-slate-600">{t(val.tagline)}</span>
                   </p>
                   <p className="mt-1 text-xs text-slate-700">• {t(val.actions[0])}</p>
@@ -906,16 +1107,16 @@ export function CompanyProfileView({
           </div>
 
           <div className="mt-10">
-            <h3 className="mb-5 text-lg font-black text-khoatom-navy">{t(ui.diffHeading)}</h3>
+            <h3 className={`mb-5 text-lg font-black ${th.heading}`}>{t(ui.diffHeading)}</h3>
             <div className="grid gap-5 md:grid-cols-2">
               {profileData.differentiators.map((d) => (
                 <article
                   key={d.code}
-                  className="print-avoid-break relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition hover:border-khoatom-blue/60 hover:shadow-md"
+                  className={`print-avoid-break relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition ${th.diffCardHover}`}
                 >
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="font-mono text-2xl font-black text-khoatom-blue/25">{d.code}</span>
-                    <span className="rounded-full bg-blue-50 px-3 py-1 text-[11px] font-extrabold text-khoatom-blue">
+                    <span className={`font-mono text-2xl font-black ${th.diffCode}`}>{d.code}</span>
+                    <span className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${th.diffBadge}`}>
                       {t(d.badge)}
                     </span>
                   </div>
@@ -929,21 +1130,21 @@ export function CompanyProfileView({
       </section>
 
       {/* ===================================================================== */}
-      {/* CHƯƠNG 03: HỆ SINH THÁI ĐA NĂNG LƯỢNG (ROSATOM ORBITAL ECOSYSTEM)    */}
+      {/* CHƯƠNG 03: HỆ SINH THÁI 05 TRỤ CỘT CHUYÊN SÂU                        */}
       {/* ===================================================================== */}
       <section
         id="chuong-3-he-sinh-thai"
-        className="print-break-before scroll-mt-32 border-b border-slate-200/80 bg-[#f3f8fd] py-14 lg:py-18"
+        className={`print-break-before scroll-mt-32 border-b border-slate-200/80 py-14 lg:py-18 ${th.ch3SectionBg}`}
       >
         <div className="mx-auto max-w-7xl px-4">
-          <div className="rounded-[28px] border border-sky-200/90 bg-white/85 p-6 shadow-xs sm:p-9">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-sky-100 pb-5">
+          <div className={`rounded-[28px] border p-6 shadow-xs sm:p-9 ${th.ch3OuterBox}`}>
+            <div className={`mb-8 flex flex-wrap items-end justify-between gap-4 border-b pb-5 ${th.ch3HeaderBorder}`}>
               <div>
-                <span className="inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] text-khoatom-blue uppercase">
+                <span className={`inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] uppercase ${th.ch3Eyebrow}`}>
                   <Cpu className="h-3.5 w-3.5" aria-hidden />
                   {t(ui.ch3Eyebrow)}
                 </span>
-                <h2 className="mt-1.5 text-2xl font-black tracking-tight text-khoatom-navy sm:text-3xl">
+                <h2 className={`mt-1.5 text-2xl font-black tracking-tight sm:text-3xl ${th.heading}`}>
                   {t(ui.ch3Title)}
                 </h2>
               </div>
@@ -965,25 +1166,19 @@ export function CompanyProfileView({
                     aria-selected={selected}
                     onClick={() => setActiveRingId(ring.id)}
                     className={`flex flex-col rounded-2xl border p-3.5 text-left transition ${
-                      selected
-                        ? "border-khoatom-blue bg-khoatom-navy text-white shadow-md"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-sky-400 hover:bg-sky-50/50"
+                      selected ? th.ringTabActive : th.ringTabIdle
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span
-                        className={`font-mono text-xs font-black ${selected ? "text-sky-300" : "text-khoatom-blue"}`}
-                      >
+                      <span className={`font-mono text-xs font-black ${selected ? th.ringCodeActive : th.ringCodeIdle}`}>
                         {t(ui.ringPrefix)} {ring.code}
                       </span>
                       <span
                         className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: selected ? "#38bdf8" : ring.accent }}
+                        style={{ backgroundColor: selected ? th.ringDotActive : ring.accent }}
                       />
                     </div>
-                    <p
-                      className={`mt-1.5 text-xs font-extrabold leading-snug ${selected ? "text-white" : "text-slate-900"}`}
-                    >
+                    <p className={`mt-1.5 text-xs font-extrabold leading-snug ${selected ? "text-white" : "text-slate-900"}`}>
                       {t(ring.title)}
                     </p>
                   </button>
@@ -991,7 +1186,7 @@ export function CompanyProfileView({
               })}
             </div>
 
-            <div className="grid items-center gap-8 rounded-3xl border border-sky-100 bg-gradient-to-br from-[#f8fbff] via-white to-[#eef6ff] p-6 sm:p-8 lg:grid-cols-12 print:hidden">
+            <div className={`grid items-center gap-8 rounded-3xl border p-6 sm:p-8 lg:grid-cols-12 print:hidden ${th.ringShowcaseBox}`}>
               <div className="space-y-4 lg:col-span-7">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
@@ -1003,7 +1198,7 @@ export function CompanyProfileView({
                   <span className="text-xs font-bold text-slate-500">{t(activeRing.subtitle)}</span>
                 </div>
 
-                <h3 className="text-2xl font-black tracking-tight text-khoatom-navy">{t(activeRing.title)}</h3>
+                <h3 className={`text-2xl font-black tracking-tight ${th.heading}`}>{t(activeRing.title)}</h3>
                 <p className="text-sm leading-relaxed text-slate-600 sm:text-base">{t(activeRing.description)}</p>
 
                 <div className="space-y-2.5 pt-2">
@@ -1012,7 +1207,7 @@ export function CompanyProfileView({
                       key={cap.vi}
                       className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-white px-4 py-3 text-xs font-semibold text-slate-800 shadow-2xs sm:text-sm"
                     >
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-khoatom-green" aria-hidden />
+                      <CheckCircle2 className={`mt-0.5 h-4 w-4 shrink-0 ${th.checkIcon}`} aria-hidden />
                       <span>{t(cap)}</span>
                     </div>
                   ))}
@@ -1023,9 +1218,9 @@ export function CompanyProfileView({
                 <div className="relative flex h-72 w-72 items-center justify-center sm:h-80 sm:w-80">
                   <div
                     aria-hidden
-                    className="animate-spin-slow absolute inset-0 rounded-full border border-dashed border-sky-400/60"
+                    className={`animate-spin-slow absolute inset-0 rounded-full border border-dashed ${th.orbitOuter}`}
                   />
-                  <div aria-hidden className="absolute inset-3 rounded-full border-2 border-sky-200/90" />
+                  <div aria-hidden className={`absolute inset-3 rounded-full border-2 ${th.orbitInner}`} />
                   <div className="relative h-56 w-56 overflow-hidden rounded-full border-4 border-white shadow-xl sm:h-64 sm:w-64">
                     <Image
                       src={activeRing.imageUrl}
@@ -1070,56 +1265,52 @@ export function CompanyProfileView({
         <div className="mx-auto max-w-7xl px-4">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
             <div>
-              <span className="inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] text-khoatom-red uppercase">
-                <span className="inline-block h-2 w-2 rounded-full bg-khoatom-red" />
+              <span className={`inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] uppercase ${th.eyebrow}`}>
+                <span className={`inline-block h-2 w-2 rounded-full ${th.eyebrowDot}`} />
                 {t(ui.ch4Eyebrow)}
               </span>
-              <h2 className="mt-1.5 text-2xl font-black tracking-tight text-khoatom-navy sm:text-3xl">
+              <h2 className={`mt-1.5 text-2xl font-black tracking-tight sm:text-3xl ${th.heading}`}>
                 {t(ui.ch4Title)}
               </h2>
             </div>
-            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-extrabold text-emerald-800">
+            <span className={`rounded-full border px-3.5 py-1.5 text-xs font-extrabold ${th.ch4Badge}`}>
               {t(ui.ch4Badge)}
             </span>
           </div>
 
           <div className="mb-8 flex flex-col items-center">
-            <div className="w-full max-w-md rounded-2xl border-2 border-khoatom-blue bg-khoatom-navy px-6 py-4 text-center text-white shadow-lg">
+            <div className={`w-full max-w-md rounded-2xl border-2 px-6 py-4 text-center text-white shadow-lg ${th.orgBoard}`}>
               <p className="text-[11px] font-bold tracking-widest text-amber-300 uppercase">
                 {t(ui.orgBoardLabel)}
               </p>
               <p className="mt-1 text-lg font-black">{t(ui.orgDirectorLine)}</p>
-              <p className="mt-0.5 text-xs text-blue-200">{t(ui.orgBoardSub)}</p>
+              <p className={`mt-0.5 text-xs ${th.orgBoardSub}`}>{t(ui.orgBoardSub)}</p>
             </div>
-            <div aria-hidden className="h-6 w-0.5 bg-khoatom-blue/40" />
-            <div aria-hidden className="hidden h-0.5 w-3/4 bg-khoatom-blue/40 lg:block" />
+            <div aria-hidden className={`h-6 w-0.5 ${th.orgLine}`} />
+            <div aria-hidden className={`hidden h-0.5 w-3/4 lg:block ${th.orgLine}`} />
           </div>
 
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {profileData.departments.map((dept) => (
               <article
                 key={dept.code}
-                className="print-avoid-break flex flex-col rounded-2xl border border-slate-200 bg-slate-50/60 p-5 shadow-xs transition hover:border-khoatom-blue hover:bg-white hover:shadow-md"
+                className={`print-avoid-break flex flex-col rounded-2xl border border-slate-200 bg-slate-50/60 p-5 shadow-xs transition ${th.deptCardHover}`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`rounded-lg px-2.5 py-1 font-mono text-xs font-black text-white ${
-                      isTdc ? "bg-[#162f50]" : "bg-khoatom-blue"
-                    }`}
-                  >
+                  <span className={`rounded-lg px-2.5 py-1 font-mono text-xs font-black text-white ${th.deptCode}`}>
                     {dept.code}
                   </span>
-                  <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-extrabold text-khoatom-blue">
+                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${th.deptCount}`}>
                     {t(dept.sopCount)}
                   </span>
                 </div>
-                <h3 className="mt-3 text-base font-black text-khoatom-navy">{t(dept.name)}</h3>
+                <h3 className={`mt-3 text-base font-black ${th.heading}`}>{t(dept.name)}</h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{t(dept.role)}</p>
 
                 <ul className="mt-4 space-y-1.5 border-t border-slate-200/80 pt-3.5 text-[11.5px] text-slate-700">
                   {dept.sops.map((sop) => (
                     <li key={sop.vi} className="flex items-start gap-1.5">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-khoatom-blue" />
+                      <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${th.deptDot}`} />
                       <span>{t(sop)}</span>
                     </li>
                   ))}
@@ -1134,31 +1325,31 @@ export function CompanyProfileView({
             ))}
           </div>
 
-          <div className="mt-8 grid gap-4 rounded-2xl border border-blue-100 bg-blue-50/50 p-5 sm:grid-cols-3">
+          <div className={`mt-8 grid gap-4 rounded-2xl border p-5 sm:grid-cols-3 ${th.govStrip}`}>
             <div className="flex items-start gap-3">
-              <div className="rounded-xl bg-white p-2.5 text-khoatom-blue shadow-2xs">
+              <div className={`rounded-xl bg-white p-2.5 shadow-2xs ${th.govIcon1}`}>
                 <Building2 className="h-5 w-5" aria-hidden />
               </div>
               <div>
-                <p className="text-sm font-black text-khoatom-navy">{t(ui.gov1Title)}</p>
+                <p className={`text-sm font-black ${th.heading}`}>{t(ui.gov1Title)}</p>
                 <p className="mt-0.5 text-xs text-slate-600">{t(ui.gov1Desc)}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="rounded-xl bg-white p-2.5 text-khoatom-red shadow-2xs">
+              <div className={`rounded-xl bg-white p-2.5 shadow-2xs ${th.govIcon2}`}>
                 <HardHat className="h-5 w-5" aria-hidden />
               </div>
               <div>
-                <p className="text-sm font-black text-khoatom-navy">{t(ui.gov2Title)}</p>
+                <p className={`text-sm font-black ${th.heading}`}>{t(ui.gov2Title)}</p>
                 <p className="mt-0.5 text-xs text-slate-600">{t(ui.gov2Desc)}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="rounded-xl bg-white p-2.5 text-emerald-700 shadow-2xs">
+              <div className={`rounded-xl bg-white p-2.5 shadow-2xs ${th.govIcon3}`}>
                 <Layers className="h-5 w-5" aria-hidden />
               </div>
               <div>
-                <p className="text-sm font-black text-khoatom-navy">{t(ui.gov3Title)}</p>
+                <p className={`text-sm font-black ${th.heading}`}>{t(ui.gov3Title)}</p>
                 <p className="mt-0.5 text-xs text-slate-600">{t(ui.gov3Desc)}</p>
               </div>
             </div>
@@ -1167,22 +1358,76 @@ export function CompanyProfileView({
       </section>
 
       {/* ===================================================================== */}
-      {/* CHƯƠNG 05: NĂNG LỰC THIẾT BỊ THI CÔNG / ĐO KIỂM & AN TOÀN HSE        */}
+      {/* CHƯƠNG 05: PHƯƠNG TIỆN THI CÔNG, MÁY MÓC THIẾT BỊ & AN TOÀN HSE       */}
       {/* ===================================================================== */}
       <section
         id="chuong-5-thiet-bi-hse"
-        className="print-break-before scroll-mt-32 border-b border-slate-200/80 bg-slate-50/70 py-14 lg:py-18"
+        className={`print-break-before scroll-mt-32 border-b border-slate-200/80 py-14 lg:py-18 ${isTdc ? "bg-[#fffaf5]" : "bg-slate-50/70"}`}
       >
         <div className="mx-auto max-w-7xl px-4">
           <div className="mb-10 border-b border-slate-200 pb-5">
-            <span className="inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] text-khoatom-red uppercase">
-              <span className="inline-block h-2 w-2 rounded-full bg-khoatom-red" />
+            <span className={`inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] uppercase ${th.eyebrow}`}>
+              <span className={`inline-block h-2 w-2 rounded-full ${th.eyebrowDot}`} />
               {t(ui.ch5Eyebrow)}
             </span>
-            <h2 className="mt-1.5 text-2xl font-black tracking-tight text-khoatom-navy sm:text-3xl">
+            <h2 className={`mt-1.5 text-2xl font-black tracking-tight sm:text-3xl ${th.heading}`}>
               {t(ui.ch5Title)}
             </h2>
           </div>
+
+          {/* THƯ VIỆN HÌNH ẢNH PHƯƠNG TIỆN THI CÔNG & MÁY MÓC CƠ GIỚI (KHI CÓ) */}
+          {profileData.machineryGallery && profileData.machineryGallery.length > 0 && (
+            <div className="mb-10">
+              {profileData.machineryGalleryTitle && (
+                <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <div className={`inline-flex items-center gap-2 text-xs font-black uppercase ${th.eyebrow}`}>
+                      <Truck className="h-4 w-4" aria-hidden />
+                      {profileData.shortBrand} FLEET &amp; MACHINERY
+                    </div>
+                    <h3 className={`mt-1 text-lg font-black sm:text-xl ${th.heading}`}>
+                      {t(profileData.machineryGalleryTitle)}
+                    </h3>
+                    {profileData.machineryGallerySub && (
+                      <p className="mt-1 max-w-3xl text-xs text-slate-600 sm:text-sm">
+                        {t(profileData.machineryGallerySub)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {profileData.machineryGallery.map((item) => (
+                  <article
+                    key={item.id}
+                    className={`print-avoid-break group flex flex-col overflow-hidden rounded-2xl border border-orange-200/80 bg-white shadow-xs transition ${th.trackCardHover}`}
+                  >
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-900">
+                      <Image
+                        src={item.imageUrl}
+                        alt={t(item.title)}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                        className="object-cover transition duration-500 group-hover:scale-105"
+                      />
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-stone-950/65 via-transparent to-transparent"
+                      />
+                      <span className={`absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-black text-white shadow-xs ${th.trackScalePill}`}>
+                        {t(item.badge)}
+                      </span>
+                    </div>
+                    <div className="flex flex-1 flex-col p-4">
+                      <h4 className="text-xs font-black leading-snug text-slate-900 sm:text-sm">{t(item.title)}</h4>
+                      <p className={`mt-1.5 text-[11px] font-semibold leading-relaxed ${th.equipSpec}`}>{t(item.spec)}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="grid gap-6 lg:grid-cols-2">
             {profileData.equipmentGroups.map((grp) => (
@@ -1190,15 +1435,15 @@ export function CompanyProfileView({
                 key={grp.id}
                 className="print-avoid-break overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs"
               >
-                <div className="flex items-center gap-2.5 border-b border-slate-200 bg-khoatom-navy px-5 py-4 text-white">
-                  <Wrench className="h-4 w-4 text-sky-300" aria-hidden />
+                <div className={`flex items-center gap-2.5 border-b border-slate-200 px-5 py-4 text-white ${th.equipHeader}`}>
+                  <Wrench className={`h-4 w-4 ${th.equipIcon}`} aria-hidden />
                   <h3 className="text-sm font-black sm:text-base">{t(grp.category)}</h3>
                 </div>
                 <div className="divide-y divide-slate-100">
                   {grp.items.map((item) => (
                     <div key={item.name.vi} className="p-5">
                       <p className="text-sm font-extrabold text-slate-900">{t(item.name)}</p>
-                      <p className="mt-1 text-xs font-semibold text-khoatom-blue">{t(item.spec)}</p>
+                      <p className={`mt-1 text-xs font-semibold ${th.equipSpec}`}>{t(item.spec)}</p>
                       <p className="mt-1 text-xs text-slate-600">{t(item.purpose)}</p>
                     </div>
                   ))}
@@ -1211,9 +1456,9 @@ export function CompanyProfileView({
             {profileData.hseCommitments.map((hse) => (
               <div
                 key={hse.code}
-                className="print-avoid-break rounded-2xl border border-red-200/70 bg-white p-5 shadow-2xs"
+                className={`print-avoid-break rounded-2xl border bg-white p-5 shadow-2xs ${th.hseCardBorder}`}
               >
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-red-50 px-2.5 py-1 font-mono text-xs font-black text-khoatom-red">
+                <span className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-mono text-xs font-black ${th.hseBadge}`}>
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
                   {hse.code}
                 </span>
@@ -1232,11 +1477,11 @@ export function CompanyProfileView({
         <div className="mx-auto max-w-7xl px-4">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
             <div>
-              <span className="inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] text-khoatom-red uppercase">
-                <span className="inline-block h-2 w-2 rounded-full bg-khoatom-red" />
+              <span className={`inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] uppercase ${th.eyebrow}`}>
+                <span className={`inline-block h-2 w-2 rounded-full ${th.eyebrowDot}`} />
                 {t(ui.ch6Eyebrow)}
               </span>
-              <h2 className="mt-1.5 text-2xl font-black tracking-tight text-khoatom-navy sm:text-3xl">
+              <h2 className={`mt-1.5 text-2xl font-black tracking-tight sm:text-3xl ${th.heading}`}>
                 {t(ui.ch6Title)}
               </h2>
             </div>
@@ -1250,9 +1495,7 @@ export function CompanyProfileView({
                   aria-selected={trackFilter === f.key}
                   onClick={() => setTrackFilter(f.key)}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                    trackFilter === f.key
-                      ? "bg-khoatom-blue text-white shadow-xs"
-                      : "border border-slate-200 bg-white text-slate-600 hover:border-khoatom-blue hover:text-khoatom-blue"
+                    trackFilter === f.key ? th.filterActive : th.filterIdle
                   }`}
                 >
                   {t(f.label)}
@@ -1265,7 +1508,7 @@ export function CompanyProfileView({
             {filteredRecords.map((rec) => (
               <article
                 key={rec.id}
-                className="print-avoid-break group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-khoatom-blue/60 hover:shadow-lg"
+                className={`print-avoid-break group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition ${th.trackCardHover}`}
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
                   <Image
@@ -1279,24 +1522,20 @@ export function CompanyProfileView({
                     aria-hidden
                     className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-transparent"
                   />
-                  <span
-                    className={`absolute top-3 left-3 rounded-full px-3 py-1 text-[11px] font-black text-white backdrop-blur ${
-                      isTdc ? "bg-[#ea8223]/95" : "bg-khoatom-blue/95"
-                    }`}
-                  >
+                  <span className={`absolute top-3 left-3 rounded-full px-3 py-1 text-[11px] font-black text-white backdrop-blur ${th.trackScalePill}`}>
                     {t(rec.scale)}
                   </span>
-                  <span className="absolute top-3 right-3 rounded-full bg-slate-950/75 px-2.5 py-1 text-[11px] font-bold text-sky-200 backdrop-blur">
+                  <span className={`absolute top-3 right-3 rounded-full bg-slate-950/75 px-2.5 py-1 text-[11px] font-bold backdrop-blur ${th.trackYearPill}`}>
                     {rec.year}
                   </span>
                   <p className="absolute right-3 bottom-2.5 left-3 flex items-center gap-1 text-[11px] font-semibold text-white">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden />
+                    <MapPin className={`h-3.5 w-3.5 shrink-0 ${th.trackPinIcon}`} aria-hidden />
                     <span className="truncate">{t(rec.location)}</span>
                   </p>
                 </div>
 
                 <div className="flex flex-1 flex-col p-5">
-                  <p className="text-[11px] font-bold tracking-wide text-khoatom-blue uppercase">{t(rec.clientSector)}</p>
+                  <p className={`text-[11px] font-bold tracking-wide uppercase ${th.trackClient}`}>{t(rec.clientSector)}</p>
                   <h3 className="mt-1 text-base font-black leading-snug text-slate-900">{t(rec.title)}</h3>
                   <p className="mt-2 text-xs leading-relaxed text-slate-600">{t(rec.scope)}</p>
                 </div>
@@ -1305,19 +1544,29 @@ export function CompanyProfileView({
           </div>
 
           <div className="mt-10 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-6 py-4">
-              <h3 className="text-sm font-black text-khoatom-navy sm:text-base">{t(ui.tableTitle)}</h3>
-              <Link
-                href="/ap-mai#video-thuc-te"
-                className="inline-flex items-center gap-1 text-xs font-extrabold text-khoatom-blue hover:underline print:hidden"
-              >
-                {t(ui.tableVideoLink)}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-              </Link>
+            <div className={`flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-6 py-4 ${th.legalHeaderBg}`}>
+              <h3 className={`text-sm font-black sm:text-base ${th.heading}`}>{t(ui.tableTitle)}</h3>
+              {isTdc ? (
+                <a
+                  href="#chuong-5-thiet-bi-hse"
+                  className={`inline-flex items-center gap-1 text-xs font-extrabold hover:underline print:hidden ${th.tableLink}`}
+                >
+                  {t(ui.tableVideoLink)}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </a>
+              ) : (
+                <Link
+                  href="/ap-mai#video-thuc-te"
+                  className={`inline-flex items-center gap-1 text-xs font-extrabold hover:underline print:hidden ${th.tableLink}`}
+                >
+                  {t(ui.tableVideoLink)}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </Link>
+              )}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-khoatom-navy text-[11px] text-white uppercase">
+                <thead className={`text-[11px] text-white uppercase ${th.tableHead}`}>
                   <tr>
                     <th className="px-4 py-3">{t(ui.colNo)}</th>
                     <th className="px-4 py-3">{t(ui.colProject)}</th>
@@ -1332,7 +1581,7 @@ export function CompanyProfileView({
                       <td className="px-4 py-3 font-mono font-bold text-slate-500">0{i + 1}</td>
                       <td className="px-4 py-3 font-bold text-slate-900">{t(rec.title)}</td>
                       <td className="px-4 py-3 text-slate-600">{t(rec.clientSector)}</td>
-                      <td className="px-4 py-3 font-extrabold whitespace-nowrap text-khoatom-blue">{t(rec.scale)}</td>
+                      <td className={`px-4 py-3 font-extrabold whitespace-nowrap ${th.tableScale}`}>{t(rec.scale)}</td>
                       <td className="px-4 py-3 text-slate-600">{t(rec.location)}</td>
                     </tr>
                   ))}
@@ -1348,54 +1597,50 @@ export function CompanyProfileView({
       {/* ===================================================================== */}
       <section
         id="chuong-7-lien-he"
-        className={`print-avoid-break scroll-mt-32 py-14 text-white lg:py-16 ${
-          isTdc
-            ? "bg-gradient-to-br from-[#0e213a] via-[#162f50] to-[#3c240c]"
-            : "bg-gradient-to-br from-[#07193a] via-[#0c275f] to-[#083344]"
-        }`}
+        className={`print-avoid-break scroll-mt-32 py-14 text-white lg:py-16 ${th.backCoverBg}`}
       >
         <div className="mx-auto max-w-7xl px-4">
-          <div className="rounded-[28px] border border-sky-200/25 bg-white/[0.04] p-7 backdrop-blur-xs sm:p-10">
+          <div className={`rounded-[28px] border p-7 backdrop-blur-xs sm:p-10 ${th.backFrame}`}>
             <div className="grid items-center gap-8 lg:grid-cols-12">
               <div className="lg:col-span-7">
-                <span className="inline-flex items-center gap-2 rounded-full border border-sky-300/35 bg-sky-400/15 px-3.5 py-1 text-xs font-extrabold tracking-wider text-sky-200 uppercase">
+                <span className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-extrabold tracking-wider uppercase ${th.backBadge}`}>
                   <Zap className="h-3.5 w-3.5 text-amber-300" aria-hidden />
                   {t(ui.backBadge)}
                 </span>
                 <h2 className="mt-3 text-2xl font-black tracking-tight text-white sm:text-3xl">
                   {settings.companyName}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-blue-100/90">{t(ui.backDesc)}</p>
+                <p className={`mt-2 text-sm leading-relaxed ${th.backDesc}`}>{t(ui.backDesc)}</p>
 
                 <div className="mt-6 grid gap-3 text-xs sm:grid-cols-2 sm:text-sm">
                   <div className="rounded-2xl border border-white/15 bg-white/5 p-4">
                     <p className="text-[11px] font-bold text-amber-300 uppercase">{t(ui.backLegalLabel)}</p>
                     <p className="mt-1 font-bold text-white">{profileData.legalIdLine}</p>
-                    <p className="mt-0.5 text-xs text-blue-200">{profileData.bankShortLine}</p>
+                    <p className={`mt-0.5 text-xs ${th.backSub}`}>{profileData.bankShortLine}</p>
                   </div>
                   <div className="rounded-2xl border border-white/15 bg-white/5 p-4">
                     <p className="text-[11px] font-bold text-amber-300 uppercase">{t(ui.backHqLabel)}</p>
                     <p className="mt-1 font-bold text-white">{t(ui.backHqValue)}</p>
                     <a
-                      href={GOOGLE_MAPS_URL}
+                      href={isTdc ? TDC_MAPS_URL : GOOGLE_MAPS_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-sky-300 hover:underline"
+                      className={`mt-0.5 inline-flex items-center gap-1 text-xs font-semibold hover:underline ${th.backLink}`}
                     >
                       <MapPin className="h-3.5 w-3.5" aria-hidden />
-                      Google Maps • {settings.website}
+                      {isTdc ? `Google Maps • ${settings.email}` : `Google Maps • ${settings.website}`}
                     </a>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-3 rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur lg:col-span-5">
-                <p className="text-xs font-extrabold tracking-wider text-sky-200 uppercase">
+                <p className={`text-xs font-extrabold tracking-wider uppercase ${th.backDesk}`}>
                   {t(ui.backDeskLabel)}
                 </p>
                 <a
                   href={`tel:${phone1Clean}`}
-                  className="flex items-center justify-between rounded-xl bg-khoatom-green px-4 py-3 text-sm font-black text-white shadow-md transition hover:bg-green-700"
+                  className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-black text-white shadow-md transition ${th.backHotline}`}
                 >
                   <span className="inline-flex items-center gap-2">
                     <Phone className="h-4 w-4" aria-hidden />
@@ -1429,22 +1674,28 @@ export function CompanyProfileView({
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-xs font-black text-khoatom-navy transition hover:bg-sky-50"
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-black transition ${th.backPrintBtn}`}
                   >
-                    <Printer className="h-3.5 w-3.5 text-khoatom-red" aria-hidden />
+                    <Printer className={`h-3.5 w-3.5 ${th.backPrintIcon}`} aria-hidden />
                     {t(ui.printBtnShort)}
                   </button>
-                  <Link
-                    href={isTdc ? partnerHrefWithLang : "/bao-gia#uoc-tinh-nhanh"}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-white/20"
-                  >
-                    {isTdc ? (
-                      <FileCheck2 className="h-3.5 w-3.5 text-amber-300" aria-hidden />
-                    ) : (
+                  {isTdc ? (
+                    <a
+                      href={`mailto:${settings.email}?subject=${encodeURIComponent("Yêu cầu Báo giá / Mời thầu — Công ty TDC")}`}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-white/20"
+                    >
+                      <Mail className="h-3.5 w-3.5 text-amber-300" aria-hidden />
+                      {t(ui.backEstimatorBtn)}
+                    </a>
+                  ) : (
+                    <Link
+                      href="/bao-gia#uoc-tinh-nhanh"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-white/20"
+                    >
                       <Calculator className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
-                    )}
-                    {t(ui.backEstimatorBtn)}
-                  </Link>
+                      {t(ui.backEstimatorBtn)}
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>

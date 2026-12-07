@@ -62,6 +62,14 @@ export type EquipmentGroup = {
   items: { name: MultilingualText; spec: MultilingualText; purpose: MultilingualText }[];
 };
 
+export type MachineryPhotoItem = {
+  id: string;
+  imageUrl: string;
+  badge: MultilingualText;
+  title: MultilingualText;
+  spec: MultilingualText;
+};
+
 export type ContractTrackRecord = {
   id: string;
   category: "power-plant" | "infra" | "rooftop-ev";
@@ -2048,6 +2056,7 @@ export type CompanyProfileBundle = {
   bankShortLine: string;
   coverImage: string;
   coverImageAlt: string;
+  hideConsortiumBar?: boolean;
   partnerSwitchHref: string;
   partnerSwitchLabel: MultilingualText;
   currentTabLabel: MultilingualText;
@@ -2058,6 +2067,9 @@ export type CompanyProfileBundle = {
   differentiators: { code: string; title: MultilingualText; desc: MultilingualText; badge: MultilingualText }[];
   orbitalRings: OrbitalRingItem[];
   departments: DepartmentProfile[];
+  machineryGalleryTitle?: MultilingualText;
+  machineryGallerySub?: MultilingualText;
+  machineryGallery?: MachineryPhotoItem[];
   equipmentGroups: EquipmentGroup[];
   hseCommitments: { code: string; title: MultilingualText; desc: MultilingualText }[];
   trackRecords: ContractTrackRecord[];
