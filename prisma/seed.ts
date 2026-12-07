@@ -56,9 +56,10 @@ async function main() {
     { label: "Dự án", href: "/#du-an", sortOrder: 3 },
     { label: "Báo giá", href: "/bao-gia", sortOrder: 4 },
     { label: "Hồ sơ năng lực", href: "/ho-so-nang-luc", sortOrder: 5 },
-    { label: "Bảo trì", href: "/#bao-tri", sortOrder: 6 },
-    { label: "Giới thiệu", href: "/#gioi-thieu", sortOrder: 7 },
-    { label: "Liên hệ", href: "/#lien-he", sortOrder: 8 },
+    { label: "HSNL TDC", href: "/ho-so-nang-luc-tdc", sortOrder: 6 },
+    { label: "Bảo trì", href: "/#bao-tri", sortOrder: 7 },
+    { label: "Giới thiệu", href: "/#gioi-thieu", sortOrder: 8 },
+    { label: "Liên hệ", href: "/#lien-he", sortOrder: 9 },
   ];
 
   if ((await prisma.navItem.count()) === 0) {

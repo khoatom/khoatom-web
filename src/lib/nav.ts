@@ -7,6 +7,14 @@ export function resolveNavHref(label: string, href: string): string {
   if (href === "/bao-gia" || href.endsWith("/bao-gia")) return "/bao-gia";
   if (label === "Áp mái" || href === "/ap-mai" || href.endsWith("/ap-mai")) return "/ap-mai";
   if (
+    label === "HSNL TDC" ||
+    label.toLowerCase().includes("năng lực tdc") ||
+    href === "/ho-so-nang-luc-tdc" ||
+    href.endsWith("/ho-so-nang-luc-tdc")
+  ) {
+    return "/ho-so-nang-luc-tdc";
+  }
+  if (
     label === "Hồ sơ năng lực" ||
     label.toLowerCase() === "hsnl" ||
     href === "/ho-so-nang-luc" ||

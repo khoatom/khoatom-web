@@ -91,7 +91,12 @@ export function Footer({ settings, navItems }: { settings: SiteSettings; navItem
             ))}
             <li>
               <Link href="/ho-so-nang-luc" className="font-semibold text-sky-200 hover:text-white">
-                Hồ sơ năng lực (HSNL) Dự thầu
+                Hồ sơ năng lực (HSNL) KHOATOM
+              </Link>
+            </li>
+            <li>
+              <Link href="/ho-so-nang-luc-tdc" className="font-semibold text-amber-200 hover:text-white">
+                Hồ sơ năng lực Thành viên TDC
               </Link>
             </li>
             <li>

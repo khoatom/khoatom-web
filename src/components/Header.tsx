@@ -34,6 +34,7 @@ function NavItemLink({
     (item.label === "Báo giá" && pathname === "/bao-gia") ||
     ((item.label === "Áp mái" || href === "/ap-mai") && pathname === "/ap-mai") ||
     ((item.label === "Hồ sơ năng lực" || href === "/ho-so-nang-luc") && pathname === "/ho-so-nang-luc") ||
+    ((item.label === "HSNL TDC" || href === "/ho-so-nang-luc-tdc") && pathname === "/ho-so-nang-luc-tdc") ||
     (hashId && pathname === "/" && urlHash === `#${hashId}`);
 
   return (
@@ -42,7 +43,7 @@ function NavItemLink({
       href={item.href}
       onNavigate={onNavigate}
       className={cn(
-        "block py-2 text-sm font-medium transition-colors lg:inline-block lg:py-0",
+        "block whitespace-nowrap py-2 text-sm font-medium transition-colors lg:inline-block lg:py-0",
         active ? "text-khoatom-blue lg:border-b-2 lg:border-khoatom-blue lg:pb-0.5" : "text-gray-700 hover:text-khoatom-blue",
       )}
     />
@@ -91,10 +92,10 @@ export function Header({
   const hasProfileTab = withRooftop.some(
     (item) =>
       item.href === "/ho-so-nang-luc" ||
-      item.label.toLowerCase().includes("năng lực") ||
+      (item.label.toLowerCase().includes("năng lực") && !item.label.toLowerCase().includes("tdc")) ||
       item.label.toLowerCase() === "hsnl",
   );
-  const displayNav: NavItem[] = hasProfileTab
+  const withKhoatomProfile: NavItem[] = hasProfileTab
     ? withRooftop
     : [
         ...withRooftop.slice(0, 5),
@@ -106,6 +107,26 @@ export function Header({
           active: true,
         },
         ...withRooftop.slice(5),
+      ];
+
+  const hasTdcProfileTab = withKhoatomProfile.some(
+    (item) =>
+      item.href === "/ho-so-nang-luc-tdc" ||
+      item.label.toLowerCase().includes("hsnl tdc") ||
+      item.label.toLowerCase().includes("năng lực tdc"),
+  );
+  const displayNav: NavItem[] = hasTdcProfileTab
+    ? withKhoatomProfile
+    : [
+        ...withKhoatomProfile.slice(0, 6),
+        {
+          id: "nav-hsnl-tdc-auto",
+          label: "HSNL TDC",
+          href: "/ho-so-nang-luc-tdc",
+          sortOrder: 5.7,
+          active: true,
+        },
+        ...withKhoatomProfile.slice(6),
       ];
 
   const goHome = () => {
@@ -139,7 +160,7 @@ export function Header({
           <span className="text-2xl font-black tracking-wide text-khoatom-red">{settings.brandName}</span>
         </Link>
 
-        <nav className="hidden items-center gap-5 lg:flex">
+        <nav className="hidden items-center gap-3.5 lg:flex xl:gap-5">
           {displayNav.map((item) => (
             <NavItemLink key={item.id} item={item} pathname={pathname} urlHash={urlHash} activeNavLabel={activeNavLabel} />
           ))}

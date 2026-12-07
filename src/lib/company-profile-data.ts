@@ -2034,3 +2034,67 @@ export const PROFILE_UI = {
     ru: "Технический Zalo",
   },
 } as const;
+
+export type ProfileUiStrings = {
+  [K in keyof typeof PROFILE_UI]: MultilingualText;
+};
+
+export type CompanyProfileBundle = {
+  id: "khoatom" | "tdc";
+  shortBrand: string;
+  legalIdLine: string;
+  egpBadgeTitle: string;
+  egpBadgeValue: string;
+  bankShortLine: string;
+  coverImage: string;
+  coverImageAlt: string;
+  partnerSwitchHref: string;
+  partnerSwitchLabel: MultilingualText;
+  currentTabLabel: MultilingualText;
+  heroMetrics: { value: string; unit?: string; label: MultilingualText; sub: MultilingualText }[];
+  legalRows: { label: MultilingualText; value: MultilingualText; highlight?: boolean }[];
+  businessClusters: BusinessLineCluster[];
+  coreValues: CoreValueItem[];
+  differentiators: { code: string; title: MultilingualText; desc: MultilingualText; badge: MultilingualText }[];
+  orbitalRings: OrbitalRingItem[];
+  departments: DepartmentProfile[];
+  equipmentGroups: EquipmentGroup[];
+  hseCommitments: { code: string; title: MultilingualText; desc: MultilingualText }[];
+  trackRecords: ContractTrackRecord[];
+  ui: ProfileUiStrings;
+};
+
+export const KHOATOM_PROFILE_BUNDLE: CompanyProfileBundle = {
+  id: "khoatom",
+  shortBrand: "KHOATOM",
+  legalIdLine: "KHOATOM — MST: 4500670190 • e-GP: vn4500670190",
+  egpBadgeTitle: "e-GP Verified",
+  egpBadgeValue: "vn4500670190",
+  bankShortLine: "Vietcombank: 7003248888",
+  coverImage: "/images/sectors/sector-nmdmt.jpg",
+  coverImageAlt: "Nhà máy điện mặt trời và hạ tầng năng lượng do KHOATOM vận hành",
+  partnerSwitchHref: "/ho-so-nang-luc-tdc",
+  currentTabLabel: {
+    vi: "HSNL KHOATOM",
+    en: "KHOATOM Profile",
+    zh: "KHOATOM 资质档案",
+    ru: "Профиль KHOATOM",
+  },
+  partnerSwitchLabel: {
+    vi: "Xem HSNL Thành viên TDC",
+    en: "View Partner TDC Profile",
+    zh: "查看成员企业 TDC 资质",
+    ru: "Профиль партнёра TDC",
+  },
+  heroMetrics: HERO_METRICS,
+  legalRows: LEGAL_PROFILE_ROWS,
+  businessClusters: BUSINESS_LINE_CLUSTERS,
+  coreValues: CORE_VALUES,
+  differentiators: DIFFERENTIATORS,
+  orbitalRings: ORBITAL_ECOSYSTEM,
+  departments: DEPARTMENTS_ORG,
+  equipmentGroups: EQUIPMENT_GROUPS,
+  hseCommitments: HSE_COMMITMENTS,
+  trackRecords: CONTRACT_TRACK_RECORDS,
+  ui: PROFILE_UI,
+};
