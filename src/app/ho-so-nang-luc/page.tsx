@@ -10,14 +10,14 @@ import { canonical, SITE_NAME, SITE_URL } from "@/lib/seo";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Hồ sơ năng lực (HSNL) Dự thầu – Company Profile 2026",
+  title: "Hồ sơ năng lực (HSNL) Dự thầu – 4 Ngôn ngữ Việt · Anh · Trung · Nga",
   description:
-    "Hồ sơ năng lực song ngữ Việt – Anh chính thức của Công ty TNHH TMDV Công nghiệp hóa KHOATOM (MST: 4500670190, e-GP: vn4500670190). Năng lực pháp lý, 42 mã ngành nghề, 21 quy trình SOP, thiết bị đo kiểm, chuẩn HSE và dự án NMĐMT, NMĐG, NMNĐ, áp mái Hybrid.",
+    "Hồ sơ năng lực 4 ngôn ngữ (Việt – Anh – Trung – Nga) chính thức của Công ty TNHH TMDV Công nghiệp hóa KHOATOM (MST: 4500670190, e-GP: vn4500670190). Năng lực pháp lý, 42 mã ngành nghề, 21 quy trình SOP, thiết bị đo kiểm, chuẩn HSE và dự án NMĐMT, NMĐG, NMNĐ, áp mái Hybrid.",
   alternates: { canonical: canonical("/ho-so-nang-luc") },
   openGraph: {
-    title: `Hồ sơ năng lực (HSNL) 2026 | ${SITE_NAME}`,
+    title: `Hồ sơ năng lực (HSNL) 2026 — VI · EN · ZH · RU | ${SITE_NAME}`,
     description:
-      "Đa dạng · Đa năng · Đáng tin cậy — Hồ sơ năng lực dự thầu & hợp tác chiến lược của KHOATOM (MST 4500670190, e-GP vn4500670190).",
+      "Đa dạng · Đa năng · Đáng tin cậy — Hồ sơ năng lực 4 ngôn ngữ (Việt, Anh, Trung, Nga) phục vụ dự thầu & hợp tác quốc tế của KHOATOM (MST 4500670190, e-GP vn4500670190).",
     url: canonical("/ho-so-nang-luc"),
     images: [{ url: "/images/sectors/sector-nmdmt.jpg", width: 1200, height: 630, alt: "Hồ sơ năng lực KHOATOM 2026" }],
   },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -36,10 +36,12 @@ import {
   EQUIPMENT_GROUPS,
   HERO_METRICS,
   HSE_COMMITMENTS,
+  LANGUAGE_OPTIONS,
   LEGAL_PROFILE_ROWS,
   ORBITAL_ECOSYSTEM,
-  type BilingualText,
+  PROFILE_UI,
   type ContractTrackRecord,
+  type MultilingualText,
   type ProfileLang,
 } from "@/lib/company-profile-data";
 import { GOOGLE_MAPS_URL } from "@/lib/maps";
@@ -55,24 +57,113 @@ export type ProfileCompanySettings = {
   logoUrl: string;
 };
 
-const CHAPTER_NAV: { id: string; num: string; label: BilingualText }[] = [
-  { id: "chuong-1-phap-ly", num: "01", label: { vi: "Thư ngỏ & Pháp lý", en: "Foreword & Legal" } },
-  { id: "chuong-2-van-hoa", num: "02", label: { vi: "Văn hóa & Lợi thế", en: "Culture & Edge" } },
-  { id: "chuong-3-he-sinh-thai", num: "03", label: { vi: "Hệ sinh thái", en: "Ecosystem" } },
-  { id: "chuong-4-to-chuc", num: "04", label: { vi: "Tổ chức & 21 SOP", en: "Org & 21 SOPs" } },
-  { id: "chuong-5-thiet-bi-hse", num: "05", label: { vi: "Thiết bị & HSE", en: "Equipment & HSE" } },
-  { id: "chuong-6-du-an", num: "06", label: { vi: "Kinh nghiệm Dự án", en: "Track Record" } },
-  { id: "chuong-7-lien-he", num: "07", label: { vi: "Liên hệ Mời thầu", en: "Tender Contact" } },
+const CHAPTER_NAV: { id: string; num: string; label: MultilingualText }[] = [
+  {
+    id: "chuong-1-phap-ly",
+    num: "01",
+    label: { vi: "Thư ngỏ & Pháp lý", en: "Foreword & Legal", zh: "致辞与资质", ru: "О компании и право" },
+  },
+  {
+    id: "chuong-2-van-hoa",
+    num: "02",
+    label: { vi: "Văn hóa & Lợi thế", en: "Culture & Edge", zh: "文化与优势", ru: "Культура и плюсы" },
+  },
+  {
+    id: "chuong-3-he-sinh-thai",
+    num: "03",
+    label: { vi: "Hệ sinh thái", en: "Ecosystem", zh: "技术生态", ru: "Экосистема" },
+  },
+  {
+    id: "chuong-4-to-chuc",
+    num: "04",
+    label: { vi: "Tổ chức & 21 SOP", en: "Org & 21 SOPs", zh: "架构与21 SOP", ru: "Структура и SOP" },
+  },
+  {
+    id: "chuong-5-thiet-bi-hse",
+    num: "05",
+    label: { vi: "Thiết bị & HSE", en: "Equipment & HSE", zh: "装备与HSE", ru: "Техника и HSE" },
+  },
+  {
+    id: "chuong-6-du-an",
+    num: "06",
+    label: { vi: "Kinh nghiệm Dự án", en: "Track Record", zh: "工程业绩", ru: "Опыт и проекты" },
+  },
+  {
+    id: "chuong-7-lien-he",
+    num: "07",
+    label: { vi: "Liên hệ Mời thầu", en: "Tender Contact", zh: "招投标对接", ru: "Контакты" },
+  },
 ];
 
 type TrackFilter = "all" | ContractTrackRecord["category"];
 
-const TRACK_FILTERS: { key: TrackFilter; label: BilingualText }[] = [
-  { key: "all", label: { vi: "Tất cả hợp đồng", en: "All Contracts" } },
-  { key: "power-plant", label: { vi: "Nhà máy Điện & O&M", en: "Power Plants & O&M" } },
-  { key: "infra", label: { vi: "Hạ tầng & Xây lắp", en: "Civil & Infrastructure" } },
-  { key: "rooftop-ev", label: { vi: "Áp mái Hybrid & EV", en: "Rooftop Hybrid & EV" } },
+const TRACK_FILTERS: { key: TrackFilter; label: MultilingualText }[] = [
+  { key: "all", label: { vi: "Tất cả hợp đồng", en: "All Contracts", zh: "全部业绩", ru: "Все контракты" } },
+  {
+    key: "power-plant",
+    label: { vi: "Nhà máy Điện & O&M", en: "Power Plants & O&M", zh: "大型电站与运维", ru: "Электростанции и O&M" },
+  },
+  {
+    key: "infra",
+    label: { vi: "Hạ tầng & Xây lắp", en: "Civil & Infrastructure", zh: "基础设施与土建", ru: "Инфраструктура" },
+  },
+  {
+    key: "rooftop-ev",
+    label: { vi: "Áp mái Hybrid & EV", en: "Rooftop Hybrid & EV", zh: "屋顶光储与充电站", ru: "Кровельные СЭС и ЭЗС" },
+  },
 ];
+
+function isValidLang(value: string | null): value is ProfileLang {
+  return value === "vi" || value === "en" || value === "zh" || value === "ru";
+}
+
+/** Cờ SVG sắc nét cho 4 ngôn ngữ (hiển thị chuẩn trên mọi trình duyệt Windows/macOS/Mobile). */
+function LangFlag({ code }: { code: ProfileLang }) {
+  if (code === "vi") {
+    return (
+      <svg viewBox="0 0 24 16" className="h-3.5 w-5 shrink-0 rounded-[2px] shadow-2xs" aria-hidden="true">
+        <rect width="24" height="16" fill="#da251d" />
+        <polygon
+          points="12,3.2 13.18,6.8 17,6.8 13.91,9.05 15.09,12.65 12,10.42 8.91,12.65 10.09,9.05 7,6.8 10.82,6.8"
+          fill="#ffde00"
+        />
+      </svg>
+    );
+  }
+  if (code === "en") {
+    return (
+      <svg viewBox="0 0 24 16" className="h-3.5 w-5 shrink-0 rounded-[2px] shadow-2xs" aria-hidden="true">
+        <rect width="24" height="16" fill="#012169" />
+        <path d="M0,0 L24,16 M24,0 L0,16" stroke="#ffffff" strokeWidth="3.2" />
+        <path d="M0,0 L24,16 M24,0 L0,16" stroke="#c8102e" strokeWidth="1.6" />
+        <path d="M12,0 L12,16 M0,8 L24,8" stroke="#ffffff" strokeWidth="5" />
+        <path d="M12,0 L12,16 M0,8 L24,8" stroke="#c8102e" strokeWidth="2.8" />
+      </svg>
+    );
+  }
+  if (code === "zh") {
+    return (
+      <svg viewBox="0 0 24 16" className="h-3.5 w-5 shrink-0 rounded-[2px] shadow-2xs" aria-hidden="true">
+        <rect width="24" height="16" fill="#de2910" />
+        <polygon
+          points="5.2,2.2 5.95,4.5 8.35,4.5 6.4,5.9 7.15,8.2 5.2,6.8 3.25,8.2 4,5.9 2.05,4.5 4.45,4.5"
+          fill="#ffde00"
+        />
+        <circle cx="10.2" cy="2.6" r="0.85" fill="#ffde00" />
+        <circle cx="11.6" cy="4.4" r="0.85" fill="#ffde00" />
+        <circle cx="11.6" cy="6.8" r="0.85" fill="#ffde00" />
+        <circle cx="10.2" cy="8.5" r="0.85" fill="#ffde00" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 16" className="h-3.5 w-5 shrink-0 rounded-[2px] ring-1 ring-black/10" aria-hidden="true">
+      <rect width="24" height="5.34" y="0" fill="#ffffff" />
+      <rect width="24" height="5.34" y="5.33" fill="#0039a6" />
+      <rect width="24" height="5.34" y="10.66" fill="#d52b1e" />
+    </svg>
+  );
+}
 
 /** Tính tọa độ cung hình quạt SVG cho Bánh xe 5 Giá trị (cảm hứng Văn hóa EVN). */
 function describeSectorPath(cx: number, cy: number, rInner: number, rOuter: number, startDeg: number, endDeg: number) {
@@ -109,7 +200,30 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
   const [activeRingId, setActiveRingId] = useState<string>(ORBITAL_ECOSYSTEM[0].id);
   const [trackFilter, setTrackFilter] = useState<TrackFilter>("all");
 
-  const t = (text: BilingualText) => text[lang];
+  // Đọc tham số ?lang=vi|en|zh|ru nếu Chủ đầu tư mở link trực tiếp theo ngôn ngữ
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const param = new URLSearchParams(window.location.search).get("lang")?.toLowerCase() ?? null;
+    if (isValidLang(param)) {
+      setLang(param);
+    }
+  }, []);
+
+  const handleSelectLang = (nextLang: ProfileLang) => {
+    setLang(nextLang);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (nextLang === "vi") {
+        url.searchParams.delete("lang");
+      } else {
+        url.searchParams.set("lang", nextLang);
+      }
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  };
+
+  const t = (text: MultilingualText) => text[lang];
+  const currentLangMeta = LANGUAGE_OPTIONS.find((l) => l.code === lang) ?? LANGUAGE_OPTIONS[0];
 
   const activeValue = useMemo(
     () => CORE_VALUES.find((v) => v.id === activeValueId) ?? CORE_VALUES[0],
@@ -130,7 +244,7 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
   const phone2Digits = settings.phone2.replace(/[^\d]/g, "");
 
   return (
-    <div className="bg-white text-slate-900">
+    <div lang={currentLangMeta.htmlLang} className="bg-white text-slate-900">
       {/* ===================================================================== */}
       {/* TRANG BÌA HỒ SƠ NĂNG LỰC (FUSION ROSATOM ARCHITECTURAL + EVN ENERGY) */}
       {/* ===================================================================== */}
@@ -138,7 +252,6 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
         aria-labelledby="hsnl-cover-heading"
         className="relative overflow-hidden bg-[#07193a] text-white print:bg-[#07193a]"
       >
-        {/* Ảnh nền nhà máy năng lượng thực tế của KHOATOM */}
         <div className="pointer-events-none absolute inset-0">
           <Image
             src="/images/sectors/sector-nmdmt.jpg"
@@ -151,7 +264,7 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
           <div className="absolute inset-0 bg-gradient-to-br from-[#061533]/95 via-[#0a2458]/88 to-[#063244]/88" />
         </div>
 
-        {/* Họa tiết chùm tia sao năng lượng (cảm hứng EVN) + Vòng quỹ đạo nguyên tử (cảm hứng Rosatom) */}
+        {/* Họa tiết vòng quỹ đạo nguyên tử (Rosatom) + Chùm tia năng lượng (EVN) */}
         <svg
           aria-hidden="true"
           viewBox="0 0 600 600"
@@ -168,10 +281,9 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
         </svg>
 
         <div className="relative mx-auto max-w-7xl px-4 py-10 sm:py-14 lg:py-16">
-          {/* Khung viền hairline kiến trúc kiểu Rosatom */}
           <div className="rounded-[28px] border border-sky-200/25 bg-white/[0.03] p-6 backdrop-blur-xs sm:p-9 lg:p-11">
-            {/* Thanh tiêu đề trên cùng: Nhãn HSNL + Chuyển ngữ VI/EN + Xuất PDF A4 */}
-            <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-5">
+            {/* Thanh tiêu đề trên cùng: Nhãn HSNL + Bộ chọn 4 Ngôn ngữ (Việt · Anh · Trung · Nga) + Xuất PDF A4 */}
+            <div className="mb-8 flex flex-col gap-4 border-b border-white/15 pb-5 xl:flex-row xl:items-center xl:justify-between">
               <div className="flex items-center gap-3">
                 <div className="rounded-xl bg-white p-1.5 shadow-md">
                   <Image
@@ -184,8 +296,8 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                   />
                 </div>
                 <div>
-                  <p className="text-[11px] font-bold tracking-[0.2em] text-sky-300 uppercase">
-                    {lang === "vi" ? "HỒ SƠ NĂNG LỰC DOANH NGHIỆP • ẤN BẢN 2026" : "CORPORATE CAPABILITY PROFILE • 2026 EDITION"}
+                  <p className="text-[11px] font-bold tracking-[0.18em] text-sky-300 uppercase">
+                    {t(PROFILE_UI.editionBadge)}
                   </p>
                   <p className="text-sm font-black tracking-wide text-white sm:text-base">
                     {settings.brandName} — MST: 4500670190 • e-GP: vn4500670190
@@ -193,32 +305,36 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                 </div>
               </div>
 
-              {/* Bộ điều khiển Song ngữ + In PDF (ẩn khi in) */}
+              {/* BỘ CHỌN 4 NGÔN NGỮ CHÍNH THỨC (VIỆT · ANH · TRUNG · NGA) + NÚT IN PDF A4 */}
               <div className="flex flex-wrap items-center gap-2.5 print:hidden">
                 <div
                   role="group"
-                  aria-label={lang === "vi" ? "Chọn ngôn ngữ Hồ sơ năng lực" : "Select Company Profile language"}
-                  className="inline-flex items-center rounded-xl border border-white/25 bg-white/10 p-1 backdrop-blur"
+                  aria-label={t(PROFILE_UI.selectLangAria)}
+                  className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-sky-300/35 bg-slate-950/45 p-1.5 shadow-inner backdrop-blur"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setLang("vi")}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${
-                      lang === "vi" ? "bg-white text-khoatom-navy shadow-xs" : "text-blue-100 hover:text-white"
-                    }`}
-                  >
-                    <Globe className="h-3.5 w-3.5" aria-hidden />
-                    Tiếng Việt
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLang("en")}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${
-                      lang === "en" ? "bg-white text-khoatom-navy shadow-xs" : "text-blue-100 hover:text-white"
-                    }`}
-                  >
-                    English
-                  </button>
+                  <span className="hidden items-center gap-1 px-2 text-[11px] font-bold text-sky-200 sm:inline-flex">
+                    <Globe className="h-3.5 w-3.5 text-sky-300" aria-hidden />
+                    {t(PROFILE_UI.selectLangPrompt)}
+                  </span>
+                  {LANGUAGE_OPTIONS.map((opt) => {
+                    const active = lang === opt.code;
+                    return (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        onClick={() => handleSelectLang(opt.code)}
+                        aria-pressed={active}
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
+                          active
+                            ? "bg-white text-khoatom-navy shadow-md ring-2 ring-sky-300"
+                            : "text-blue-100 hover:bg-white/15 hover:text-white"
+                        }`}
+                      >
+                        <LangFlag code={opt.code} />
+                        <span>{opt.nativeLabel}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <button
@@ -227,7 +343,7 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                   className="inline-flex items-center gap-2 rounded-xl bg-khoatom-red px-4 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-red-950/30 transition hover:bg-red-700 sm:text-sm"
                 >
                   <Printer className="h-4 w-4" aria-hidden />
-                  {lang === "vi" ? "In / Xuất PDF A4 Dự thầu" : "Print / Export A4 PDF"}
+                  {t(PROFILE_UI.printBtn)}
                 </button>
               </div>
             </div>
@@ -237,36 +353,21 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
               <div className="lg:col-span-7">
                 <div className="mb-4 inline-flex flex-wrap items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold tracking-wider text-emerald-200 uppercase">
                   <Sparkles className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
-                  {lang === "vi"
-                    ? "Đa dạng · Đa năng · Đáng tin cậy • Chuẩn Mạng Đấu Thầu Quốc Gia"
-                    : "Diverse · Versatile · Reliable • National e-GP Registered Contractor"}
+                  {t(PROFILE_UI.coverPill)}
                 </div>
 
                 <h1
                   id="hsnl-cover-heading"
-                  className="text-3xl font-black leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.85rem]"
+                  className="text-3xl font-black leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.75rem]"
                 >
-                  {lang === "vi" ? (
-                    <>
-                      ĐỐI TÁC CÔNG NGHIỆP &amp;{" "}
-                      <span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-emerald-300 bg-clip-text text-transparent">
-                        NĂNG LƯỢNG TOÀN DIỆN
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      COMPREHENSIVE INDUSTRIAL &amp;{" "}
-                      <span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-emerald-300 bg-clip-text text-transparent">
-                        ENERGY ENGINEERING PARTNER
-                      </span>
-                    </>
-                  )}
+                  {t(PROFILE_UI.coverHeadingPrefix)}{" "}
+                  <span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-emerald-300 bg-clip-text text-transparent">
+                    {t(PROFILE_UI.coverHeadingAccent)}
+                  </span>
                 </h1>
 
                 <p className="mt-4 max-w-2xl text-sm leading-relaxed text-blue-100/95 sm:text-base">
-                  {lang === "vi"
-                    ? "CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ CÔNG NGHIỆP HÓA KHOATOM — Đơn vị cung cấp giải pháp trọn gói về Thi công lắp đặt, Quản lý vận hành O&M nhà máy điện (NMĐMT, NMĐG, NMNĐ, NMTĐ), Điện mặt trời áp mái Hybrid, SCADA – AI và Cải tạo hạ tầng công nghiệp tại Khánh Hòa, Nam Trung Bộ & toàn quốc."
-                    : "KHOATOM INDUSTRIALIZATION TRADING SERVICES CO., LTD — Delivering turnkey EPC construction, multi-source Power Plant O&M (Solar, Wind, Thermal, Hydro), Hybrid Rooftop Solar, SCADA & AI monitoring, and Industrial Infrastructure upgrades across Vietnam."}
+                  {t(PROFILE_UI.coverDesc)}
                 </p>
 
                 <div className="mt-6 flex flex-wrap gap-3 print:hidden">
@@ -275,19 +376,19 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                     className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-khoatom-navy shadow-md transition hover:bg-sky-50"
                   >
                     <FileCheck2 className="h-4 w-4 text-khoatom-blue" aria-hidden />
-                    {lang === "vi" ? "Xem Hồ sơ Pháp lý & e-GP" : "Legal & Bidding Credentials"}
+                    {t(PROFILE_UI.coverCtaLegal)}
                   </a>
                   <a
                     href="#chuong-6-du-an"
                     className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20"
                   >
-                    {lang === "vi" ? "Kinh nghiệm Hợp đồng tiêu biểu" : "Verified Project Track Record"}
+                    {t(PROFILE_UI.coverCtaProjects)}
                     <ArrowRight className="h-4 w-4" aria-hidden />
                   </a>
                 </div>
               </div>
 
-              {/* 4 Thẻ chỉ số kính mờ (Frosted Glass KPI Cards — phong cách Rosatom Brochure) */}
+              {/* 4 Thẻ chỉ số kính mờ (Frosted Glass KPI Cards — phong cách Rosatom) */}
               <div className="grid grid-cols-2 gap-3.5 lg:col-span-5">
                 {HERO_METRICS.map((m) => (
                   <div
@@ -310,23 +411,49 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
       </section>
 
       {/* ===================================================================== */}
-      {/* THANH ĐIỀU HƯỚNG NHANH 07 CHƯƠNG HỒ SƠ NĂNG LỰC (STICKY, ẨN KHI IN)  */}
+      {/* THANH ĐIỀU HƯỚNG NHANH 07 CHƯƠNG + CHUYỂN NHANH 4 NGÔN NGỮ (STICKY)  */}
       {/* ===================================================================== */}
       <nav
-        aria-label={lang === "vi" ? "Mục lục Hồ sơ năng lực KHOATOM" : "Company Profile Chapters"}
-        className="sticky top-[73px] z-30 border-b border-slate-200 bg-white/95 backdrop-blur print:hidden"
+        aria-label={t(PROFILE_UI.selectLangAria)}
+        className="sticky top-[73px] z-30 border-b border-slate-200 bg-white/95 shadow-2xs backdrop-blur print:hidden"
       >
-        <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-4 py-2.5">
-          {CHAPTER_NAV.map((ch) => (
-            <a
-              key={ch.id}
-              href={`#${ch.id}`}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-khoatom-blue hover:bg-blue-50 hover:text-khoatom-blue"
-            >
-              <span className="font-black text-khoatom-blue">{ch.num}</span>
-              <span>{t(ch.label)}</span>
-            </a>
-          ))}
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5">
+          <div className="flex items-center gap-2 overflow-x-auto">
+            {CHAPTER_NAV.map((ch) => (
+              <a
+                key={ch.id}
+                href={`#${ch.id}`}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-khoatom-blue hover:bg-blue-50 hover:text-khoatom-blue"
+              >
+                <span className="font-black text-khoatom-blue">{ch.num}</span>
+                <span>{t(ch.label)}</span>
+              </a>
+            ))}
+          </div>
+
+          {/* Bộ chuyển nhanh 4 ngôn ngữ luôn hiện khi cuộn xuống sâu */}
+          <div className="hidden shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-100/90 p-1 lg:inline-flex">
+            {LANGUAGE_OPTIONS.map((opt) => {
+              const active = lang === opt.code;
+              return (
+                <button
+                  key={`sticky-${opt.code}`}
+                  type="button"
+                  onClick={() => handleSelectLang(opt.code)}
+                  title={opt.nativeLabel}
+                  aria-pressed={active}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-black transition ${
+                    active
+                      ? "bg-khoatom-blue text-white shadow-xs"
+                      : "text-slate-600 hover:bg-white hover:text-khoatom-blue"
+                  }`}
+                >
+                  <LangFlag code={opt.code} />
+                  <span>{opt.shortCode}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </nav>
 
@@ -339,14 +466,14 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
             <div>
               <span className="inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] text-khoatom-red uppercase">
                 <span className="inline-block h-2 w-2 rounded-full bg-khoatom-red" />
-                {lang === "vi" ? "CHƯƠNG 01 • TỔNG QUAN & PHÁP LÝ" : "CHAPTER 01 • EXECUTIVE OVERVIEW & LEGAL"}
+                {t(PROFILE_UI.ch1Eyebrow)}
               </span>
               <h2 className="mt-1.5 text-2xl font-black tracking-tight text-khoatom-navy sm:text-3xl">
-                {lang === "vi" ? "Thư ngỏ Giám đốc & Hồ sơ Pháp lý Dự thầu" : "Director's Foreword & Bidding Legal Profile"}
+                {t(PROFILE_UI.ch1Title)}
               </h2>
             </div>
             <span className="rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-extrabold text-khoatom-blue">
-              {lang === "vi" ? "Tư cách Nhà thầu hợp lệ trên Hệ thống e-GP Quốc gia" : "Verified Contractor on Vietnam National e-GP"}
+              {t(PROFILE_UI.ch1Badge)}
             </span>
           </div>
 
@@ -356,62 +483,25 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
               <div>
                 <div className="mb-5 flex items-center justify-between border-b border-white/15 pb-4">
                   <span className="text-xs font-extrabold tracking-widest text-amber-300 uppercase">
-                    {lang === "vi" ? "THƯ NGỎ / LỜI MỞ ĐẦU" : "DIRECTOR'S FOREWORD"}
+                    {t(PROFILE_UI.forewordEyebrow)}
                   </span>
                   <Award className="h-5 w-5 text-sky-300" aria-hidden />
                 </div>
 
-                <p className="text-lg font-extrabold leading-snug text-sky-200">
-                  {lang === "vi"
-                    ? "“KHOATOM – Đối tác công nghiệp toàn diện, kiến tạo giải pháp kỹ thuật – xây dựng – công nghệ đáng tin cậy và bền vững.”"
-                    : "“KHOATOM — Your all-in-one industrial partner delivering reliable, sustainable engineering, construction, and smart energy solutions.”"}
-                </p>
+                <p className="text-lg font-extrabold leading-snug text-sky-200">{t(PROFILE_UI.forewordQuote)}</p>
 
                 <div className="mt-4 space-y-3.5 text-sm leading-relaxed text-blue-100/95">
-                  {lang === "vi" ? (
-                    <>
-                      <p>
-                        Kính gửi Quý Chủ đầu tư, Quý Đối tác và Quý Khách hàng,
-                      </p>
-                      <p>
-                        Trong bối cảnh chuyển dịch năng lượng xanh và công nghiệp hóa hiện đại đang diễn ra mạnh mẽ tại Việt Nam,
-                        <strong> Công ty TNHH TMDV Công nghiệp hóa KHOATOM</strong> ra đời tại tâm điểm năng lượng Nam Trung Bộ
-                        với khát vọng trở thành nhà thầu kỹ thuật <em>“Đa dạng – Đa năng – Đáng tin cậy”</em>.
-                      </p>
-                      <p>
-                        Kế thừa kinh nghiệm thực chiến từ các nhà máy điện quy mô công nghiệp (NMNĐ Vĩnh Tân 4, NMĐMT Sơn Mỹ 3.1,
-                        Cụm ĐMT Trà Co, Thiên Tân 1.4, Tổ hợp BIM) kết hợp với tư duy số hóa SCADA – AI và hệ thống quản trị
-                        chuẩn 21 Quy trình ISO SOP, chúng tôi cam kết đồng hành cùng Quý Đối tác bằng kỷ luật <strong>An toàn tuyệt đối</strong>,
-                        <strong> Chất lượng chuẩn mực</strong> và <strong>Tiến độ minh bạch</strong>.
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p>Dear Valued Investors, Partners, and Clients,</p>
-                      <p>
-                        Amid Vietnam&apos;s accelerating clean energy transition and industrial modernization,{" "}
-                        <strong>KHOATOM Industrialization Trading Services Co., Ltd</strong> was established in the heart of South Central
-                        Vietnam&apos;s energy hub with a clear purpose: to serve as a <em>Diverse, Versatile, and Reliable</em> technical contractor.
-                      </p>
-                      <p>
-                        Backed by hands-on execution across utility power plants (Vinh Tan 4 Thermal, Son My 3.1 Solar, Tra Co Cluster,
-                        Thien Tan 1.4, BIM Complex), integrated SCADA–AI diagnostics, and 21 ISO-aligned SOPs, KHOATOM stands committed to{" "}
-                        <strong>Zero-Incident HSE</strong>, <strong>IEC/EVN Engineering Quality</strong>, and <strong>Transparent Delivery</strong>.
-                      </p>
-                    </>
-                  )}
+                  <p>{t(PROFILE_UI.forewordP1)}</p>
+                  <p>{t(PROFILE_UI.forewordP2)}</p>
+                  <p>{t(PROFILE_UI.forewordP3)}</p>
                 </div>
               </div>
 
               <div className="mt-7 flex items-center justify-between gap-4 border-t border-white/15 pt-5">
                 <div>
-                  <p className="text-xs font-semibold text-blue-200">
-                    {lang === "vi" ? "Trân trọng hợp tác," : "Respectfully yours,"}
-                  </p>
-                  <p className="mt-1 text-base font-black tracking-wide text-white">NGUYỄN LÊ PHƯƠNG</p>
-                  <p className="text-xs font-bold text-amber-300">
-                    {lang === "vi" ? "Giám đốc • Người đại diện theo pháp luật" : "Director • Legal Representative"}
-                  </p>
+                  <p className="text-xs font-semibold text-blue-200">{t(PROFILE_UI.forewordSignOff)}</p>
+                  <p className="mt-1 text-base font-black tracking-wide text-white">{t(PROFILE_UI.directorName)}</p>
+                  <p className="text-xs font-bold text-amber-300">{t(PROFILE_UI.directorRole)}</p>
                 </div>
                 <div className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-right text-[11px]">
                   <p className="font-bold text-emerald-300">e-GP Verified</p>
@@ -422,15 +512,13 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
 
             {/* Cột phải: Bảng Hồ sơ Pháp lý chuẩn dự thầu */}
             <div className="print-avoid-break overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:col-span-7">
-              <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-6 py-4">
                 <div className="flex items-center gap-2.5">
                   <Landmark className="h-5 w-5 text-khoatom-blue" aria-hidden />
-                  <h3 className="text-base font-black text-slate-900">
-                    {lang === "vi" ? "Thông tin Pháp nhân & Tư cách Dự thầu" : "Corporate Identity & Tender Eligibility"}
-                  </h3>
+                  <h3 className="text-base font-black text-slate-900">{t(PROFILE_UI.legalCardTitle)}</h3>
                 </div>
                 <span className="rounded-md bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800">
-                  {lang === "vi" ? "Đang hoạt động • Minh bạch Thuế" : "Active • Tax Compliant"}
+                  {t(PROFILE_UI.legalActiveBadge)}
                 </span>
               </div>
               <div className="overflow-x-auto">
@@ -438,7 +526,7 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                   <tbody className="divide-y divide-slate-100">
                     {LEGAL_PROFILE_ROWS.map((row) => (
                       <tr key={row.label.vi} className={row.highlight ? "bg-blue-50/45" : "hover:bg-slate-50/70"}>
-                        <th className="w-[38%] px-5 py-3 font-bold text-slate-600 align-top">{t(row.label)}</th>
+                        <th className="w-[38%] px-5 py-3 align-top font-bold text-slate-600">{t(row.label)}</th>
                         <td
                           className={`px-5 py-3 align-top ${
                             row.highlight ? "font-extrabold text-khoatom-navy" : "font-medium text-slate-800"
@@ -458,19 +546,11 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
           <div className="mt-10 rounded-3xl border border-slate-200/90 bg-[#f6f9fd] p-6 sm:p-8">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg font-black text-khoatom-navy">
-                  {lang === "vi"
-                    ? "Phạm vi 42 Mã ngành nghề Đăng ký Hợp pháp phục vụ Đấu thầu"
-                    : "42 Licensed Business Codes Supporting Multi-Discipline Tenders"}
-                </h3>
-                <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-                  {lang === "vi"
-                    ? "Đã công khai đồng bộ trên Cổng thông tin Quốc gia về ĐKDN và Hệ thống Mạng Đấu thầu Quốc gia (vn4500670190)."
-                    : "Synchronized on the National Business Registration Portal and Vietnam National e-Procurement System (vn4500670190)."}
-                </p>
+                <h3 className="text-lg font-black text-khoatom-navy">{t(PROFILE_UI.codesHeading)}</h3>
+                <p className="mt-1 text-xs text-slate-600 sm:text-sm">{t(PROFILE_UI.codesSub)}</p>
               </div>
               <span className="rounded-full bg-khoatom-blue px-3.5 py-1 text-xs font-extrabold text-white">
-                {lang === "vi" ? "Ngành chính: 4330" : "Primary Code: 4330"}
+                {t(PROFILE_UI.primaryCodeBadge)}
               </span>
             </div>
 
@@ -486,9 +566,7 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                       <span
                         key={code}
                         className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-bold ${
-                          code.includes("*")
-                            ? "bg-khoatom-red text-white"
-                            : "bg-blue-50 text-khoatom-blue"
+                          code.includes("*") ? "bg-khoatom-red text-white" : "bg-blue-50 text-khoatom-blue"
                         }`}
                       >
                         {code}
@@ -522,51 +600,36 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
           <div className="mb-10 border-b border-slate-200 pb-5">
             <span className="inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] text-khoatom-red uppercase">
               <span className="inline-block h-2 w-2 rounded-full bg-khoatom-red" />
-              {lang === "vi" ? "CHƯƠNG 02 • BẢN SẮC VĂN HÓA & ĐỊNH VỊ" : "CHAPTER 02 • CORPORATE CULTURE & EDGE"}
+              {t(PROFILE_UI.ch2Eyebrow)}
             </span>
             <h2 className="mt-1.5 text-2xl font-black tracking-tight text-khoatom-navy sm:text-3xl">
-              {lang === "vi"
-                ? "Tầm nhìn, Sứ mệnh, 5 Giá trị Cốt lõi & 4 Lợi thế Cạnh tranh"
-                : "Vision, Mission, 5 Core Values & 4 Competitive Differentiators"}
+              {t(PROFILE_UI.ch2Title)}
             </h2>
           </div>
 
-          {/* 3 Thẻ Tầm nhìn – Sứ mệnh – Triết lý (kiểu EVN p.06) */}
           <div className="mb-12 grid gap-5 md:grid-cols-3">
             <div className="print-avoid-break rounded-2xl border border-blue-200/80 bg-white p-6 shadow-xs">
               <div className="mb-3 inline-flex items-center gap-2 rounded-xl bg-khoatom-blue px-3 py-1.5 text-xs font-black text-white">
                 <Compass className="h-4 w-4" aria-hidden />
-                {lang === "vi" ? "01. TẦM NHÌN" : "01. VISION"}
+                {t(PROFILE_UI.visionTag)}
               </div>
-              <p className="text-sm leading-relaxed text-slate-700">
-                {lang === "vi"
-                  ? "Trở thành đơn vị hàng đầu tại Việt Nam trong lĩnh vực dịch vụ công nghiệp tổng hợp, tiên phong ứng dụng công nghệ mới và chuyển đổi số trong xây dựng, bảo trì – sửa chữa – vận hành hệ thống năng lượng, hướng tới phát triển bền vững và hội nhập quốc tế."
-                  : "To become a leading Vietnamese integrated industrial services company, pioneering digital transformation and advanced engineering in power construction, O&M, and repair toward sustainable international standards."}
-              </p>
+              <p className="text-sm leading-relaxed text-slate-700">{t(PROFILE_UI.visionBody)}</p>
             </div>
 
             <div className="print-avoid-break rounded-2xl border border-blue-200/80 bg-white p-6 shadow-xs">
               <div className="mb-3 inline-flex items-center gap-2 rounded-xl bg-khoatom-red px-3 py-1.5 text-xs font-black text-white">
                 <Target className="h-4 w-4" aria-hidden />
-                {lang === "vi" ? "02. SỨ MỆNH" : "02. MISSION"}
+                {t(PROFILE_UI.missionTag)}
               </div>
-              <p className="text-sm leading-relaxed text-slate-700">
-                {lang === "vi"
-                  ? "Cung cấp giải pháp toàn diện trong thi công, sửa chữa, lắp đặt và vận hành hệ thống kỹ thuật – công nghiệp – công nghệ nhằm nâng cao hiệu quả hoạt động, độ bền tài sản và giá trị đầu tư cho khách hàng trên mọi lĩnh vực."
-                  : "Delivering comprehensive engineering, construction, repair, and O&M solutions across technical and energy systems to elevate asset uptime, reliability, and long-term investor value."}
-              </p>
+              <p className="text-sm leading-relaxed text-slate-700">{t(PROFILE_UI.missionBody)}</p>
             </div>
 
             <div className="print-avoid-break rounded-2xl border border-emerald-200/80 bg-white p-6 shadow-xs">
               <div className="mb-3 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-black text-white">
                 <ShieldCheck className="h-4 w-4" aria-hidden />
-                {lang === "vi" ? "03. ĐỊNH VỊ THƯƠNG HIỆU" : "03. BRAND POSITIONING"}
+                {t(PROFILE_UI.brandTag)}
               </div>
-              <p className="text-sm leading-relaxed text-slate-700">
-                {lang === "vi"
-                  ? "Ba trụ cột nhận diện: Đa dạng – Đa năng – Đáng tin cậy. Khách hàng là trung tâm của sự phát triển, đội ngũ kỹ sư là tài sản cốt lõi, và an toàn HSE là nguyên tắc bất di bất dịch trong mọi dự án."
-                  : "Three brand pillars: Diverse – Versatile – Reliable. Client outcomes anchor our growth, engineers are our greatest asset, and HSE safety is our non-negotiable foundation."}
-              </p>
+              <p className="text-sm leading-relaxed text-slate-700">{t(PROFILE_UI.brandBody)}</p>
             </div>
           </div>
 
@@ -574,25 +637,22 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-lg font-black text-khoatom-navy">
-                  {lang === "vi" ? "5 Giá trị Cốt lõi & Chuẩn mực Thực thi KHOATOM" : "KHOATOM's 5 Core Values & Execution Standards"}
-                </h3>
-                <p className="text-xs text-slate-500 print:hidden">
-                  {lang === "vi"
-                    ? "Nhấn vào từng cánh trên vòng tròn hoặc nút bên cạnh để xem Ý nghĩa và Chuẩn mực hành động."
-                    : "Click any sector on the wheel to explore its corporate meaning and field execution standards."}
-                </p>
+                <h3 className="text-lg font-black text-khoatom-navy">{t(PROFILE_UI.wheelTitle)}</h3>
+                <p className="text-xs text-slate-500 print:hidden">{t(PROFILE_UI.wheelHint)}</p>
               </div>
               <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
-                {lang === "vi" ? "Chuẩn Văn hóa Ngành Điện" : "Power-Sector Culture Model"}
+                {t(PROFILE_UI.wheelBadge)}
               </span>
             </div>
 
-            {/* Khối tương tác trên màn hình */}
             <div className="grid items-center gap-8 lg:grid-cols-12 print:hidden">
-              {/* Bánh xe SVG 5 cánh */}
               <div className="flex flex-col items-center lg:col-span-5">
-                <svg viewBox="0 0 360 360" className="h-72 w-72 sm:h-80 sm:w-80" role="img" aria-label="Bánh xe 5 giá trị cốt lõi KHOATOM">
+                <svg
+                  viewBox="0 0 360 360"
+                  className="h-72 w-72 sm:h-80 sm:w-80"
+                  role="img"
+                  aria-label={t(PROFILE_UI.wheelTitle)}
+                >
                   <circle cx="180" cy="180" r="168" fill="none" stroke="#cbd5e1" strokeWidth="1.5" strokeDasharray="5 5" />
                   {CORE_VALUES.map((val, idx) => {
                     const start = idx * 72 + 2;
@@ -637,7 +697,7 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                           y={labelPos.y + 10}
                           textAnchor="middle"
                           fill="#ffffff"
-                          fontSize="10.5"
+                          fontSize={lang === "ru" ? "9.5" : "10.5"}
                           fontWeight="700"
                         >
                           {t(val.shortLabel)}
@@ -649,12 +709,11 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                   <text x="180" y="176" textAnchor="middle" fill="#e31e24" fontSize="14" fontWeight="900">
                     KHOATOM
                   </text>
-                  <text x="180" y="193" textAnchor="middle" fill="#0c224d" fontSize="9.5" fontWeight="700">
-                    {lang === "vi" ? "5 GIÁ TRỊ" : "5 VALUES"}
+                  <text x="180" y="193" textAnchor="middle" fill="#0c224d" fontSize="9" fontWeight="700">
+                    {t(PROFILE_UI.wheelCenterSub)}
                   </text>
                 </svg>
 
-                {/* Nút chọn nhanh trên mobile */}
                 <div className="mt-3 flex flex-wrap justify-center gap-1.5">
                   {CORE_VALUES.map((val) => (
                     <button
@@ -673,11 +732,10 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                 </div>
               </div>
 
-              {/* Panel 2 cột EVN: Ý nghĩa (Xanh) vs Điều chúng ta thực thi (Đỏ) */}
               <div className="space-y-5 lg:col-span-7">
                 <div className="border-l-4 border-khoatom-blue pl-4">
                   <p className="text-xs font-black tracking-wider text-khoatom-red uppercase">
-                    {lang === "vi" ? `GIÁ TRỊ ${activeValue.number}` : `CORE VALUE ${activeValue.number}`}
+                    {t(PROFILE_UI.valuePrefix)} {activeValue.number}
                   </p>
                   <h4 className="mt-0.5 text-xl font-black text-khoatom-navy sm:text-2xl">{t(activeValue.title)}</h4>
                   <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-600">{t(activeValue.tagline)}</p>
@@ -690,7 +748,7 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                         ✦
                       </span>
                       <span className="text-xs font-black tracking-wider text-khoatom-navy uppercase">
-                        {lang === "vi" ? "Ý nghĩa cốt lõi" : "Core Philosophy"}
+                        {t(PROFILE_UI.meaningLabel)}
                       </span>
                     </div>
                     <ul className="space-y-2.5 text-xs leading-relaxed text-slate-700 sm:text-sm">
@@ -709,7 +767,7 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                         ✦
                       </span>
                       <span className="text-xs font-black tracking-wider text-khoatom-red uppercase">
-                        {lang === "vi" ? "Chuẩn mực thực thi" : "Execution Standards"}
+                        {t(PROFILE_UI.actionLabel)}
                       </span>
                     </div>
                     <ul className="space-y-2.5 text-xs leading-relaxed text-slate-700 sm:text-sm">
@@ -738,13 +796,8 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
             </div>
           </div>
 
-          {/* 4 ĐIỂM MẠNH VƯỢT TRỘI SO VỚI ĐỐI THỦ */}
           <div className="mt-10">
-            <h3 className="mb-5 text-lg font-black text-khoatom-navy">
-              {lang === "vi"
-                ? "4 Thế mạnh Khác biệt Tạo Nên Lợi thế Đấu thầu của KHOATOM"
-                : "4 Strategic Differentiators Behind KHOATOM's Bidding Advantage"}
-            </h3>
+            <h3 className="mb-5 text-lg font-black text-khoatom-navy">{t(PROFILE_UI.diffHeading)}</h3>
             <div className="grid gap-5 md:grid-cols-2">
               {DIFFERENTIATORS.map((d) => (
                 <article
@@ -774,32 +827,24 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
         className="print-break-before scroll-mt-32 border-b border-slate-200/80 bg-[#f3f8fd] py-14 lg:py-18"
       >
         <div className="mx-auto max-w-7xl px-4">
-          {/* Khung viền mảnh phong cách Rosatom */}
           <div className="rounded-[28px] border border-sky-200/90 bg-white/85 p-6 shadow-xs sm:p-9">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-sky-100 pb-5">
               <div>
                 <span className="inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] text-khoatom-blue uppercase">
                   <Cpu className="h-3.5 w-3.5" aria-hidden />
-                  {lang === "vi" ? "CHƯƠNG 03 • CHUỖI GIÁ TRỊ CÔNG NGHỆ" : "CHAPTER 03 • INTEGRATED TECHNOLOGY ECOSYSTEM"}
+                  {t(PROFILE_UI.ch3Eyebrow)}
                 </span>
                 <h2 className="mt-1.5 text-2xl font-black tracking-tight text-khoatom-navy sm:text-3xl">
-                  {lang === "vi"
-                    ? "Hệ sinh thái 05 Vòng Năng lực Kỹ thuật – Năng lượng KHOATOM"
-                    : "KHOATOM's 5-Ring Energy & Industrial Capability Ecosystem"}
+                  {t(PROFILE_UI.ch3Title)}
                 </h2>
               </div>
-              <p className="max-w-md text-xs leading-relaxed text-slate-600">
-                {lang === "vi"
-                  ? "Kiến trúc mở rộng đồng tâm từ Năng lượng nền (Nhà máy điện) → Năng lượng phân tán → Xây lắp hạ tầng → Số hóa SCADA/AI → Nguồn lực Điện Hạt Nhân tương lai."
-                  : "Concentric expansion from Utility Power Plants → Distributed Solar/EV → Industrial Construction → Digital SCADA/AI → Future Nuclear Energy Readiness."}
-              </p>
+              <p className="max-w-md text-xs leading-relaxed text-slate-600">{t(PROFILE_UI.ch3Desc)}</p>
             </div>
 
-            {/* Thanh chọn 5 Vòng quỹ đạo tương tác (cảm hứng Rosatom p.03) */}
             <div
               className="mb-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 print:hidden"
               role="tablist"
-              aria-label={lang === "vi" ? "Chọn vòng năng lực KHOATOM" : "Select KHOATOM capability ring"}
+              aria-label={t(PROFILE_UI.ch3Title)}
             >
               {ORBITAL_ECOSYSTEM.map((ring) => {
                 const selected = ring.id === activeRing.id;
@@ -820,14 +865,16 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                       <span
                         className={`font-mono text-xs font-black ${selected ? "text-sky-300" : "text-khoatom-blue"}`}
                       >
-                        {lang === "vi" ? `VÒNG ${ring.code}` : `RING ${ring.code}`}
+                        {t(PROFILE_UI.ringPrefix)} {ring.code}
                       </span>
                       <span
                         className="h-2.5 w-2.5 rounded-full"
                         style={{ backgroundColor: selected ? "#38bdf8" : ring.accent }}
                       />
                     </div>
-                    <p className={`mt-1.5 text-xs font-extrabold leading-snug ${selected ? "text-white" : "text-slate-900"}`}>
+                    <p
+                      className={`mt-1.5 text-xs font-extrabold leading-snug ${selected ? "text-white" : "text-slate-900"}`}
+                    >
                       {t(ring.title)}
                     </p>
                   </button>
@@ -835,7 +882,6 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
               })}
             </div>
 
-            {/* Trình diễn chi tiết Vòng đang chọn với Khung ảnh tròn Quỹ đạo (Rosatom Medallion) */}
             <div className="grid items-center gap-8 rounded-3xl border border-sky-100 bg-gradient-to-br from-[#f8fbff] via-white to-[#eef6ff] p-6 sm:p-8 lg:grid-cols-12 print:hidden">
               <div className="space-y-4 lg:col-span-7">
                 <div className="flex flex-wrap items-center gap-2">
@@ -843,7 +889,7 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                     className="rounded-full px-3 py-1 text-xs font-black text-white"
                     style={{ backgroundColor: activeRing.accent }}
                   >
-                    {lang === "vi" ? `TRỤ CỘT ${activeRing.code}` : `PILLAR ${activeRing.code}`}
+                    {t(PROFILE_UI.pillarPrefix)} {activeRing.code}
                   </span>
                   <span className="text-xs font-bold text-slate-500">{t(activeRing.subtitle)}</span>
                 </div>
@@ -864,17 +910,13 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                 </div>
               </div>
 
-              {/* Khung ảnh tròn đồng tâm Rosatom */}
               <div className="flex items-center justify-center lg:col-span-5">
                 <div className="relative flex h-72 w-72 items-center justify-center sm:h-80 sm:w-80">
                   <div
                     aria-hidden
                     className="animate-spin-slow absolute inset-0 rounded-full border border-dashed border-sky-400/60"
                   />
-                  <div
-                    aria-hidden
-                    className="absolute inset-3 rounded-full border-2 border-sky-200/90"
-                  />
+                  <div aria-hidden className="absolute inset-3 rounded-full border-2 border-sky-200/90" />
                   <div className="relative h-56 w-56 overflow-hidden rounded-full border-4 border-white shadow-xl sm:h-64 sm:w-64">
                     <Image
                       src={activeRing.imageUrl}
@@ -894,7 +936,6 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
               </div>
             </div>
 
-            {/* Lưới tổng hợp 5 trụ cột (hiển thị đẹp cả trên web và khi in PDF A4) */}
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {ORBITAL_ECOSYSTEM.map((ring) => (
                 <div
@@ -922,33 +963,24 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
             <div>
               <span className="inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] text-khoatom-red uppercase">
                 <span className="inline-block h-2 w-2 rounded-full bg-khoatom-red" />
-                {lang === "vi" ? "CHƯƠNG 04 • QUẢN TRỊ & NHÂN SỰ" : "CHAPTER 04 • ORGANIZATION & ISO GOVERNANCE"}
+                {t(PROFILE_UI.ch4Eyebrow)}
               </span>
               <h2 className="mt-1.5 text-2xl font-black tracking-tight text-khoatom-navy sm:text-3xl">
-                {lang === "vi"
-                  ? "Cơ cấu Tổ chức 04 Phòng ban & Hệ thống 21 Quy trình Chuẩn hóa"
-                  : "4-Department Structure & 21 Standardized ISO SOP System"}
+                {t(PROFILE_UI.ch4Title)}
               </h2>
             </div>
             <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-extrabold text-emerald-800">
-              {lang === "vi" ? "01 Quy chế Phân quyền (DOA) + 20 SOP + 21 Biểu mẫu" : "01 DOA Charter + 20 SOPs + 21 Templates"}
+              {t(PROFILE_UI.ch4Badge)}
             </span>
           </div>
 
-          {/* Sơ đồ cấp lãnh đạo -> 4 Phòng ban */}
           <div className="mb-8 flex flex-col items-center">
             <div className="w-full max-w-md rounded-2xl border-2 border-khoatom-blue bg-khoatom-navy px-6 py-4 text-center text-white shadow-lg">
               <p className="text-[11px] font-bold tracking-widest text-amber-300 uppercase">
-                {lang === "vi" ? "BAN GIÁM ĐỐC • QUY CHẾ PHÂN QUYỀN QC.KHOATOM.00" : "EXECUTIVE BOARD • DOA CHARTER QC.KHOATOM.00"}
+                {t(PROFILE_UI.orgBoardLabel)}
               </p>
-              <p className="mt-1 text-lg font-black">
-                {lang === "vi" ? "Giám đốc: Ông Nguyễn Lê Phương" : "Director: Mr. Nguyen Le Phuong"}
-              </p>
-              <p className="mt-0.5 text-xs text-blue-200">
-                {lang === "vi"
-                  ? "Kiểm soát chiến lược, an toàn HSE, tài chính & phê duyệt gói thầu"
-                  : "Strategic oversight, HSE accountability, finance & tender approval"}
-              </p>
+              <p className="mt-1 text-lg font-black">{t(PROFILE_UI.orgDirectorLine)}</p>
+              <p className="mt-0.5 text-xs text-blue-200">{t(PROFILE_UI.orgBoardSub)}</p>
             </div>
             <div aria-hidden className="h-6 w-0.5 bg-khoatom-blue/40" />
             <div aria-hidden className="hidden h-0.5 w-3/4 bg-khoatom-blue/40 lg:block" />
@@ -965,7 +997,7 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                     {dept.code}
                   </span>
                   <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-extrabold text-khoatom-blue">
-                    {dept.sopCount}
+                    {t(dept.sopCount)}
                   </span>
                 </div>
                 <h3 className="mt-3 text-base font-black text-khoatom-navy">{t(dept.name)}</h3>
@@ -989,21 +1021,14 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
             ))}
           </div>
 
-          {/* Dải chứng nhận năng lực nhân sự & quản trị dự án */}
           <div className="mt-8 grid gap-4 rounded-2xl border border-blue-100 bg-blue-50/50 p-5 sm:grid-cols-3">
             <div className="flex items-start gap-3">
               <div className="rounded-xl bg-white p-2.5 text-khoatom-blue shadow-2xs">
                 <Building2 className="h-5 w-5" aria-hidden />
               </div>
               <div>
-                <p className="text-sm font-black text-khoatom-navy">
-                  {lang === "vi" ? "Quản trị theo Mã Dự án (Job Code)" : "Job-Code Project Governance"}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-600">
-                  {lang === "vi"
-                    ? "Mọi dự án được theo dõi xuyên suốt từ Báo giá → Xuất kho S/N → Nhật ký thi công → Nghiệm thu → HĐĐT."
-                    : "End-to-end traceability from Quotation → S/N Dispatch → Field Logs → Commissioning → E-Invoicing."}
-                </p>
+                <p className="text-sm font-black text-khoatom-navy">{t(PROFILE_UI.gov1Title)}</p>
+                <p className="mt-0.5 text-xs text-slate-600">{t(PROFILE_UI.gov1Desc)}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -1011,14 +1036,8 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                 <HardHat className="h-5 w-5" aria-hidden />
               </div>
               <div>
-                <p className="text-sm font-black text-khoatom-navy">
-                  {lang === "vi" ? "Chứng chỉ An toàn Điện & Nhà máy" : "Electrical & Plant Safety Certified"}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-600">
-                  {lang === "vi"
-                    ? "Đội ngũ kỹ sư điện, tự động hóa, xây dựng có Thẻ An toàn điện bậc 3/5–5/5 & đào tạo HSE nhà máy."
-                    : "Power, automation & civil engineers holding Grade 3/5–5/5 Electrical Safety Cards and plant HSE clearance."}
-                </p>
+                <p className="text-sm font-black text-khoatom-navy">{t(PROFILE_UI.gov2Title)}</p>
+                <p className="mt-0.5 text-xs text-slate-600">{t(PROFILE_UI.gov2Desc)}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -1026,14 +1045,8 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                 <Layers className="h-5 w-5" aria-hidden />
               </div>
               <div>
-                <p className="text-sm font-black text-khoatom-navy">
-                  {lang === "vi" ? "Sẵn sàng Mở rộng Chi nhánh & Liên danh" : "Branch & Consortium Ready"}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-600">
-                  {lang === "vi"
-                    ? "Mô hình 21 SOP cho phép nhân bản nhanh lực lượng khi tham gia các gói thầu tổng thầu EPC/O&M lớn."
-                    : "Modular 21-SOP framework enables rapid crew scaling and joint-venture execution for major tenders."}
-                </p>
+                <p className="text-sm font-black text-khoatom-navy">{t(PROFILE_UI.gov3Title)}</p>
+                <p className="mt-0.5 text-xs text-slate-600">{t(PROFILE_UI.gov3Desc)}</p>
               </div>
             </div>
           </div>
@@ -1051,12 +1064,10 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
           <div className="mb-10 border-b border-slate-200 pb-5">
             <span className="inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] text-khoatom-red uppercase">
               <span className="inline-block h-2 w-2 rounded-full bg-khoatom-red" />
-              {lang === "vi" ? "CHƯƠNG 05 • THIẾT BỊ & AN TOÀN HSE" : "CHAPTER 05 • EQUIPMENT & HSE STANDARDS"}
+              {t(PROFILE_UI.ch5Eyebrow)}
             </span>
             <h2 className="mt-1.5 text-2xl font-black tracking-tight text-khoatom-navy sm:text-3xl">
-              {lang === "vi"
-                ? "Năng lực Trang thiết bị Chuyên dụng & Kỷ luật An toàn HSE"
-                : "Specialized Testing Fleet & Zero-Incident HSE Protocol"}
+              {t(PROFILE_UI.ch5Title)}
             </h2>
           </div>
 
@@ -1083,7 +1094,6 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
             ))}
           </div>
 
-          {/* 4 Chuẩn mực HSE bắt buộc */}
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {HSE_COMMITMENTS.map((hse) => (
               <div
@@ -1111,16 +1121,14 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
             <div>
               <span className="inline-flex items-center gap-2 text-xs font-black tracking-[0.18em] text-khoatom-red uppercase">
                 <span className="inline-block h-2 w-2 rounded-full bg-khoatom-red" />
-                {lang === "vi" ? "CHƯƠNG 06 • NĂNG LỰC KINH NGHIỆM" : "CHAPTER 06 • VERIFIED TRACK RECORD"}
+                {t(PROFILE_UI.ch6Eyebrow)}
               </span>
               <h2 className="mt-1.5 text-2xl font-black tracking-tight text-khoatom-navy sm:text-3xl">
-                {lang === "vi"
-                  ? "Các Dự án & Hợp đồng Thực tế Tiêu biểu của KHOATOM"
-                  : "Flagship Executed Contracts & Industrial Track Record"}
+                {t(PROFILE_UI.ch6Title)}
               </h2>
             </div>
 
-            <div className="flex flex-wrap gap-2 print:hidden" role="tablist" aria-label="Lọc dự án theo lĩnh vực">
+            <div className="flex flex-wrap gap-2 print:hidden" role="tablist" aria-label={t(PROFILE_UI.ch6Title)}>
               {TRACK_FILTERS.map((f) => (
                 <button
                   key={f.key}
@@ -1140,7 +1148,6 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
             </div>
           </div>
 
-          {/* Lưới thẻ dự án hình ảnh thực tế */}
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {filteredRecords.map((rec) => (
               <article
@@ -1160,7 +1167,7 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                     className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-transparent"
                   />
                   <span className="absolute top-3 left-3 rounded-full bg-khoatom-blue/95 px-3 py-1 text-[11px] font-black text-white backdrop-blur">
-                    {rec.scale}
+                    {t(rec.scale)}
                   </span>
                   <span className="absolute top-3 right-3 rounded-full bg-slate-950/75 px-2.5 py-1 text-[11px] font-bold text-sky-200 backdrop-blur">
                     {rec.year}
@@ -1180,19 +1187,14 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
             ))}
           </div>
 
-          {/* Bảng Tổng hợp Kinh nghiệm Dự thầu (Chuẩn mẫu nộp HSMT) */}
           <div className="mt-10 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-6 py-4">
-              <h3 className="text-sm font-black text-khoatom-navy sm:text-base">
-                {lang === "vi"
-                  ? "Bảng Tóm tắt Danh mục Dự án & Năng lực Thực hiện (Mẫu đối chiếu HSMT)"
-                  : "Summary Contract Experience Table (Tender Evaluation Reference)"}
-              </h3>
+              <h3 className="text-sm font-black text-khoatom-navy sm:text-base">{t(PROFILE_UI.tableTitle)}</h3>
               <Link
                 href="/ap-mai#video-thuc-te"
                 className="inline-flex items-center gap-1 text-xs font-extrabold text-khoatom-blue hover:underline print:hidden"
               >
-                {lang === "vi" ? "Xem thêm Video & 3D SketchUp thực tế" : "View Site Videos & 3D SketchUp"}
+                {t(PROFILE_UI.tableVideoLink)}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </div>
@@ -1200,11 +1202,11 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="bg-khoatom-navy text-[11px] text-white uppercase">
                   <tr>
-                    <th className="px-4 py-3">STT</th>
-                    <th className="px-4 py-3">{lang === "vi" ? "Dự án / Hạng mục" : "Project / Package"}</th>
-                    <th className="px-4 py-3">{lang === "vi" ? "Lĩnh vực / Chủ đầu tư" : "Sector / Client"}</th>
-                    <th className="px-4 py-3">{lang === "vi" ? "Quy mô" : "Scale"}</th>
-                    <th className="px-4 py-3">{lang === "vi" ? "Địa điểm" : "Location"}</th>
+                    <th className="px-4 py-3">{t(PROFILE_UI.colNo)}</th>
+                    <th className="px-4 py-3">{t(PROFILE_UI.colProject)}</th>
+                    <th className="px-4 py-3">{t(PROFILE_UI.colClient)}</th>
+                    <th className="px-4 py-3">{t(PROFILE_UI.colScale)}</th>
+                    <th className="px-4 py-3">{t(PROFILE_UI.colLocation)}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1213,7 +1215,7 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                       <td className="px-4 py-3 font-mono font-bold text-slate-500">0{i + 1}</td>
                       <td className="px-4 py-3 font-bold text-slate-900">{t(rec.title)}</td>
                       <td className="px-4 py-3 text-slate-600">{t(rec.clientSector)}</td>
-                      <td className="px-4 py-3 font-extrabold whitespace-nowrap text-khoatom-blue">{rec.scale}</td>
+                      <td className="px-4 py-3 font-extrabold whitespace-nowrap text-khoatom-blue">{t(rec.scale)}</td>
                       <td className="px-4 py-3 text-slate-600">{t(rec.location)}</td>
                     </tr>
                   ))}
@@ -1237,30 +1239,22 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
               <div className="lg:col-span-7">
                 <span className="inline-flex items-center gap-2 rounded-full border border-sky-300/35 bg-sky-400/15 px-3.5 py-1 text-xs font-extrabold tracking-wider text-sky-200 uppercase">
                   <Zap className="h-3.5 w-3.5 text-amber-300" aria-hidden />
-                  {lang === "vi" ? "SẴN SÀNG THAM GIA MỜI THẦU & HỢP TÁC CHIẾN LƯỢC" : "READY FOR TENDERS & STRATEGIC PARTNERSHIPS"}
+                  {t(PROFILE_UI.backBadge)}
                 </span>
                 <h2 className="mt-3 text-2xl font-black tracking-tight text-white sm:text-3xl">
                   {settings.companyName}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-blue-100/90">
-                  {lang === "vi"
-                    ? "Kính mời Quý Chủ đầu tư, Tổng thầu EPC và Đối tác gửi Hồ sơ mời thầu (HSMT), yêu cầu khảo sát kỹ thuật hoặc đề nghị báo giá dự án. Đội ngũ kỹ sư KHOATOM phản hồi trong vòng 24 giờ."
-                    : "We welcome Tender Invitations (RFP/RFQ), site survey requests, and EPC/O&M subcontracting inquiries. KHOATOM's engineering team responds within 24 hours."}
-                </p>
+                <p className="mt-2 text-sm leading-relaxed text-blue-100/90">{t(PROFILE_UI.backDesc)}</p>
 
                 <div className="mt-6 grid gap-3 text-xs sm:grid-cols-2 sm:text-sm">
                   <div className="rounded-2xl border border-white/15 bg-white/5 p-4">
-                    <p className="text-[11px] font-bold text-amber-300 uppercase">
-                      {lang === "vi" ? "Pháp lý & Đấu thầu" : "Legal & Procurement"}
-                    </p>
+                    <p className="text-[11px] font-bold text-amber-300 uppercase">{t(PROFILE_UI.backLegalLabel)}</p>
                     <p className="mt-1 font-bold text-white">MST: 4500670190 • e-GP: vn4500670190</p>
-                    <p className="mt-0.5 text-xs text-blue-200">Vietcombank: 7003248888 (CN Ninh Thuận)</p>
+                    <p className="mt-0.5 text-xs text-blue-200">Vietcombank: 7003248888</p>
                   </div>
                   <div className="rounded-2xl border border-white/15 bg-white/5 p-4">
-                    <p className="text-[11px] font-bold text-amber-300 uppercase">
-                      {lang === "vi" ? "Trụ sở & Địa bàn" : "Headquarters"}
-                    </p>
-                    <p className="mt-1 font-bold text-white">Tân Sơn 1, P. Bảo An, Khánh Hòa</p>
+                    <p className="text-[11px] font-bold text-amber-300 uppercase">{t(PROFILE_UI.backHqLabel)}</p>
+                    <p className="mt-1 font-bold text-white">{t(PROFILE_UI.backHqValue)}</p>
                     <a
                       href={GOOGLE_MAPS_URL}
                       target="_blank"
@@ -1276,7 +1270,7 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
 
               <div className="space-y-3 rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur lg:col-span-5">
                 <p className="text-xs font-extrabold tracking-wider text-sky-200 uppercase">
-                  {lang === "vi" ? "ĐẦU MỐI TIẾP NHẬN HỒ SƠ MỜI THẦU" : "DIRECT BIDDING DESK"}
+                  {t(PROFILE_UI.backDeskLabel)}
                 </p>
                 <a
                   href={`tel:${phone1Clean}`}
@@ -1296,12 +1290,12 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                 >
                   <span className="inline-flex items-center gap-2">
                     <MessageCircle className="h-4 w-4" aria-hidden />
-                    Zalo Kỹ thuật: {settings.phone2}
+                    {t(PROFILE_UI.zaloLabel)}: {settings.phone2}
                   </span>
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </a>
                 <a
-                  href={`mailto:${settings.email}?subject=${encodeURIComponent("Mời thầu / Yêu cầu báo giá dự án — KHOATOM")}`}
+                  href={`mailto:${settings.email}?subject=${encodeURIComponent("Tender / Project Inquiry — KHOATOM")}`}
                   className="flex items-center justify-between rounded-xl border border-white/25 bg-white/10 px-4 py-3 text-sm font-bold text-white transition hover:bg-white/20"
                 >
                   <span className="inline-flex items-center gap-2 truncate">
@@ -1317,14 +1311,14 @@ export function CompanyProfileView({ settings }: { settings: ProfileCompanySetti
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-xs font-black text-khoatom-navy transition hover:bg-sky-50"
                   >
                     <Printer className="h-3.5 w-3.5 text-khoatom-red" aria-hidden />
-                    {lang === "vi" ? "Xuất PDF A4" : "Export PDF A4"}
+                    {t(PROFILE_UI.printBtnShort)}
                   </button>
                   <Link
                     href="/bao-gia#uoc-tinh-nhanh"
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-white/20"
                   >
                     <Calculator className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
-                    {lang === "vi" ? "Ước tính nhanh" : "Quick Estimator"}
+                    {t(PROFILE_UI.backEstimatorBtn)}
                   </Link>
                 </div>
               </div>
