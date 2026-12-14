@@ -15,6 +15,61 @@ export type GridPhase = 1 | 3;
 export type RoofCondition = "good" | "reinforce";
 export type ObstacleType = "water_tank" | "tree" | "vent" | "skylight" | "solar_heater" | "ac_unit";
 export type PanelOrientation = "portrait" | "landscape";
+export type GroundTreeSize = "small" | "medium" | "large";
+export type EquipmentKey = "inverter" | "battery" | "loadBox" | "meter" | "evnPole";
+
+export type PlacedGroundTree = {
+  id: string;
+  x: number; // world X relative to house center (m)
+  y: number; // world Y relative to house center (m)
+  size: GroundTreeSize;
+  heightM: number;
+  crownM: number;
+  label: string;
+};
+
+export type EquipmentPositions = Record<EquipmentKey, { x: number; y: number }>;
+
+export const GROUND_TREE_PRESETS: Record<
+  GroundTreeSize,
+  { label: string; shortLabel: string; heightM: number; crownM: number; description: string }
+> = {
+  small: {
+    label: "Cây nhỏ (Cao 4,0m)",
+    shortLabel: "Cây nhỏ 4m",
+    heightM: 4.0,
+    crownM: 2.2,
+    description: "Cây cảnh / cây ăn trái thấp, có thể che mái nhà 1 tầng.",
+  },
+  medium: {
+    label: "Cây vừa (Cao 6,8m)",
+    shortLabel: "Cây vừa 6.8m",
+    heightM: 6.8,
+    crownM: 3.4,
+    description: "Cây bóng mát trung bình, đổ bóng lên mái nhà 1–2 tầng.",
+  },
+  large: {
+    label: "Cây lớn / Cổ thụ (Cao 10,2m)",
+    shortLabel: "Cây lớn 10m",
+    heightM: 10.2,
+    crownM: 4.8,
+    description: "Tán rộng cao vút, đổ bóng dài qua mái nhà 2–3 tầng lúc sáng/chiều.",
+  },
+};
+
+export function getDefaultEquipmentPositions(roof: RoofConfig): EquipmentPositions {
+  const hl = roof.lengthM / 2;
+  const hw = roof.widthM / 2;
+  const wallX = hl + 0.35;
+  const spreadY = Math.max(hw * 0.85, 2.75);
+  return {
+    battery: { x: Number(wallX.toFixed(2)), y: Number((-spreadY).toFixed(2)) },
+    inverter: { x: Number(wallX.toFixed(2)), y: -0.1 },
+    loadBox: { x: Number(wallX.toFixed(2)), y: Number(spreadY.toFixed(2)) },
+    meter: { x: Number((hl + 2.85).toFixed(2)), y: Number((spreadY * 0.48).toFixed(2)) },
+    evnPole: { x: Number((hl + 5.35).toFixed(2)), y: Number((spreadY * 0.92).toFixed(2)) },
+  };
+}
 
 export type RoofConfig = {
   roofType: RoofType;
@@ -727,8 +782,10 @@ export function analyzeRoofLayout(
   obstacles: PlacedObstacle[],
   panelModel: SolarPanelModel,
   simHour = 13,
+  groundTrees: PlacedGroundTree[] = [],
 ): LayoutAnalysis {
   const shadowVec = getSunShadowVector(simHour, roof.direction);
+  const eaveZ = roof.roofType === "san" ? 3.05 : Math.max(2.95, roof.floors * 2.95);
   const statuses: Record<string, PanelStatus> = {};
   let conflictCount = 0;
   let shadedCount = 0;
@@ -759,6 +816,26 @@ export function analyzeRoofLayout(
         const sd = obs.depthM + Math.abs(shadowVec.dy * obs.heightM * 0.5);
         if (rectsOverlap(p.x, p.y, fp.w, fp.d, sx, sy, sw, sd, 0.08)) {
           shaded = true;
+        }
+      }
+    }
+
+    // Check shadows projected onto roof from nearby tall ground trees!
+    if (shadowVec.isDay && groundTrees.length > 0) {
+      const panelRoofZ = eaveZ + getRoofSurfaceDeltaZ(roof, p.x, p.y);
+      const pWorldX = p.x - roof.lengthM / 2;
+      const pWorldY = p.y - roof.widthM / 2;
+      for (const gt of groundTrees) {
+        const aboveRoof = gt.heightM - panelRoofZ;
+        if (aboveRoof > 0.35) {
+          const castDist = aboveRoof * 0.72;
+          const shCenterX = gt.x + shadowVec.dx * castDist;
+          const shCenterY = gt.y + shadowVec.dy * castDist;
+          const shRadius = gt.crownM * 0.54;
+          const dist = Math.hypot(pWorldX - shCenterX, pWorldY - shCenterY);
+          if (dist < shRadius + Math.max(fp.w, fp.d) * 0.35) {
+            shaded = true;
+          }
         }
       }
     }

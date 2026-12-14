@@ -17,7 +17,11 @@ import {
   Leaf,
   MapPin,
   Minus,
+  Move,
+  Pause,
+  Play,
   Plus,
+  RotateCcw,
   RotateCw,
   Send,
   ShieldCheck,
@@ -36,6 +40,8 @@ import {
   BATTERY_CATALOG,
   calculateDesignEconomics,
   DIRECTION_META,
+  getDefaultEquipmentPositions,
+  GROUND_TREE_PRESETS,
   INVERTER_CATALOG,
   OBSTACLE_CATALOG,
   PANEL_CATALOG,
@@ -43,11 +49,15 @@ import {
   REGION_ZONES,
   ROOF_SHAPES,
   ROOF_TYPES,
+  type EquipmentKey,
+  type EquipmentPositions,
   type GridPhase,
+  type GroundTreeSize,
   type HouseDirection,
   type MountStyle,
   type ObstacleType,
   type PanelOrientation,
+  type PlacedGroundTree,
   type PlacedObstacle,
   type PlacedPanel,
   type RegionZone,
@@ -94,6 +104,26 @@ const INITIAL_OBSTACLES: PlacedObstacle[] = [
   },
 ];
 
+const INITIAL_GROUND_TREES: PlacedGroundTree[] = [
+  {
+    id: "gtree-init-1",
+    x: -6.8,
+    y: 1.8,
+    size: "large",
+    heightM: GROUND_TREE_PRESETS.large.heightM,
+    crownM: GROUND_TREE_PRESETS.large.crownM,
+    label: "Cây lớn",
+  },
+];
+
+const EQUIPMENT_LABELS: Record<EquipmentKey, string> = {
+  inverter: "Biến tần Inverter",
+  battery: "Pin lưu trữ Lithium",
+  loadBox: "Tủ điện nhà",
+  meter: "Công tơ 2 chiều EVN",
+  evnPole: "Trụ điện EVN",
+};
+
 const DIRECTIONS_ORDER: HouseDirection[] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
 const ELEC_TYPE_OPTIONS: { id: ElectricityType; label: string }[] = [
@@ -116,13 +146,19 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
   const [includeTwoWayMeter, setIncludeTwoWayMeter] = useState<boolean>(true);
 
   const [obstacles, setObstacles] = useState<PlacedObstacle[]>(INITIAL_OBSTACLES);
+  const [groundTrees, setGroundTrees] = useState<PlacedGroundTree[]>(INITIAL_GROUND_TREES);
+  const [equipmentPos, setEquipmentPos] = useState<EquipmentPositions>(() =>
+    getDefaultEquipmentPositions(INITIAL_ROOF),
+  );
   const [panels, setPanels] = useState<PlacedPanel[]>(() =>
     autoFillRoofPanels(INITIAL_ROOF, INITIAL_OBSTACLES, PANEL_CATALOG[0], "portrait", 12),
   );
   const [selected, setSelected] = useState<SelectedItem>(null);
 
-  // Simulation controls
+  // Simulation & 24h Demo Video controls
   const [simHour, setSimHour] = useState<number>(12);
+  const [isPlaying24h, setIsPlaying24h] = useState<boolean>(false);
+  const [playSpeed, setPlaySpeed] = useState<0.5 | 1 | 2>(1);
   const [gridOutage, setGridOutage] = useState<boolean>(false);
   const [showWiring, setShowWiring] = useState<boolean>(true);
 
@@ -150,8 +186,8 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
   );
 
   const analysis = useMemo(
-    () => analyzeRoofLayout(roof, panels, obstacles, panelModel, simHour),
-    [roof, panels, obstacles, panelModel, simHour],
+    () => analyzeRoofLayout(roof, panels, obstacles, panelModel, simHour, groundTrees),
+    [roof, panels, obstacles, panelModel, simHour, groundTrees],
   );
 
   const inverterModel = useMemo(() => {
@@ -278,6 +314,25 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
     monthlyBillStr,
   ]);
 
+  // Smooth 24h Timelapse Demo Video loop
+  useEffect(() => {
+    if (!isPlaying24h) return;
+    let rafId = 0;
+    let lastTs = performance.now();
+    const tick = (now: number) => {
+      const dtSec = Math.min(0.1, (now - lastTs) / 1000);
+      lastTs = now;
+      // At 1x speed: 24 hours completes in ~18 seconds (1.33 hours/sec)
+      setSimHour((prev) => {
+        const next = prev + dtSec * 1.35 * playSpeed;
+        return next >= 24 ? next - 24 : next;
+      });
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isPlaying24h, playSpeed]);
+
   // Keyboard shortcuts: R to rotate selected panel, Delete to remove selected item
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -288,10 +343,14 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
         e.preventDefault();
         if (selected.kind === "panel") {
           setPanels((prev) => prev.filter((p) => p.id !== selected.id));
-        } else {
+          setSelected(null);
+        } else if (selected.kind === "obstacle") {
           setObstacles((prev) => prev.filter((o) => o.id !== selected.id));
+          setSelected(null);
+        } else if (selected.kind === "ground_tree") {
+          setGroundTrees((prev) => prev.filter((t) => t.id !== selected.id));
+          setSelected(null);
         }
-        setSelected(null);
       } else if ((e.key === "r" || e.key === "R") && selected.kind === "panel") {
         e.preventDefault();
         setPanels((prev) =>
@@ -369,9 +428,60 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
       setSelected(null);
       return;
     }
+    if (selected?.kind === "ground_tree") {
+      setGroundTrees((prev) => prev.filter((t) => t.id !== selected.id));
+      setSelected(null);
+      return;
+    }
     if (panels.length > 0) {
       setPanels((prev) => prev.slice(0, -1));
     }
+  }
+
+  function handleAddGroundTree(size: GroundTreeSize) {
+    const preset = GROUND_TREE_PRESETS[size];
+    const hl = roof.lengthM / 2;
+    const hw = roof.widthM / 2;
+    const spots: [number, number][] = [
+      [-hl - 2.0, 1.5],
+      [-hl - 1.8, -1.8],
+      [-1.5, hw + 2.2],
+      [1.2, -hw - 2.2],
+    ];
+    const [sx, sy] = spots[groundTrees.length % spots.length];
+    const newTree: PlacedGroundTree = {
+      id: `gtree-${size}-${Date.now().toString(36)}`,
+      x: Number((sx + (Math.random() - 0.5) * 0.8).toFixed(2)),
+      y: Number((sy + (Math.random() - 0.5) * 0.8).toFixed(2)),
+      size,
+      heightM: preset.heightM,
+      crownM: preset.crownM,
+      label: size === "large" ? "Cây lớn" : size === "medium" ? "Cây vừa" : "Cây nhỏ",
+    };
+    setGroundTrees((prev) => [...prev, newTree]);
+    setSelected({ kind: "ground_tree", id: newTree.id });
+  }
+
+  function handleResizeGroundTree(id: string, size: GroundTreeSize) {
+    const preset = GROUND_TREE_PRESETS[size];
+    setGroundTrees((prev) =>
+      prev.map((t) =>
+        t.id === id
+          ? {
+              ...t,
+              size,
+              heightM: preset.heightM,
+              crownM: preset.crownM,
+              label: size === "large" ? "Cây lớn" : size === "medium" ? "Cây vừa" : "Cây nhỏ",
+            }
+          : t,
+      ),
+    );
+  }
+
+  function handleResetEquipmentPositions() {
+    setEquipmentPos(getDefaultEquipmentPositions(roof));
+    if (selected?.kind === "equipment") setSelected(null);
   }
 
   function handleRotatePanel() {
@@ -662,7 +772,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
               }`}
             >
               <TreePine className="h-3.5 w-3.5" aria-hidden />
-              3. Vật cản ({obstacles.length})
+              3. Cây &amp; Vật cản ({obstacles.length + groundTrees.length})
             </button>
           </div>
 
@@ -1104,20 +1214,100 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
 
             {activeTab === "obstacles" && (
               <>
+                {/* A. Ground Trees Near House (Small / Medium / Large) */}
                 <div>
-                  <p className="text-xs font-extrabold tracking-wide text-slate-700 uppercase">
-                    Thêm chướng ngại vật lên mái 3D
+                  <p className="text-xs font-extrabold tracking-wide text-emerald-800 uppercase">
+                    Cây cối gần nhà (Kéo thả trên sân 3D)
                   </p>
                   <p className="mt-1 text-[11px] text-slate-500">
-                    Bấm để đặt lên mái, sau đó <strong>kéo thả trực tiếp trên mô hình 3D</strong>. Hệ thống tự tính bóng đổ!
+                    Thêm cây to/vừa/nhỏ quanh nhà để kiểm tra bóng đổ thực tế lên mái khi chạy <strong>Demo 24h</strong>.
                   </p>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    {OBSTACLE_CATALOG.map((obs) => (
+                  <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+                    {(["small", "medium", "large"] as GroundTreeSize[]).map((sz) => {
+                      const pr = GROUND_TREE_PRESETS[sz];
+                      return (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => handleAddGroundTree(sz)}
+                          className="flex flex-col items-center rounded-xl border border-emerald-200 bg-emerald-50/70 p-2 text-center transition hover:border-emerald-500 hover:bg-emerald-100"
+                        >
+                          <TreePine className="h-4 w-4 text-emerald-700" aria-hidden />
+                          <span className="mt-1 text-[11px] font-extrabold text-emerald-900">
+                            + {pr.shortLabel}
+                          </span>
+                          <span className="text-[10px] text-emerald-700">Tán {pr.crownM}m</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {groundTrees.length > 0 && (
+                    <ul className="mt-2.5 space-y-1.5">
+                      {groundTrees.map((gt) => {
+                        const isSel = selected?.kind === "ground_tree" && selected.id === gt.id;
+                        return (
+                          <li
+                            key={gt.id}
+                            className={`rounded-lg border px-2.5 py-2 text-xs ${
+                              isSel ? "border-sky-500 bg-sky-50" : "border-slate-200 bg-white"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setSelected({ kind: "ground_tree", id: gt.id })}
+                                className="flex-1 text-left font-bold text-slate-800"
+                              >
+                                {gt.label} ({gt.heightM}m)
+                              </button>
+                              <div className="flex items-center gap-1">
+                                {(["small", "medium", "large"] as GroundTreeSize[]).map((sz) => (
+                                  <button
+                                    key={sz}
+                                    type="button"
+                                    onClick={() => handleResizeGroundTree(gt.id, sz)}
+                                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                                      gt.size === sz
+                                        ? "bg-emerald-600 text-white"
+                                        : "bg-slate-100 text-slate-600 hover:bg-emerald-100"
+                                    }`}
+                                  >
+                                    {sz === "small" ? "Nhỏ" : sz === "medium" ? "Vừa" : "Lớn"}
+                                  </button>
+                                ))}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setGroundTrees((prev) => prev.filter((t) => t.id !== gt.id));
+                                    if (isSel) setSelected(null);
+                                  }}
+                                  aria-label={`Xóa ${gt.label}`}
+                                  className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+
+                {/* B. Roof Obstacles */}
+                <div className="border-t border-slate-200 pt-3">
+                  <p className="text-xs font-extrabold tracking-wide text-slate-700 uppercase">
+                    Vật cản trên mái nhà ({obstacles.length})
+                  </p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {OBSTACLE_CATALOG.filter((o) => o.type !== "tree").map((obs) => (
                       <button
                         key={obs.type}
                         type="button"
                         onClick={() => handleAddObstacle(obs.type)}
-                        className="flex flex-col items-start rounded-xl border border-slate-200 bg-white p-2.5 text-left transition hover:border-khoatom-blue hover:bg-blue-50/60"
+                        className="flex flex-col items-start rounded-xl border border-slate-200 bg-white p-2 text-left transition hover:border-khoatom-blue hover:bg-blue-50/60"
                       >
                         <div className="flex w-full items-center justify-between">
                           <span className="text-xs font-extrabold text-slate-900">{obs.shortLabel}</span>
@@ -1129,38 +1319,15 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                       </button>
                     ))}
                   </div>
-                </div>
 
-                <div className="border-t border-slate-200 pt-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-slate-700">
-                      Đang có trên mái ({obstacles.length})
-                    </span>
-                    {obstacles.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setObstacles([]);
-                          setSelected(null);
-                        }}
-                        className="text-[11px] font-bold text-red-600 hover:underline"
-                      >
-                        Xóa tất cả
-                      </button>
-                    )}
-                  </div>
-                  {obstacles.length === 0 ? (
-                    <p className="mt-2 rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-500">
-                      Chưa có chướng ngại vật nào. Mái thoáng 100%!
-                    </p>
-                  ) : (
-                    <ul className="mt-2 space-y-1.5">
+                  {obstacles.length > 0 && (
+                    <ul className="mt-2.5 space-y-1.5">
                       {obstacles.map((obs) => {
                         const isSel = selected?.kind === "obstacle" && selected.id === obs.id;
                         return (
                           <li
                             key={obs.id}
-                            className={`flex items-center justify-between rounded-lg border px-2.5 py-2 text-xs ${
+                            className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-xs ${
                               isSel ? "border-sky-500 bg-sky-50" : "border-slate-200 bg-white"
                             }`}
                           >
@@ -1190,6 +1357,25 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                       })}
                     </ul>
                   )}
+                </div>
+
+                {/* C. Movable Equipment Guide & Reset */}
+                <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-xs">
+                  <p className="flex items-center gap-1.5 font-extrabold text-khoatom-blue">
+                    <Move className="h-3.5 w-3.5" aria-hidden />
+                    Di dời Thiết bị điện trực tiếp trên 3D
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                    Kéo trực tiếp <strong>Trụ điện EVN, Công tơ 2 chiều, Inverter, Pin lưu trữ</strong> và <strong>Tủ điện nhà</strong> đến vị trí đúng thực tế nhà bạn — dây điện &amp; mũi tên sẽ tự nối theo!
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleResetEquipmentPositions}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-khoatom-blue hover:bg-blue-100"
+                  >
+                    <RotateCcw className="h-3 w-3" aria-hidden />
+                    Đặt lại vị trí thiết bị chuẩn
+                  </button>
                 </div>
               </>
             )}
@@ -1243,7 +1429,9 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                     ? "Xóa tấm chọn"
                     : selected?.kind === "obstacle"
                       ? "Xóa vật cản"
-                      : "Xóa bớt 1 tấm"}
+                      : selected?.kind === "ground_tree"
+                        ? "Xóa cây chọn"
+                        : "Xóa bớt 1 tấm"}
                 </button>
               </div>
 
@@ -1266,13 +1454,12 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setPanels([]);
-                    setSelected(null);
-                  }}
-                  className="rounded-xl px-2 py-1.5 text-[11px] font-bold text-slate-500 transition hover:bg-slate-100 hover:text-red-600"
+                  onClick={handleResetEquipmentPositions}
+                  title="Đặt lại vị trí Trụ điện, Công tơ, Inverter, Pin & Tủ điện"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-bold text-slate-600 transition hover:bg-slate-100"
                 >
-                  Xóa hết
+                  <RotateCcw className="h-3 w-3" aria-hidden />
+                  Vị trí tủ điện
                 </button>
               </div>
             </div>
@@ -1282,11 +1469,21 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                 Đang xếp: <strong className="text-slate-800">{panels.length} tấm pin</strong> ({economics.totalKwp.toFixed(2)} kWp)
                 {selectedPanelObj && (
                   <span className="ml-2 rounded-md bg-sky-50 px-2 py-0.5 font-bold text-sky-700">
-                    Đang chọn 1 tấm ({selectedPanelObj.orientation === "portrait" ? "Đặt dọc" : "Đặt ngang"}) • Nhấn R để xoay, Delete để xóa
+                    Đang chọn 1 tấm ({selectedPanelObj.orientation === "portrait" ? "Đặt dọc" : "Đặt ngang"}) • R xoay / Delete xóa
+                  </span>
+                )}
+                {selected?.kind === "equipment" && (
+                  <span className="ml-2 rounded-md bg-blue-50 px-2 py-0.5 font-bold text-khoatom-blue">
+                    Đang chọn: {EQUIPMENT_LABELS[selected.key]} — Kéo chuột để di dời vị trí
+                  </span>
+                )}
+                {selected?.kind === "ground_tree" && (
+                  <span className="ml-2 rounded-md bg-emerald-50 px-2 py-0.5 font-bold text-emerald-700">
+                    Đang chọn cây gần nhà — Kéo để di chuyển hoặc Delete để xóa
                   </span>
                 )}
               </span>
-              <span className="hidden sm:inline">Kéo nền để xoay 3D • Kéo trực tiếp tấm pin / vật cản trên mái</span>
+              <span className="hidden sm:inline">Kéo trực tiếp Pin, Cây, Trụ EVN, Công tơ, Inverter &amp; Pin lưu trữ</span>
             </div>
           </div>
 
@@ -1296,12 +1493,15 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
             roof={roof}
             panels={panels}
             obstacles={obstacles}
+            groundTrees={groundTrees}
+            equipmentPos={equipmentPos}
             panelModel={panelModel}
             inverter={inverterModel}
             battery={batteryModel}
             analysis={analysis}
             selected={selected}
             simHour={simHour}
+            isPlaying24h={isPlaying24h}
             showWiring={showWiring}
             powerFlow={powerFlow}
             onSelect={setSelected}
@@ -1311,46 +1511,58 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
             onMoveObstacle={(id, x, y) =>
               setObstacles((prev) => prev.map((o) => (o.id === id ? { ...o, x, y } : o)))
             }
+            onMoveGroundTree={(id, x, y) =>
+              setGroundTrees((prev) => prev.map((t) => (t.id === id ? { ...t, x, y } : t)))
+            }
+            onMoveEquipment={(key, x, y) =>
+              setEquipmentPos((prev) => ({ ...prev, [key]: { x, y } }))
+            }
           />
 
-          {/* Sun Time + Wire Color Key + Outage Simulation Bar */}
+          {/* 24h Demo Video Player + Sun Trajectory Slider + Outage Simulation Bar */}
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="grid gap-3 sm:grid-cols-12 sm:items-center">
-              <div className="sm:col-span-6">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-                  <label htmlFor="sim-hour" className="inline-flex items-center gap-1.5">
-                    <Sun className="h-4 w-4 text-amber-500" aria-hidden />
-                    Giờ nắng &amp; Chiều mũi tên dòng điện:
-                  </label>
-                  <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-extrabold text-amber-700 tabular-nums">
-                    {String(Math.floor(simHour)).padStart(2, "0")}:00{" "}
-                    {simHour >= 18 || simHour < 6
-                      ? "(Ban đêm)"
-                      : simHour >= 11 && simHour <= 14
-                        ? "(Nắng đỉnh)"
-                        : "(Ban ngày)"}
-                  </span>
-                </div>
-                <input
-                  id="sim-hour"
-                  type="range"
-                  min={6}
-                  max={22}
-                  step={1}
-                  value={simHour}
-                  onChange={(e) => setSimHour(Number(e.target.value))}
-                  className="mt-2 w-full accent-amber-500"
-                />
-                <div className="mt-1 flex justify-between text-[10px] font-semibold text-slate-400">
-                  <span>06:00 Sáng</span>
-                  <span>12:00 Trưa</span>
-                  <span>16:00 Chiều</span>
-                  <span>20:00 Tối</span>
-                  <span>22:00 Đêm</span>
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsPlaying24h((p) => !p)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold shadow-xs transition ${
+                    isPlaying24h
+                      ? "bg-amber-500 text-slate-950 hover:bg-amber-400"
+                      : "bg-khoatom-blue text-white hover:bg-khoatom-navy"
+                  }`}
+                >
+                  {isPlaying24h ? (
+                    <>
+                      <Pause className="h-3.5 w-3.5" aria-hidden />
+                      Tạm dừng Demo 24h
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-3.5 w-3.5" aria-hidden />
+                      Chạy Demo Mặt trời &amp; Bóng che 24h
+                    </>
+                  )}
+                </button>
+                <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-bold">
+                  {([0.5, 1, 2] as const).map((sp) => (
+                    <button
+                      key={sp}
+                      type="button"
+                      onClick={() => setPlaySpeed(sp)}
+                      className={`rounded-lg px-2 py-1 transition ${
+                        playSpeed === sp
+                          ? "bg-white text-khoatom-blue shadow-xs"
+                          : "text-slate-500 hover:text-slate-800"
+                      }`}
+                    >
+                      {sp}×
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-6">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setShowWiring((w) => !w)}
@@ -1361,7 +1573,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                   }`}
                 >
                   <Cable className="h-3.5 w-3.5" aria-hidden />
-                  {showWiring ? "Đang hiện dây & mũi tên" : "Hiện dây điện 3D"}
+                  {showWiring ? "Hiện dây & mũi tên" : "Bật dây điện 3D"}
                 </button>
                 <button
                   type="button"
@@ -1373,8 +1585,49 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                   }`}
                 >
                   <ZapOff className="h-3.5 w-3.5" aria-hidden />
-                  {gridOutage ? "Đang giả lập Mất điện EVN" : "Thử mất điện EVN"}
+                  {gridOutage ? "Đang Mất điện EVN" : "Thử mất điện EVN"}
                 </button>
+              </div>
+            </div>
+
+            {/* Continuous 24h Timeline Slider */}
+            <div>
+              <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                <label htmlFor="sim-hour" className="inline-flex items-center gap-1.5">
+                  <Sun className="h-4 w-4 text-amber-500" aria-hidden />
+                  Thanh thời gian 24h (Kéo để tua hướng nắng &amp; bóng đổ):
+                </label>
+                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-extrabold text-amber-700 tabular-nums">
+                  {String(Math.floor(simHour) % 24).padStart(2, "0")}:
+                  {String(Math.floor((simHour - Math.floor(simHour)) * 60)).padStart(2, "0")}{" "}
+                  {simHour >= 18.4 || simHour < 5.8
+                    ? "(Ban đêm)"
+                    : simHour >= 11 && simHour <= 14
+                      ? "(Nắng đỉnh)"
+                      : simHour < 11
+                        ? "(Buổi sáng)"
+                        : "(Buổi chiều)"}
+                </span>
+              </div>
+              <input
+                id="sim-hour"
+                type="range"
+                min={0}
+                max={23.75}
+                step={0.25}
+                value={simHour}
+                onChange={(e) => {
+                  setIsPlaying24h(false);
+                  setSimHour(Number(e.target.value));
+                }}
+                className="mt-2 w-full accent-amber-500"
+              />
+              <div className="mt-1 flex justify-between text-[10px] font-semibold text-slate-400">
+                <span>00:00 Đêm</span>
+                <span>06:00 Bình minh</span>
+                <span>12:00 Trưa</span>
+                <span>18:00 Hoàng hôn</span>
+                <span>23:45 Khuya</span>
               </div>
             </div>
 
