@@ -7,19 +7,27 @@ import {
 } from "./calculator";
 
 export type RoofType = "tole" | "ngoi" | "betong" | "san";
+export type RoofShape = "mono_1" | "gable_2" | "thai" | "nhat";
 export type MountStyle = "flush" | "steel_frame";
 export type HouseDirection = "S" | "SE" | "SW" | "E" | "W" | "NE" | "NW" | "N";
+export type RegionZone = "south_central" | "south" | "central" | "north";
+export type GridPhase = 1 | 3;
+export type RoofCondition = "good" | "reinforce";
 export type ObstacleType = "water_tank" | "tree" | "vent" | "skylight" | "solar_heater" | "ac_unit";
 export type PanelOrientation = "portrait" | "landscape";
 
 export type RoofConfig = {
   roofType: RoofType;
+  roofShape: RoofShape;
   lengthM: number; // X axis along ridge (m)
-  widthM: number; // Y axis along slope (m)
+  widthM: number; // Y axis along depth (m)
   slopeDeg: number; // 0..45 degrees
   floors: number; // 1..5 floors
   mountStyle: MountStyle;
   direction: HouseDirection;
+  region: RegionZone;
+  gridPhase: GridPhase;
+  roofCondition: RoofCondition;
 };
 
 export type SolarPanelModel = {
@@ -87,8 +95,8 @@ export type PlacedPanel = {
 export type PlacedObstacle = {
   id: string;
   type: ObstacleType;
-  x: number; // center X in meters
-  y: number; // center Y in meters
+  x: number;
+  y: number;
   widthM: number;
   depthM: number;
   heightM: number;
@@ -119,14 +127,14 @@ export const ROOF_TYPES: RoofTypeMeta[] = [
     label: "Mái Ngói (Đất nung / Ngói màu)",
     shortLabel: "Mái Ngói",
     description: "Dùng bát móc ngói Inox 304 chuyên dụng, đảm bảo kín nước tuyệt đối.",
-    defaultSlope: 26,
+    defaultSlope: 28,
     extraCostPerKwp: 650_000,
   },
   {
     id: "betong",
     label: "Mái Bê tông (Sân thượng bằng)",
     shortLabel: "Mái Bê tông",
-    description: "Bố trí chân đế bê tông đối trọng hoặc khung giàn tạo góc nghiêng thoát nước.",
+    description: "Chân đế bê tông đối trọng hoặc khung giàn tạo góc nghiêng thoát nước.",
     defaultSlope: 5,
     extraCostPerKwp: 900_000,
   },
@@ -134,10 +142,80 @@ export const ROOF_TYPES: RoofTypeMeta[] = [
     id: "san",
     label: "Lắp trên sân / chưa có mái",
     shortLabel: "Trên sân (Chưa mái)",
-    description: "Dựng khung giàn thép mạ kẽm cao 2,8–3,2m vừa tạo mái che mát vừa phát điện.",
+    description: "Dựng khung giàn thép mạ kẽm cao 3m vừa tạo mái che mát vừa phát điện.",
     defaultSlope: 10,
     extraCostPerKwp: 1_550_000,
     forceSteelFrame: true,
+  },
+];
+
+export type RoofShapeMeta = {
+  id: RoofShape;
+  label: string;
+  shortLabel: string;
+  defaultSlope: number;
+  description: string;
+};
+
+export const ROOF_SHAPES: RoofShapeMeta[] = [
+  {
+    id: "mono_1",
+    label: "Mái bằng / 1 mái dốc",
+    shortLabel: "1 mái / Mái bằng",
+    defaultSlope: 10,
+    description: "Một mặt phẳng nghiêng đều (nhà phố, sân thượng, xưởng, mái che).",
+  },
+  {
+    id: "gable_2",
+    label: "Mái 2 dốc (Mái chữ A)",
+    shortLabel: "2 mái (Chữ A)",
+    defaultSlope: 20,
+    description: "2 cánh mái đối xứng có nóc ở giữa, lắp pin được trên cả 2 mặt mái.",
+  },
+  {
+    id: "thai",
+    label: "Mái Thái (Dốc cao)",
+    shortLabel: "Mái Thái",
+    defaultSlope: 32,
+    description: "Kiến trúc chữ A dốc cao 28°–38°, đua mái rộng, thoát nước nhanh.",
+  },
+  {
+    id: "nhat",
+    label: "Mái Nhật (4 mặt vát)",
+    shortLabel: "Mái Nhật",
+    defaultSlope: 22,
+    description: "Mái tứ diện vát 4 chiều thanh thoát, thẩm mỹ cao cho biệt thự.",
+  },
+];
+
+export const REGION_ZONES: { id: RegionZone; label: string; shortLabel: string; sunHours: number; note: string }[] = [
+  {
+    id: "south_central",
+    label: "Nam Trung Bộ & Tây Nguyên (Khánh Hòa, Ninh Thuận...)",
+    shortLabel: "Nam Trung Bộ (4,7h)",
+    sunHours: 4.7,
+    note: "Bức xạ cao nhất cả nước (4,6–5,0 giờ nắng đỉnh/ngày).",
+  },
+  {
+    id: "south",
+    label: "Miền Nam & TP.HCM / Miền Tây",
+    shortLabel: "Miền Nam (4,4h)",
+    sunHours: 4.4,
+    note: "Nắng ổn định quanh năm (~4,3–4,5 giờ nắng đỉnh/ngày).",
+  },
+  {
+    id: "central",
+    label: "Miền Trung (Đà Nẵng, Huế, Nghệ An...)",
+    shortLabel: "Miền Trung (4,0h)",
+    sunHours: 4.0,
+    note: "Bức xạ khá tốt (~3,9–4,2 giờ nắng đỉnh/ngày).",
+  },
+  {
+    id: "north",
+    label: "Miền Bắc & Hà Nội",
+    shortLabel: "Miền Bắc (3,5h)",
+    sunHours: 3.5,
+    note: "Mạnh mùa hè (~3,3–3,7 giờ nắng đỉnh/ngày bình quân năm).",
   },
 ];
 
@@ -270,7 +348,7 @@ export const INVERTER_CATALOG: InverterModel[] = [
     phase: 1,
     unitPriceVnd: 12_800_000,
     warrantyYears: 5,
-    note: "Phù hợp hệ hòa lưới 3–6,5 kWp",
+    note: "Phù hợp hệ hòa lưới 1 pha 3–6,5 kWp",
   },
   {
     id: "huawei-8-ongrid",
@@ -281,7 +359,7 @@ export const INVERTER_CATALOG: InverterModel[] = [
     phase: 1,
     unitPriceVnd: 21_500_000,
     warrantyYears: 5,
-    note: "Hiệu suất 98,6%, bám tải thông minh",
+    note: "Hiệu suất 98,6%, bám tải thông minh 1 pha",
   },
   {
     id: "solis-10-ongrid-3p",
@@ -303,7 +381,7 @@ export const INVERTER_CATALOG: InverterModel[] = [
     phase: 3,
     unitPriceVnd: 34_000_000,
     warrantyYears: 5,
-    note: "Cho mái lớn 12–20 kWp",
+    note: "Cho mái lớn 12–20 kWp 3 pha",
   },
   {
     id: "deye-6-hybrid",
@@ -336,7 +414,7 @@ export const INVERTER_CATALOG: InverterModel[] = [
     phase: 1,
     unitPriceVnd: 32_500_000,
     warrantyYears: 5,
-    note: "Gánh tải mạnh, hỗ trợ cổng Gen/Smart Load",
+    note: "Gánh tải mạnh 1 pha, hỗ trợ cổng Gen/Smart Load",
   },
   {
     id: "deye-12-hybrid-3p",
@@ -402,7 +480,7 @@ export const BATTERY_CATALOG: BatteryPackModel[] = [
     modules: 1,
     unitPriceVnd: 22_000_000,
     backupHoursNote: "Dự phòng 4–6h cho tủ lạnh, Wi-Fi, đèn, quạt & 1 máy lạnh.",
-    cabinetColor: "#0f766e",
+    cabinetColor: "#ea580c",
   },
   {
     id: "gigabox-10",
@@ -417,7 +495,7 @@ export const BATTERY_CATALOG: BatteryPackModel[] = [
     modules: 1,
     unitPriceVnd: 38_500_000,
     backupHoursNote: "Phổ biến nhất gia đình: chạy 2 máy lạnh + thiết yếu xuyên đêm.",
-    cabinetColor: "#059669",
+    cabinetColor: "#f97316",
     popular: true,
   },
   {
@@ -433,7 +511,7 @@ export const BATTERY_CATALOG: BatteryPackModel[] = [
     modules: 1,
     unitPriceVnd: 48_500_000,
     backupHoursNote: "Tự chủ 85–95% điện ban đêm, 6.000 chu kỳ sạc xả.",
-    cabinetColor: "#047857",
+    cabinetColor: "#ea580c",
   },
   {
     id: "deye-16",
@@ -448,7 +526,7 @@ export const BATTERY_CATALOG: BatteryPackModel[] = [
     modules: 1,
     unitPriceVnd: 54_500_000,
     backupHoursNote: "Tủ đứng bánh xe gọn đẹp, dự phòng cả đêm cho biệt thự.",
-    cabinetColor: "#065f46",
+    cabinetColor: "#c2410c",
   },
   {
     id: "byd-20",
@@ -463,7 +541,7 @@ export const BATTERY_CATALOG: BatteryPackModel[] = [
     modules: 2,
     unitPriceVnd: 72_000_000,
     backupHoursNote: "Cắt đỉnh giờ cao điểm cho homestay, quán ăn, biệt thự lớn.",
-    cabinetColor: "#0d9488",
+    cabinetColor: "#ea580c",
   },
   {
     id: "byd-30",
@@ -478,7 +556,7 @@ export const BATTERY_CATALOG: BatteryPackModel[] = [
     modules: 3,
     unitPriceVnd: 102_000_000,
     backupHoursNote: "Dự phòng chuyên sâu cho cơ sở kinh doanh, trạm sạc, xưởng.",
-    cabinetColor: "#115e59",
+    cabinetColor: "#c2410c",
   },
 ];
 
@@ -558,23 +636,44 @@ export function getPanelFootprint(panel: SolarPanelModel, orientation: PanelOrie
 }
 
 export function getSlopeYieldFactor(slopeDeg: number): number {
-  // Optimal tilt around 12–15° for Central/South Vietnam
   const delta = Math.abs(slopeDeg - 13);
   return Math.max(0.84, Number((1 - delta * 0.0042).toFixed(3)));
 }
 
-/** Sun shadow vector on roof plane (dx, dy) per 1m obstacle height, given local hour (6..18) and house direction */
-export function getSunShadowVector(hour: number, direction: HouseDirection): { dx: number; dy: number; sunElevDeg: number; isDay: boolean } {
+/** Roof elevation Z above eave height at local (rx, ry) for all 4 roof shapes */
+export function getRoofSurfaceDeltaZ(roof: RoofConfig, rx: number, ry: number): number {
+  const slopeRad = (roof.slopeDeg * Math.PI) / 180;
+  const tanS = Math.tan(slopeRad);
+  const clampedX = Math.max(0, Math.min(roof.lengthM, rx));
+  const clampedY = Math.max(0, Math.min(roof.widthM, ry));
+
+  if (roof.roofType === "san" || roof.roofShape === "mono_1") {
+    return (roof.widthM - clampedY) * tanS;
+  }
+
+  if (roof.roofShape === "gable_2" || roof.roofShape === "thai") {
+    // Symmetric 2-slope gable with ridge at ry = widthM / 2
+    const distFromEdge = Math.min(clampedY, roof.widthM - clampedY);
+    return distFromEdge * tanS;
+  }
+
+  // Japanese Hip roof (4 sloped faces meeting at central ridge)
+  const distEdgeY = Math.min(clampedY, roof.widthM - clampedY);
+  const distEdgeX = Math.min(clampedX, roof.lengthM - clampedX);
+  return Math.min(distEdgeY, distEdgeX) * tanS;
+}
+
+export function getSunShadowVector(
+  hour: number,
+  direction: HouseDirection,
+): { dx: number; dy: number; sunElevDeg: number; isDay: boolean } {
   if (hour < 6 || hour > 18) {
     return { dx: 0, dy: 0, sunElevDeg: 0, isDay: false };
   }
-  const t = (hour - 6) / 12; // 0 at 6h, 0.5 at 12h, 1 at 18h
+  const t = (hour - 6) / 12;
   const sunElevDeg = Math.max(10, Math.sin(t * Math.PI) * 76);
-  // Sun azimuth: East (90°) at 6h -> South (180°) at 12h -> West (270°) at 18h
   const sunAzimuthDeg = 90 + t * 180;
-  // Relative azimuth vs roof facing direction
   const roofFacingDeg = DIRECTION_META[direction].azimuthDeg;
-  // Shadow points opposite sun azimuth
   const relShadowRad = ((sunAzimuthDeg + 180 - roofFacingDeg) * Math.PI) / 180;
   const shadowLenFactor = Math.min(2.1, 1 / Math.tan((sunElevDeg * Math.PI) / 180));
   return {
@@ -654,7 +753,6 @@ export function analyzeRoofLayout(
         overlappingObstacle = true;
       }
       if (shadowVec.isDay && obs.heightM > 0.45) {
-        // Approximate shadow footprint projected from obstacle top
         const sx = obs.x + shadowVec.dx * obs.heightM * 0.55;
         const sy = obs.y + shadowVec.dy * obs.heightM * 0.55;
         const sw = obs.widthM + Math.abs(shadowVec.dx * obs.heightM * 0.5);
@@ -710,7 +808,6 @@ export function analyzeRoofLayout(
   };
 }
 
-/** Auto-fill roof neatly avoiding all obstacles with safe perimeter setback */
 export function autoFillRoofPanels(
   roof: RoofConfig,
   obstacles: PlacedObstacle[],
@@ -719,10 +816,10 @@ export function autoFillRoofPanels(
   maxPanels = 40,
 ): PlacedPanel[] {
   const fp = getPanelFootprint(panelModel, orientation);
-  const marginX = 0.35;
-  const marginY = 0.35;
+  const marginX = roof.roofShape === "nhat" ? 0.65 : 0.35;
+  const marginY = roof.roofShape === "nhat" ? 0.55 : 0.35;
   const gapX = 0.08;
-  const gapY = 0.12;
+  const gapY = 0.14;
 
   const usableW = roof.lengthM - marginX * 2;
   const usableD = roof.widthM - marginY * 2;
@@ -760,12 +857,16 @@ export function autoFillRoofPanels(
   return placed;
 }
 
-export function recommendInverter(totalKwp: number, batteryKwh: number): InverterModel {
+export function recommendInverter(totalKwp: number, batteryKwh: number, gridPhase: GridPhase = 1): InverterModel {
   const wantHybrid = batteryKwh > 0;
-  const pool = INVERTER_CATALOG.filter((inv) => (wantHybrid ? inv.type === "hybrid" : inv.type === "ongrid"));
+  const byType = INVERTER_CATALOG.filter((inv) => (wantHybrid ? inv.type === "hybrid" : inv.type === "ongrid"));
   const targetKw = Math.max(5, totalKwp * 0.86);
-  const match = pool.find((inv) => inv.powerKw >= targetKw);
-  return match ?? pool[pool.length - 1];
+  // Prefer matching user's electrical phase if capacity allows
+  const phasePool = byType.filter((inv) => inv.phase === gridPhase);
+  const matchPhase = phasePool.find((inv) => inv.powerKw >= targetKw);
+  if (matchPhase) return matchPhase;
+  const matchAny = byType.find((inv) => inv.powerKw >= targetKw);
+  return matchAny ?? byType[byType.length - 1];
 }
 
 export type DesignEconomicsInput = {
@@ -823,28 +924,40 @@ export function calculateDesignEconomics(input: DesignEconomicsInput): DesignEco
 
   const totalKwp = Number(((panelCount * panelModel.watt) / 1000).toFixed(2));
   const roofMeta = ROOF_TYPES.find((r) => r.id === roof.roofType) ?? ROOF_TYPES[0];
+  const shapeMeta = ROOF_SHAPES.find((s) => s.id === roof.roofShape) ?? ROOF_SHAPES[0];
+  const regionMeta = REGION_ZONES.find((z) => z.id === roof.region) ?? REGION_ZONES[0];
   const dirMeta = DIRECTION_META[roof.direction];
   const slopeFactor = getSlopeYieldFactor(roof.slopeDeg);
   const shadingFactor = Math.max(0.65, 1 - shadingLossPct / 100);
-  const baseSunHours = electricityType === "industrial" ? 4.55 : electricityType === "business" ? 4.45 : 4.4;
-  const effectiveSunHours = Number((baseSunHours * dirMeta.yieldFactor * slopeFactor * shadingFactor).toFixed(2));
+  const effectiveSunHours = Number(
+    (regionMeta.sunHours * dirMeta.yieldFactor * slopeFactor * shadingFactor).toFixed(2),
+  );
 
   const dailyKwh = Number((totalKwp * effectiveSunHours).toFixed(1));
   const monthlyKwh = Math.round(dailyKwh * 30);
   const yearlyKwh = Math.round(dailyKwh * 365);
 
-  // Detailed Turnkey Cost Breakdown (aligned with KHOATOM 2026 quotation standard)
   const panelsCost = panelCount * panelModel.unitPriceVnd;
   const inverterCost = panelCount > 0 ? inverter.unitPriceVnd : 0;
   const batteryCost = battery.kwh > 0 ? battery.unitPriceVnd : 0;
 
   const isSteelFrame = roof.mountStyle === "steel_frame" || Boolean(roofMeta.forceSteelFrame);
   const baseRailPerKwp = 1_450_000;
-  const steelFrameAddonPerKwp =
-    roof.roofType === "san" ? 0 : isSteelFrame ? 1_250_000 : 0;
+  const steelFrameAddonPerKwp = roof.roofType === "san" ? 0 : isSteelFrame ? 1_250_000 : 0;
+  const shapeAddonPerKwp =
+    roof.roofShape === "thai" ? 350_000 : roof.roofShape === "nhat" ? 400_000 : roof.roofShape === "gable_2" ? 150_000 : 0;
+  const reinforceAddonPerKwp = roof.roofCondition === "reinforce" ? 350_000 : 0;
+
   const mountingCost =
     panelCount > 0
-      ? Math.round(totalKwp * (baseRailPerKwp + roofMeta.extraCostPerKwp + steelFrameAddonPerKwp))
+      ? Math.round(
+          totalKwp *
+            (baseRailPerKwp +
+              roofMeta.extraCostPerKwp +
+              steelFrameAddonPerKwp +
+              shapeAddonPerKwp +
+              reinforceAddonPerKwp),
+        )
       : 0;
 
   const auxElectricalCost =
@@ -863,7 +976,7 @@ export function calculateDesignEconomics(input: DesignEconomicsInput): DesignEco
       amountVnd: panelsCost,
     },
     {
-      label: `Biến tần ${inverter.brand} ${inverter.powerKw}kW`,
+      label: `Biến tần ${inverter.brand} ${inverter.powerKw}kW (${inverter.phase} pha)`,
       spec: `${inverter.model} • BH ${inverter.warrantyYears} năm`,
       amountVnd: inverterCost,
     },
@@ -880,26 +993,32 @@ export function calculateDesignEconomics(input: DesignEconomicsInput): DesignEco
   lineItems.push(
     {
       label: isSteelFrame
-        ? `Khung giàn thép mạ kẽm & Ray nhôm (${roofMeta.shortLabel})`
-        : `Hệ khung ray nhôm & phụ kiện ốp sát ${roofMeta.shortLabel}`,
-      spec: `Dốc ${roof.slopeDeg}° • Diện tích mái ${roof.lengthM}×${roof.widthM}m`,
+        ? `Khung giàn thép mạ kẽm & Ray nhôm (${roofMeta.shortLabel} • ${shapeMeta.shortLabel})`
+        : `Hệ khung ray nhôm ốp sát (${roofMeta.shortLabel} • ${shapeMeta.shortLabel})`,
+      spec: `Dốc ${roof.slopeDeg}° • Mái ${roof.lengthM}×${roof.widthM}m${roof.roofCondition === "reinforce" ? " • Có gia cố xà gồ" : ""}`,
       amountVnd: mountingCost,
     },
     {
-      label: "Tủ điện AC/DC, chống sét SPD, cáp DC & vật tư phụ",
-      spec: battery.kwh > 0 ? "Gồm ATS chuyển mạch <10ms & vật tư phụ 200k/kWp" : "Gồm CB chống sét & vật tư phụ 200k/kWp",
+      label: "Tủ điện AC/DC, chống sét SPD, cáp DC đỏ/đen & vật tư phụ",
+      spec:
+        battery.kwh > 0
+          ? "Gồm ATS chuyển mạch <10ms & vật tư phụ 200k/kWp"
+          : "Gồm CB chống sét & vật tư phụ 200k/kWp",
       amountVnd: auxElectricalCost,
     },
     {
       label: `Thi công lắp đặt, vận chuyển & nghiệm thu (Nhà ${roof.floors} tầng)`,
-      spec: roof.floors >= 3 ? `Gồm phụ phí tời kéo thiết bị lên tầng ${roof.floors}` : "Thi công trọn gói chuẩn an toàn điện",
+      spec:
+        roof.floors >= 3
+          ? `Gồm phụ phí tời kéo thiết bị lên tầng ${roof.floors}`
+          : "Thi công trọn gói chuẩn an toàn điện",
       amountVnd: installLaborCost,
     },
   );
 
   if (includeTwoWayMeter && panelCount > 0) {
     lineItems.push({
-      label: "Lắp đặt & kiểm định đồng hồ 2 chiều",
+      label: `Lắp đặt & kiểm định đồng hồ 2 chiều EVN (${roof.gridPhase} pha)`,
       spec: "Hồ sơ đấu nối & kiểm định đồng hồ EVN",
       amountVnd: meterCost,
     });
@@ -907,7 +1026,6 @@ export function calculateDesignEconomics(input: DesignEconomicsInput): DesignEco
 
   const totalInvestmentVnd = lineItems.reduce((sum, item) => sum + item.amountVnd, 0);
 
-  // Monthly Savings based on EVN QĐ 2892/QĐ-BCT
   const vat = EVN_QD_2892.vatRate;
   const dayRatio = Math.min(0.85, Math.max(0.15, daytimeRatioPct / 100));
   const tiers = EVN_QD_2892.residentialTiers.map((t) => ({ maxKwh: t.maxKwh, price: t.price }));
@@ -956,7 +1074,6 @@ export function calculateDesignEconomics(input: DesignEconomicsInput): DesignEco
 
   const yearlySavingsVnd = monthlySavingsVnd * 12;
 
-  // 25-year cashflow projection (4%/yr electricity escalation, 0.5%/yr panel degradation)
   let cumulative = 0;
   let paybackYears: number | null = null;
   let cum25 = 0;

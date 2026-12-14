@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   BatteryCharging,
@@ -9,14 +9,18 @@ import {
   Calculator,
   CheckCircle2,
   Compass,
+  CopyPlus,
   Cpu,
   FileDown,
   Home,
   Layers,
   Leaf,
+  MapPin,
+  Minus,
   Plus,
   RotateCw,
   Send,
+  ShieldCheck,
   Sparkles,
   Sun,
   Trash2,
@@ -36,14 +40,20 @@ import {
   OBSTACLE_CATALOG,
   PANEL_CATALOG,
   recommendInverter,
+  REGION_ZONES,
+  ROOF_SHAPES,
   ROOF_TYPES,
+  type GridPhase,
   type HouseDirection,
   type MountStyle,
   type ObstacleType,
   type PanelOrientation,
   type PlacedObstacle,
   type PlacedPanel,
+  type RegionZone,
+  type RoofCondition,
   type RoofConfig,
+  type RoofShape,
   type RoofType,
 } from "@/lib/solar-roof-catalog";
 import {
@@ -59,12 +69,16 @@ type ControlTab = "roof" | "equipment" | "obstacles";
 
 const INITIAL_ROOF: RoofConfig = {
   roofType: "tole",
+  roofShape: "mono_1",
   lengthM: 10,
   widthM: 6,
   slopeDeg: 12,
   floors: 2,
   mountStyle: "flush",
   direction: "S",
+  region: "south_central",
+  gridPhase: 1,
+  roofCondition: "good",
 };
 
 const INITIAL_OBSTACLES: PlacedObstacle[] = [
@@ -117,7 +131,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
   const [electricityType, setElectricityType] = useState<ElectricityType>("residential");
   const [daytimeRatioPct, setDaytimeRatioPct] = useState<number>(45);
 
-  // Lead submit modal / inline box
+  // Lead submit state
   const [showLeadBox, setShowLeadBox] = useState<boolean>(false);
   const [leadName, setLeadName] = useState<string>("");
   const [leadPhone, setLeadPhone] = useState<string>("");
@@ -142,10 +156,13 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
 
   const inverterModel = useMemo(() => {
     if (autoInverter) {
-      return recommendInverter(analysis.totalKwp, batteryModel.kwh);
+      return recommendInverter(analysis.totalKwp, batteryModel.kwh, roof.gridPhase);
     }
-    return INVERTER_CATALOG.find((i) => i.id === manualInverterId) ?? recommendInverter(analysis.totalKwp, batteryModel.kwh);
-  }, [autoInverter, manualInverterId, analysis.totalKwp, batteryModel.kwh]);
+    return (
+      INVERTER_CATALOG.find((i) => i.id === manualInverterId) ??
+      recommendInverter(analysis.totalKwp, batteryModel.kwh, roof.gridPhase)
+    );
+  }, [autoInverter, manualInverterId, analysis.totalKwp, batteryModel.kwh, roof.gridPhase]);
 
   const economics = useMemo(
     () =>
@@ -188,13 +205,17 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
       (1 - analysis.shadingLossPct / 100);
     const solarKw = Number(Math.max(0, rawSolarKw).toFixed(2));
 
-    // Realistic household load curve (higher in evening 18h-22h and midday AC)
     const baseLoadKw = Math.max(0.8, ((Number(monthlyBillStr) || 3_000_000) / 3_000_000) * 1.45);
     const timeMult =
-      simHour >= 18 && simHour <= 22 ? 1.55 : simHour >= 11 && simHour <= 15 ? 1.15 : simHour >= 6 && simHour < 11 ? 0.85 : 0.55;
+      simHour >= 18 && simHour <= 22
+        ? 1.55
+        : simHour >= 11 && simHour <= 15
+          ? 1.15
+          : simHour >= 6 && simHour < 11
+            ? 0.85
+            : 0.55;
     const loadKw = Number((baseLoadKw * timeMult).toFixed(2));
 
-    // On-grid suffers Anti-Islanding shutdown when EVN grid fails
     if (gridOutage && !isHybrid) {
       return {
         solarKw: 0,
@@ -257,33 +278,116 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
     monthlyBillStr,
   ]);
 
+  // Keyboard shortcuts: R to rotate selected panel, Delete to remove selected item
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (!selected) return;
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        if (selected.kind === "panel") {
+          setPanels((prev) => prev.filter((p) => p.id !== selected.id));
+        } else {
+          setObstacles((prev) => prev.filter((o) => o.id !== selected.id));
+        }
+        setSelected(null);
+      } else if ((e.key === "r" || e.key === "R") && selected.kind === "panel") {
+        e.preventDefault();
+        setPanels((prev) =>
+          prev.map((p) =>
+            p.id === selected.id
+              ? { ...p, orientation: p.orientation === "portrait" ? "landscape" : "portrait" }
+              : p,
+          ),
+        );
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selected]);
+
   function handleRoofTypeChange(nextType: RoofType) {
     const meta = ROOF_TYPES.find((r) => r.id === nextType) ?? ROOF_TYPES[0];
     setRoof((prev) => ({
       ...prev,
       roofType: nextType,
+      roofShape: nextType === "san" ? "mono_1" : prev.roofShape,
       slopeDeg: meta.defaultSlope,
       mountStyle: meta.forceSteelFrame ? "steel_frame" : prev.mountStyle,
     }));
   }
 
-  function handleAutoFill() {
-    const nextPanels = autoFillRoofPanels(roof, obstacles, panelModel, panelOrientation, 40);
+  function handleRoofShapeChange(nextShape: RoofShape) {
+    const meta = ROOF_SHAPES.find((s) => s.id === nextShape) ?? ROOF_SHAPES[0];
+    setRoof((prev) => ({
+      ...prev,
+      roofShape: nextShape,
+      roofType: prev.roofType === "san" && nextShape !== "mono_1" ? "ngoi" : prev.roofType,
+      slopeDeg: meta.defaultSlope,
+    }));
+  }
+
+  function handleAutoFill(orient: PanelOrientation = panelOrientation) {
+    setPanelOrientation(orient);
+    const nextPanels = autoFillRoofPanels(roof, obstacles, panelModel, orient, 40);
     setPanels(nextPanels);
     setSelected(null);
   }
 
-  function handleAddPanel() {
-    const centerX = Number((roof.lengthM / 2 + (Math.random() - 0.5) * 1.4).toFixed(2));
-    const centerY = Number((roof.widthM / 2 + (Math.random() - 0.5) * 1.2).toFixed(2));
+  function handleAddPanel(orient: PanelOrientation = panelOrientation) {
+    const base =
+      selected?.kind === "panel"
+        ? panels.find((p) => p.id === selected.id)
+        : panels[panels.length - 1];
+    const targetX = base ? base.x + 1.25 : roof.lengthM / 2;
+    const targetY = base ? base.y : roof.widthM / 2;
+    const clampedX =
+      targetX > roof.lengthM - 0.8
+        ? Number(Math.max(0.8, Math.min(roof.lengthM - 0.8, roof.lengthM * 0.3 + Math.random() * 2)).toFixed(2))
+        : Number(targetX.toFixed(2));
+    const clampedY = Number(Math.max(0.8, Math.min(roof.widthM - 0.8, targetY)).toFixed(2));
+
     const newPanel: PlacedPanel = {
       id: `pv-${Date.now().toString(36)}-${Math.floor(Math.random() * 999)}`,
-      x: Math.max(0.8, Math.min(roof.lengthM - 0.8, centerX)),
-      y: Math.max(0.8, Math.min(roof.widthM - 0.8, centerY)),
-      orientation: panelOrientation,
+      x: clampedX,
+      y: clampedY,
+      orientation: orient,
     };
     setPanels((prev) => [...prev, newPanel]);
     setSelected({ kind: "panel", id: newPanel.id });
+  }
+
+  function handleRemoveOnePanel() {
+    if (selected?.kind === "panel") {
+      setPanels((prev) => prev.filter((p) => p.id !== selected.id));
+      setSelected(null);
+      return;
+    }
+    if (selected?.kind === "obstacle") {
+      setObstacles((prev) => prev.filter((o) => o.id !== selected.id));
+      setSelected(null);
+      return;
+    }
+    if (panels.length > 0) {
+      setPanels((prev) => prev.slice(0, -1));
+    }
+  }
+
+  function handleRotatePanel() {
+    if (selected?.kind === "panel") {
+      setPanels((prev) =>
+        prev.map((p) =>
+          p.id === selected.id
+            ? { ...p, orientation: p.orientation === "portrait" ? "landscape" : "portrait" }
+            : p,
+        ),
+      );
+      return;
+    }
+    const nextOrient: PanelOrientation = panelOrientation === "portrait" ? "landscape" : "portrait";
+    setPanelOrientation(nextOrient);
+    setPanels((prev) => prev.map((p) => ({ ...p, orientation: nextOrient })));
   }
 
   function handleAddObstacle(type: ObstacleType) {
@@ -303,38 +407,14 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
     setSelected({ kind: "obstacle", id: newObs.id });
   }
 
-  function handleRotateSelected() {
-    if (selected?.kind === "panel") {
-      setPanels((prev) =>
-        prev.map((p) =>
-          p.id === selected.id
-            ? { ...p, orientation: p.orientation === "portrait" ? "landscape" : "portrait" }
-            : p,
-        ),
-      );
-      return;
-    }
-    const nextOrient: PanelOrientation = panelOrientation === "portrait" ? "landscape" : "portrait";
-    setPanelOrientation(nextOrient);
-    setPanels((prev) => prev.map((p) => ({ ...p, orientation: nextOrient })));
-  }
-
-  function handleDeleteSelected() {
-    if (!selected) return;
-    if (selected.kind === "panel") {
-      setPanels((prev) => prev.filter((p) => p.id !== selected.id));
-    } else {
-      setObstacles((prev) => prev.filter((o) => o.id !== selected.id));
-    }
-    setSelected(null);
-  }
-
   function handleExportPdf() {
     const snapshotUrl = canvasRef.current?.captureSnapshot() ?? "";
     const win = window.open("", "_blank", "width=920,height=960");
     if (!win) return;
     const today = new Date().toLocaleDateString("vi-VN");
     const roofMeta = ROOF_TYPES.find((r) => r.id === roof.roofType) ?? ROOF_TYPES[0];
+    const shapeMeta = ROOF_SHAPES.find((s) => s.id === roof.roofShape) ?? ROOF_SHAPES[0];
+    const regionMeta = REGION_ZONES.find((z) => z.id === roof.region) ?? REGION_ZONES[0];
     const lineRows = economics.lineItems
       .map(
         (item, idx) => `
@@ -393,11 +473,11 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
   </div>
   <div class="title">
     <h2>HỒ SƠ THIẾT KẾ 3D &amp; BÁO GIÁ SƠ BỘ HỆ THỐNG ĐIỆN MẶT TRỜI</h2>
-    <div style="font-size:12px;color:#64748b;">(Thiết kế tương tác Solar Roof Builder • Biểu giá EVN QĐ 2892/QĐ-BCT)</div>
+    <div style="font-size:12px;color:#64748b;">(Solar Roof Builder 3D • ${regionMeta.shortLabel} • EVN QĐ 2892/QĐ-BCT)</div>
   </div>
   ${snapshotUrl ? `<img class="snap" src="${snapshotUrl}" alt="Bản vẽ 3D mái nhà năng lượng" />` : ""}
   <div class="meta">
-    <strong>Thông số mái nhà:</strong> ${roofMeta.label} • Kích thước ${roof.lengthM}m × ${roof.widthM}m (${analysis.roofAreaM2} m²) • Độ dốc ${roof.slopeDeg}° • Nhà ${roof.floors} tầng • ${roof.mountStyle === "steel_frame" || roof.roofType === "san" ? "Khung sắt nâng cao" : "Ốp sát mái"} • ${DIRECTION_META[roof.direction].label} • ${obstacles.length} chướng ngại vật (Tổn hao bóng che ước tính: ${analysis.shadingLossPct}%).
+    <strong>Hiện trạng mái:</strong> ${roofMeta.label} • Kiểu dáng: ${shapeMeta.label} • ${roof.lengthM}m × ${roof.widthM}m (${analysis.roofAreaM2} m²) • Dốc ${roof.slopeDeg}° • Nhà ${roof.floors} tầng • Nguồn điện ${roof.gridPhase} pha • ${roof.mountStyle === "steel_frame" || roof.roofType === "san" ? "Khung sắt nâng cao" : "Ốp sát mái"} • ${DIRECTION_META[roof.direction].label} • ${obstacles.length} vật cản (Bóng che: ${analysis.shadingLossPct}%).
   </div>
   <div class="kpi">
     <div class="kcard"><span>Tổng công suất</span><strong>${economics.totalKwp.toFixed(2)} kWp (${panels.length} tấm)</strong></div>
@@ -438,11 +518,13 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
     setLeadSending(true);
     setLeadError("");
     const roofMeta = ROOF_TYPES.find((r) => r.id === roof.roofType) ?? ROOF_TYPES[0];
+    const shapeMeta = ROOF_SHAPES.find((s) => s.id === roof.roofShape) ?? ROOF_SHAPES[0];
+    const regionMeta = REGION_ZONES.find((z) => z.id === roof.region) ?? REGION_ZONES[0];
     const summaryMsg = [
-      `[Tự tay thiết kế 3D] ${roofMeta.shortLabel} ${roof.lengthM}x${roof.widthM}m, dốc ${roof.slopeDeg}°, ${roof.floors} tầng, ${roof.mountStyle === "steel_frame" ? "Khung sắt" : "Ốp mái"}, ${DIRECTION_META[roof.direction].label}.`,
+      `[Thiết kế 3D] ${roofMeta.shortLabel} (${shapeMeta.shortLabel}) ${roof.lengthM}x${roof.widthM}m, dốc ${roof.slopeDeg}°, ${roof.floors} tầng, điện ${roof.gridPhase} pha, ${regionMeta.shortLabel}, ${roof.mountStyle === "steel_frame" ? "Khung sắt" : "Ốp mái"}, ${DIRECTION_META[roof.direction].label}.`,
       `Cấu hình: ${panels.length}× ${panelModel.model} (${economics.totalKwp} kWp), ${inverterModel.model}, Pin: ${batteryModel.model}.`,
-      `Chướng ngại vật: ${obstacles.length} (${obstacles.map((o) => o.label).join(", ") || "Không"}).`,
-      `Tổng dự toán: ${formatVnd(economics.totalInvestmentVnd)} | Tiết kiệm ~${formatVnd(economics.monthlySavingsVnd)}/tháng.`,
+      `Vật cản: ${obstacles.length} (${obstacles.map((o) => o.label).join(", ") || "Không"}).`,
+      `Dự toán: ${formatVnd(economics.totalInvestmentVnd)} | Tiết kiệm ~${formatVnd(economics.monthlySavingsVnd)}/tháng.`,
     ].join(" ");
 
     try {
@@ -453,7 +535,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
           fullName: leadName.trim(),
           phone: leadPhone.trim(),
           address: leadAddress.trim() || undefined,
-          capacity: `${economics.totalKwp} kWp + Pin ${batteryModel.kwh} kWh`,
+          capacity: `${economics.totalKwp} kWp + Pin ${batteryModel.kwh} kWh (${roof.gridPhase}P)`,
           message: summaryMsg,
         }),
       });
@@ -473,6 +555,9 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
     () => Math.max(economics.totalInvestmentVnd, ...economics.projection10Years.map((r) => r.cumulative), 1),
     [economics],
   );
+
+  const selectedPanelObj =
+    selected?.kind === "panel" ? panels.find((p) => p.id === selected.id) : null;
 
   return (
     <div className="space-y-8">
@@ -511,7 +596,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
             {formatVnd(economics.totalInvestmentVnd)}
           </p>
           <p className="mt-0.5 text-xs text-slate-500">
-            {batteryModel.kwh > 0 ? `Hybrid + Pin ${batteryModel.kwh} kWh` : "Hòa lưới bám tải"}
+            {batteryModel.kwh > 0 ? `Hybrid ${roof.gridPhase}P + Pin ${batteryModel.kwh} kWh` : `Hòa lưới ${roof.gridPhase} pha`}
           </p>
         </div>
         <div className="rounded-2xl border border-amber-100 bg-white p-4 shadow-xs">
@@ -528,11 +613,15 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
         </div>
       </div>
 
-      {/* Main 3D Builder Grid: Left Config Panel + Right 3D Interactive Stage */}
+      {/* Main 3D Builder Grid */}
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* LEFT: Structured Configuration Panel (3 clean tabs) */}
+        {/* LEFT: Structured Configuration Panel */}
         <aside className="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-xs lg:col-span-4">
-          <div role="tablist" aria-label="Cấu hình mái nhà và thiết bị" className="grid grid-cols-3 border-b border-slate-200 p-1.5">
+          <div
+            role="tablist"
+            aria-label="Cấu hình mái nhà và thiết bị"
+            className="grid grid-cols-3 border-b border-slate-200 p-1.5"
+          >
             <button
               type="button"
               role="tab"
@@ -577,13 +666,13 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
             </button>
           </div>
 
-          <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-5">
+          <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
             {activeTab === "roof" && (
               <>
-                {/* Roof Type */}
+                {/* 1. Material / Location */}
                 <div>
                   <label className="text-xs font-extrabold tracking-wide text-slate-700 uppercase">
-                    Loại mái / Vị trí lắp đặt
+                    Chất liệu mái / Vị trí lắp đặt
                   </label>
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     {ROOF_TYPES.map((rt) => {
@@ -593,7 +682,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                           key={rt.id}
                           type="button"
                           onClick={() => handleRoofTypeChange(rt.id)}
-                          className={`rounded-xl border p-2.5 text-left transition ${
+                          className={`rounded-xl border p-2 text-left transition ${
                             active
                               ? "border-khoatom-blue bg-blue-50/80 ring-2 ring-khoatom-blue/20"
                               : "border-slate-200 hover:border-blue-300"
@@ -602,7 +691,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                           <p className={`text-xs font-extrabold ${active ? "text-khoatom-blue" : "text-slate-800"}`}>
                             {rt.shortLabel}
                           </p>
-                          <p className="mt-0.5 text-[11px] leading-snug text-slate-500 line-clamp-2">
+                          <p className="mt-0.5 text-[10.5px] leading-snug text-slate-500 line-clamp-2">
                             {rt.description}
                           </p>
                         </button>
@@ -611,15 +700,46 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                   </div>
                 </div>
 
-                {/* Dimensions Length x Width */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                {/* 2. Architectural Roof Shape (1 mái, 2 mái, Mái Thái, Mái Nhật) */}
+                <div>
+                  <label className="text-xs font-extrabold tracking-wide text-slate-700 uppercase">
+                    Kiểu dáng mái nhà (Hiển thị 3D)
+                  </label>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {ROOF_SHAPES.map((sh) => {
+                      const active = roof.roofType !== "san" && roof.roofShape === sh.id;
+                      return (
+                        <button
+                          key={sh.id}
+                          type="button"
+                          onClick={() => handleRoofShapeChange(sh.id)}
+                          className={`rounded-xl border px-2.5 py-2 text-left transition ${
+                            active
+                              ? "border-emerald-600 bg-emerald-50/80 ring-2 ring-emerald-500/20"
+                              : "border-slate-200 hover:border-emerald-300"
+                          }`}
+                        >
+                          <p className={`text-xs font-extrabold ${active ? "text-emerald-800" : "text-slate-800"}`}>
+                            {sh.shortLabel}
+                          </p>
+                          <p className="mt-0.5 text-[10.5px] leading-snug text-slate-500 line-clamp-2">
+                            {sh.description}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 3. Dimensions & Slope */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-extrabold text-slate-700">Kích thước mái (Dài × Rộng)</span>
                     <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-black text-khoatom-blue tabular-nums">
                       {analysis.roofAreaM2} m²
                     </span>
                   </div>
-                  <div className="mt-3 space-y-3">
+                  <div className="mt-2.5 space-y-2.5">
                     <div>
                       <div className="flex justify-between text-xs font-semibold text-slate-600">
                         <label htmlFor="roof-length">Chiều dài mái (m)</label>
@@ -656,7 +776,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                       <div className="flex justify-between text-xs font-semibold text-slate-600">
                         <label htmlFor="roof-slope">Độ dốc mái (°)</label>
                         <span className="font-bold text-slate-900 tabular-nums">
-                          {roof.slopeDeg}° (Hệ số {Math.round(economics.slopeFactor * 100)}%)
+                          {roof.slopeDeg}° (Hiệu suất {Math.round(economics.slopeFactor * 100)}%)
                         </span>
                       </div>
                       <input
@@ -673,7 +793,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                   </div>
                 </div>
 
-                {/* Floors & Mounting Style */}
+                {/* 4. Floors & Mounting Style */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="flex items-center gap-1 text-xs font-extrabold text-slate-700">
@@ -737,7 +857,82 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                   </div>
                 </div>
 
-                {/* House Direction Compass */}
+                {/* 5. Real-World Site Criteria: Region, Grid Phase & Roof Structure Condition */}
+                <div className="space-y-3 rounded-xl border border-blue-100 bg-blue-50/40 p-3">
+                  <div>
+                    <label htmlFor="roof-region" className="flex items-center gap-1 text-xs font-extrabold text-slate-700">
+                      <MapPin className="h-3.5 w-3.5 text-khoatom-red" aria-hidden />
+                      Khu vực lắp đặt (Cường độ nắng)
+                    </label>
+                    <select
+                      id="roof-region"
+                      value={roof.region}
+                      onChange={(e) => setRoof((prev) => ({ ...prev, region: e.target.value as RegionZone }))}
+                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800"
+                    >
+                      {REGION_ZONES.map((z) => (
+                        <option key={z.id} value={z.id}>
+                          {z.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <span className="flex items-center gap-1 text-xs font-extrabold text-slate-700">
+                        <Zap className="h-3.5 w-3.5 text-sky-600" aria-hidden />
+                        Nguồn điện hiện hữu
+                      </span>
+                      <div className="mt-1 grid grid-cols-2 gap-1">
+                        {([1, 3] as GridPhase[]).map((ph) => (
+                          <button
+                            key={ph}
+                            type="button"
+                            onClick={() => setRoof((prev) => ({ ...prev, gridPhase: ph }))}
+                            className={`rounded-lg border py-1.5 text-[11px] font-bold transition ${
+                              roof.gridPhase === ph
+                                ? "border-sky-600 bg-sky-600 text-white"
+                                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                            }`}
+                          >
+                            {ph} Pha
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="flex items-center gap-1 text-xs font-extrabold text-slate-700">
+                        <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden />
+                        Kết cấu xà gồ mái
+                      </span>
+                      <div className="mt-1 grid grid-cols-2 gap-1">
+                        {(
+                          [
+                            { id: "good" as RoofCondition, label: "Chắc chắn" },
+                            { id: "reinforce" as RoofCondition, label: "Cần gia cố" },
+                          ] as const
+                        ).map((rc) => (
+                          <button
+                            key={rc.id}
+                            type="button"
+                            onClick={() => setRoof((prev) => ({ ...prev, roofCondition: rc.id }))}
+                            className={`rounded-lg border px-1 py-1.5 text-[10.5px] font-bold transition ${
+                              roof.roofCondition === rc.id
+                                ? "border-emerald-600 bg-emerald-600 text-white"
+                                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                            }`}
+                          >
+                            {rc.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 6. House Direction Compass */}
                 <div>
                   <label className="flex items-center justify-between text-xs font-extrabold text-slate-700">
                     <span className="inline-flex items-center gap-1">
@@ -778,14 +973,13 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                       </button>
                     ))}
                   </div>
-                  <p className="mt-1.5 text-[11px] text-slate-500">{DIRECTION_META[roof.direction].tip}</p>
+                  <p className="mt-1 text-[11px] text-slate-500">{DIRECTION_META[roof.direction].tip}</p>
                 </div>
               </>
             )}
 
             {activeTab === "equipment" && (
               <>
-                {/* Panel Brand & Wattage */}
                 <div>
                   <label className="text-xs font-extrabold tracking-wide text-slate-700 uppercase">
                     Tấm pin mặt trời (Hãng &amp; Công suất)
@@ -826,10 +1020,9 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                   </div>
                 </div>
 
-                {/* Battery Storage Pack (brand + dimensions mm) */}
                 <div>
                   <label className="flex items-center gap-1 text-xs font-extrabold tracking-wide text-slate-700 uppercase">
-                    <BatteryCharging className="h-4 w-4 text-emerald-600" aria-hidden />
+                    <BatteryCharging className="h-4 w-4 text-orange-600" aria-hidden />
                     Pin lưu trữ Lithium (Hãng &amp; Kích thước tủ)
                   </label>
                   <div className="mt-2 space-y-2">
@@ -842,13 +1035,13 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                           onClick={() => setBatteryId(b.id)}
                           className={`w-full rounded-xl border p-2.5 text-left transition ${
                             active
-                              ? "border-emerald-600 bg-emerald-50/80 ring-2 ring-emerald-500/20"
-                              : "border-slate-200 hover:border-emerald-300"
+                              ? "border-orange-500 bg-orange-50/80 ring-2 ring-orange-500/20"
+                              : "border-slate-200 hover:border-orange-300"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-extrabold text-slate-900">{b.model}</span>
-                            <span className="shrink-0 text-xs font-extrabold text-emerald-700 tabular-nums">
+                            <span className="shrink-0 text-xs font-extrabold text-orange-700 tabular-nums">
                               {b.unitPriceVnd > 0 ? formatVnd(b.unitPriceVnd) : "0 đ"}
                             </span>
                           </div>
@@ -864,7 +1057,6 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                   </div>
                 </div>
 
-                {/* Inverter Selector */}
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <label htmlFor="inv-select" className="text-xs font-extrabold text-slate-700">
@@ -877,7 +1069,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                         onChange={(e) => setAutoInverter(e.target.checked)}
                         className="accent-khoatom-blue"
                       />
-                      Tự gợi ý tối ưu
+                      Tự gợi ý ({roof.gridPhase} pha)
                     </label>
                   </div>
                   <select
@@ -896,7 +1088,6 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                   <p className="mt-1.5 text-[11px] text-slate-500">{inverterModel.note}</p>
                 </div>
 
-                {/* Two-way meter toggle */}
                 <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
                   <input
                     type="checkbox"
@@ -905,7 +1096,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                     className="mt-0.5 accent-khoatom-blue"
                   />
                   <span className="text-xs leading-snug text-slate-700">
-                    <strong>Gồm lắp đặt &amp; kiểm định đồng hồ 2 chiều EVN</strong> (+5.000.000 đ)
+                    <strong>Gồm lắp đặt &amp; kiểm định đồng hồ 2 chiều EVN ({roof.gridPhase} pha)</strong> (+5.000.000 đ)
                   </span>
                 </label>
               </>
@@ -918,7 +1109,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                     Thêm chướng ngại vật lên mái 3D
                   </p>
                   <p className="mt-1 text-[11px] text-slate-500">
-                    Bấm để đặt lên mái, sau đó <strong>kéo thả trực tiếp trên mô hình 3D</strong> để đặt đúng vị trí thực tế nhà bạn. Hệ thống tự tính bóng đổ!
+                    Bấm để đặt lên mái, sau đó <strong>kéo thả trực tiếp trên mô hình 3D</strong>. Hệ thống tự tính bóng đổ!
                   </p>
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     {OBSTACLE_CATALOG.map((obs) => (
@@ -940,7 +1131,6 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                   </div>
                 </div>
 
-                {/* Placed Obstacles List */}
                 <div className="border-t border-slate-200 pt-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-extrabold text-slate-700">
@@ -1006,58 +1196,97 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
           </div>
         </aside>
 
-        {/* RIGHT: 3D Roof Viewport + Quick Toolbar + Animated Power Flow Simulator */}
+        {/* RIGHT: Dedicated Panel Editing Toolbar + 3D Interactive Stage + Power Flow Controls */}
         <div className="space-y-4 lg:col-span-8">
-          {/* Action Toolbar above 3D Canvas */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleAutoFill}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-khoatom-blue px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-khoatom-navy"
-              >
-                <Wand2 className="h-3.5 w-3.5" aria-hidden />
-                Tự xếp kín tránh vật cản
-              </button>
-              <button
-                type="button"
-                onClick={handleAddPanel}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-khoatom-blue transition hover:bg-blue-100"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden />
-                Thêm 1 tấm pin
-              </button>
-              <button
-                type="button"
-                onClick={handleRotateSelected}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
-              >
-                <RotateCw className="h-3.5 w-3.5" aria-hidden />
-                {selected?.kind === "panel" ? "Xoay tấm chọn" : panelOrientation === "portrait" ? "Đổi ngang" : "Đổi dọc"}
-              </button>
-              {selected && (
+          {/* Dedicated Panel Add / Delete / Rotate / Auto-Fill Toolbar */}
+          <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={handleDeleteSelected}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-100"
+                  onClick={() => handleAddPanel("portrait")}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-khoatom-blue px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-khoatom-navy"
                 >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                  Xóa mục chọn
+                  <Plus className="h-3.5 w-3.5" aria-hidden />
+                  Thêm pin dọc
                 </button>
-              )}
+                <button
+                  type="button"
+                  onClick={() => handleAddPanel("landscape")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-khoatom-blue transition hover:bg-blue-100"
+                >
+                  <CopyPlus className="h-3.5 w-3.5" aria-hidden />
+                  Thêm pin ngang
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRotatePanel}
+                  title="Phím tắt R: Xoay 90° tấm đang chọn hoặc xoay toàn bộ dàn pin"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 transition hover:bg-amber-100"
+                >
+                  <RotateCw className="h-3.5 w-3.5" aria-hidden />
+                  {selectedPanelObj
+                    ? `Xoay ${selectedPanelObj.orientation === "portrait" ? "ngang" : "dọc"} tấm chọn`
+                    : panelOrientation === "portrait"
+                      ? "Xoay ngang toàn bộ"
+                      : "Xoay dọc toàn bộ"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRemoveOnePanel}
+                  disabled={!selected && panels.length === 0}
+                  title="Phím tắt Delete: Xóa mục đang chọn hoặc bớt 1 tấm pin"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-100 disabled:opacity-45"
+                >
+                  {selected ? <Trash2 className="h-3.5 w-3.5" aria-hidden /> : <Minus className="h-3.5 w-3.5" aria-hidden />}
+                  {selected?.kind === "panel"
+                    ? "Xóa tấm chọn"
+                    : selected?.kind === "obstacle"
+                      ? "Xóa vật cản"
+                      : "Xóa bớt 1 tấm"}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleAutoFill("portrait")}
+                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-100"
+                >
+                  <Wand2 className="h-3.5 w-3.5" aria-hidden />
+                  Xếp kín dọc
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAutoFill("landscape")}
+                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-100"
+                >
+                  <Wand2 className="h-3.5 w-3.5" aria-hidden />
+                  Xếp kín ngang
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPanels([]);
+                    setSelected(null);
+                  }}
+                  className="rounded-xl px-2 py-1.5 text-[11px] font-bold text-slate-500 transition hover:bg-slate-100 hover:text-red-600"
+                >
+                  Xóa hết
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setPanels([]);
-                  setSelected(null);
-                }}
-                className="rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-red-600"
-              >
-                Dọn sạch pin
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
+              <span>
+                Đang xếp: <strong className="text-slate-800">{panels.length} tấm pin</strong> ({economics.totalKwp.toFixed(2)} kWp)
+                {selectedPanelObj && (
+                  <span className="ml-2 rounded-md bg-sky-50 px-2 py-0.5 font-bold text-sky-700">
+                    Đang chọn 1 tấm ({selectedPanelObj.orientation === "portrait" ? "Đặt dọc" : "Đặt ngang"}) • Nhấn R để xoay, Delete để xóa
+                  </span>
+                )}
+              </span>
+              <span className="hidden sm:inline">Kéo nền để xoay 3D • Kéo trực tiếp tấm pin / vật cản trên mái</span>
             </div>
           </div>
 
@@ -1084,67 +1313,94 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
             }
           />
 
-          {/* Interactive Sun Time + Animated Wiring + Blackout Simulation Bar */}
-          <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-12 sm:items-center">
-            <div className="sm:col-span-6">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-                <label htmlFor="sim-hour" className="inline-flex items-center gap-1.5">
-                  <Sun className="h-4 w-4 text-amber-500" aria-hidden />
-                  Giờ nắng &amp; Hướng dòng điện:
-                </label>
-                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-extrabold text-amber-700 tabular-nums">
-                  {String(Math.floor(simHour)).padStart(2, "0")}:00{" "}
-                  {simHour >= 18 || simHour < 6 ? "(Ban đêm)" : simHour >= 11 && simHour <= 14 ? "(Nắng đỉnh)" : "(Ban ngày)"}
-                </span>
+          {/* Sun Time + Wire Color Key + Outage Simulation Bar */}
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="grid gap-3 sm:grid-cols-12 sm:items-center">
+              <div className="sm:col-span-6">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                  <label htmlFor="sim-hour" className="inline-flex items-center gap-1.5">
+                    <Sun className="h-4 w-4 text-amber-500" aria-hidden />
+                    Giờ nắng &amp; Chiều mũi tên dòng điện:
+                  </label>
+                  <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-extrabold text-amber-700 tabular-nums">
+                    {String(Math.floor(simHour)).padStart(2, "0")}:00{" "}
+                    {simHour >= 18 || simHour < 6
+                      ? "(Ban đêm)"
+                      : simHour >= 11 && simHour <= 14
+                        ? "(Nắng đỉnh)"
+                        : "(Ban ngày)"}
+                  </span>
+                </div>
+                <input
+                  id="sim-hour"
+                  type="range"
+                  min={6}
+                  max={22}
+                  step={1}
+                  value={simHour}
+                  onChange={(e) => setSimHour(Number(e.target.value))}
+                  className="mt-2 w-full accent-amber-500"
+                />
+                <div className="mt-1 flex justify-between text-[10px] font-semibold text-slate-400">
+                  <span>06:00 Sáng</span>
+                  <span>12:00 Trưa</span>
+                  <span>16:00 Chiều</span>
+                  <span>20:00 Tối</span>
+                  <span>22:00 Đêm</span>
+                </div>
               </div>
-              <input
-                id="sim-hour"
-                type="range"
-                min={6}
-                max={22}
-                step={1}
-                value={simHour}
-                onChange={(e) => setSimHour(Number(e.target.value))}
-                className="mt-2 w-full accent-amber-500"
-              />
-              <div className="mt-1 flex justify-between text-[10px] font-semibold text-slate-400">
-                <span>06:00 Sáng</span>
-                <span>12:00 Trưa</span>
-                <span>16:00 Chiều</span>
-                <span>20:00 Tối</span>
-                <span>22:00 Đêm</span>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-6">
+                <button
+                  type="button"
+                  onClick={() => setShowWiring((w) => !w)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                    showWiring
+                      ? "border-blue-300 bg-blue-50 text-khoatom-blue"
+                      : "border-slate-200 bg-white text-slate-600"
+                  }`}
+                >
+                  <Cable className="h-3.5 w-3.5" aria-hidden />
+                  {showWiring ? "Đang hiện dây & mũi tên" : "Hiện dây điện 3D"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGridOutage((o) => !o)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                    gridOutage
+                      ? "border-red-600 bg-red-600 text-white shadow-xs"
+                      : "border-slate-200 bg-white text-slate-700 hover:border-red-300"
+                  }`}
+                >
+                  <ZapOff className="h-3.5 w-3.5" aria-hidden />
+                  {gridOutage ? "Đang giả lập Mất điện EVN" : "Thử mất điện EVN"}
+                </button>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-6">
-              <button
-                type="button"
-                onClick={() => setShowWiring((w) => !w)}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
-                  showWiring
-                    ? "border-amber-300 bg-amber-50 text-amber-800"
-                    : "border-slate-200 bg-white text-slate-600"
-                }`}
-              >
-                <Cable className="h-3.5 w-3.5" aria-hidden />
-                {showWiring ? "Đang hiện dây & dòng điện" : "Hiện dây điện 3D"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setGridOutage((o) => !o)}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
-                  gridOutage
-                    ? "border-red-600 bg-red-600 text-white shadow-xs"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-red-300"
-                }`}
-              >
-                <ZapOff className="h-3.5 w-3.5" aria-hidden />
-                {gridOutage ? "Đang giả lập Mất điện EVN" : "Thử mất điện EVN"}
-              </button>
+            {/* Clean Color Key matching exact requested colors */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-slate-100 pt-2.5 text-[11px] font-semibold text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-1 w-4 rounded bg-red-600" />
+                <span className="inline-block h-1 w-4 rounded bg-neutral-900" />
+                DC Pin → Inverter (Đỏ + / Đen −)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-1 w-5 rounded bg-green-600" />
+                Inverter → Tủ điện nhà (Xanh lá)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-1 w-5 rounded bg-orange-500" />
+                Inverter ↔ Pin lưu trữ (Cam)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-1 w-5 rounded bg-sky-600" />
+                Trụ EVN → Đồng hồ → Inverter (Xanh lam)
+              </span>
             </div>
 
             {powerFlow.houseBlackout && (
-              <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800 sm:col-span-12">
+              <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" aria-hidden />
                 <span>
                   Hệ <strong>Hòa lưới (không pin lưu trữ)</strong> tự ngắt an toàn Anti-Islanding khi EVN mất điện. Hãy chọn <strong>Pin lưu trữ Lithium</strong> ở Tab 2 để nhà vẫn sáng đèn tức thì &lt;10ms!
@@ -1214,7 +1470,6 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
             </table>
           </div>
 
-          {/* 10-Year Cashflow Visual Bar */}
           {economics.projection10Years.length > 0 && (
             <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1225,7 +1480,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                   Lãi ròng 25 năm: {formatVnd(economics.profit25YearsVnd)}
                 </span>
               </div>
-              <div className="mt-3 grid grid-cols-10 items-end gap-1.5 h-32">
+              <div className="mt-3 grid h-32 grid-cols-10 items-end gap-1.5">
                 {economics.projection10Years.map((row) => {
                   const pct = Math.max(8, Math.round((row.cumulative / maxCum) * 100));
                   const paidBack = row.net >= 0;
@@ -1255,7 +1510,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
           )}
         </div>
 
-        {/* Right: Quick Estimator Inputs + Economic Summary + Send Design to KHOATOM */}
+        {/* Right: Quick Estimator Inputs + Economic Summary + Send Design */}
         <div className="space-y-5 lg:col-span-5">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <h2 className="flex items-center gap-2 text-base font-black text-slate-900">
@@ -1263,7 +1518,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
               Ước tính nhanh Hiệu quả Kinh tế (EVN QĐ 2892)
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Nhập hóa đơn tiền điện hàng tháng của gia đình/cơ sở để đối chiếu mức tiết kiệm thực tế với hệ {economics.totalKwp.toFixed(2)} kWp vừa xếp.
+              Nhập hóa đơn tiền điện hàng tháng để đối chiếu mức tiết kiệm thực tế với hệ {economics.totalKwp.toFixed(2)} kWp vừa xếp.
             </p>
 
             <div className="mt-4 space-y-3">
@@ -1331,7 +1586,6 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
               </div>
             </div>
 
-            {/* Economic Metrics Grid */}
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               <div className="rounded-xl bg-emerald-50/80 p-3">
                 <p className="text-[11px] font-semibold text-emerald-800">Tiết kiệm / năm</p>
@@ -1362,7 +1616,6 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
               </div>
             </div>
 
-            {/* Send Design CTA */}
             <div className="mt-5 border-t border-slate-200 pt-4">
               {!showLeadBox ? (
                 <button
@@ -1384,7 +1637,10 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmitLead} className="space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5">
+                <form
+                  onSubmit={handleSubmitLead}
+                  className="space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5"
+                >
                   <p className="text-xs font-extrabold text-slate-800">
                     Nhận khảo sát miễn phí &amp; báo giá chính xác cho cấu hình {economics.totalKwp.toFixed(2)} kWp
                   </p>
