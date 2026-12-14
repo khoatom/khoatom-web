@@ -90,6 +90,11 @@ export function Footer({ settings, navItems }: { settings: SiteSettings; navItem
               </li>
             ))}
             <li>
+              <Link href="/tu-tay-thiet-ke" className="font-semibold text-emerald-300 hover:text-white">
+                Tự tay thiết kế mái Solar 3D
+              </Link>
+            </li>
+            <li>
               <Link href="/ho-so-nang-luc" className="font-semibold text-sky-200 hover:text-white">
                 Hồ sơ năng lực (HSNL) KHOATOM
               </Link>

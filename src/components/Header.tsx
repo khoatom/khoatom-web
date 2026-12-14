@@ -33,9 +33,12 @@ function NavItemLink({
     (item.label === "Dịch vụ" && pathname === "/dich-vu") ||
     (item.label === "Báo giá" && pathname === "/bao-gia") ||
     ((item.label === "Áp mái" || href === "/ap-mai") && pathname === "/ap-mai") ||
+    ((item.label === "Tự tay thiết kế" || href === "/tu-tay-thiet-ke") && pathname === "/tu-tay-thiet-ke") ||
     ((item.label === "Hồ sơ năng lực" || href === "/ho-so-nang-luc") && pathname === "/ho-so-nang-luc") ||
     ((item.label === "HSNL TDC" || href === "/ho-so-nang-luc-tdc") && pathname === "/ho-so-nang-luc-tdc") ||
     (hashId && pathname === "/" && urlHash === `#${hashId}`);
+
+  const isBuilder = href === "/tu-tay-thiet-ke";
 
   return (
     <SiteNavLink
@@ -43,8 +46,14 @@ function NavItemLink({
       href={item.href}
       onNavigate={onNavigate}
       className={cn(
-        "block whitespace-nowrap py-2 text-sm font-medium transition-colors lg:inline-block lg:py-0",
-        active ? "text-khoatom-blue lg:border-b-2 lg:border-khoatom-blue lg:pb-0.5" : "text-gray-700 hover:text-khoatom-blue",
+        "block whitespace-nowrap py-2 text-xs font-medium transition-colors lg:inline-block lg:py-0 xl:text-[13px]",
+        isBuilder
+          ? active
+            ? "rounded-full bg-khoatom-blue px-2.5 py-1 font-bold text-white"
+            : "rounded-full bg-emerald-50 px-2.5 py-1 font-bold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
+          : active
+            ? "text-khoatom-blue lg:border-b-2 lg:border-khoatom-blue lg:pb-0.5"
+            : "text-gray-700 hover:text-khoatom-blue",
       )}
     />
   );
@@ -115,7 +124,7 @@ export function Header({
       item.label.toLowerCase().includes("hsnl tdc") ||
       item.label.toLowerCase().includes("năng lực tdc"),
   );
-  const displayNav: NavItem[] = hasTdcProfileTab
+  const withTdcProfile: NavItem[] = hasTdcProfileTab
     ? withKhoatomProfile
     : [
         ...withKhoatomProfile.slice(0, 6),
@@ -127,6 +136,25 @@ export function Header({
           active: true,
         },
         ...withKhoatomProfile.slice(6),
+      ];
+
+  const hasRoofBuilderTab = withTdcProfile.some(
+    (item) =>
+      item.href === "/tu-tay-thiet-ke" ||
+      item.label.toLowerCase().includes("tự tay thiết kế"),
+  );
+  const displayNav: NavItem[] = hasRoofBuilderTab
+    ? withTdcProfile
+    : [
+        ...withTdcProfile.slice(0, 4),
+        {
+          id: "nav-tu-tay-thiet-ke-auto",
+          label: "Tự tay thiết kế",
+          href: "/tu-tay-thiet-ke",
+          sortOrder: 4.2,
+          active: true,
+        },
+        ...withTdcProfile.slice(4),
       ];
 
   const goHome = () => {
@@ -160,7 +188,7 @@ export function Header({
           <span className="text-2xl font-black tracking-wide text-khoatom-red">{settings.brandName}</span>
         </Link>
 
-        <nav className="hidden items-center gap-3.5 lg:flex xl:gap-5">
+        <nav className="hidden items-center gap-2.5 lg:flex xl:gap-3.5">
           {displayNav.map((item) => (
             <NavItemLink key={item.id} item={item} pathname={pathname} urlHash={urlHash} activeNavLabel={activeNavLabel} />
           ))}

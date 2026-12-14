@@ -1,0 +1,1009 @@
+import { EVN_QD_2892 } from "./vietnamsolar-pricing";
+import {
+  businessKwhFromBill,
+  residentialBillFromKwh,
+  residentialKwhFromBill,
+  type ElectricityType,
+} from "./calculator";
+
+export type RoofType = "tole" | "ngoi" | "betong" | "san";
+export type MountStyle = "flush" | "steel_frame";
+export type HouseDirection = "S" | "SE" | "SW" | "E" | "W" | "NE" | "NW" | "N";
+export type ObstacleType = "water_tank" | "tree" | "vent" | "skylight" | "solar_heater" | "ac_unit";
+export type PanelOrientation = "portrait" | "landscape";
+
+export type RoofConfig = {
+  roofType: RoofType;
+  lengthM: number; // X axis along ridge (m)
+  widthM: number; // Y axis along slope (m)
+  slopeDeg: number; // 0..45 degrees
+  floors: number; // 1..5 floors
+  mountStyle: MountStyle;
+  direction: HouseDirection;
+};
+
+export type SolarPanelModel = {
+  id: string;
+  brand: string;
+  model: string;
+  watt: number;
+  widthM: number; // short side (m)
+  heightM: number; // long side (m)
+  efficiencyPct: number;
+  warrantyYears: number;
+  unitPriceVnd: number;
+  cellColor: string;
+  badge?: string;
+};
+
+export type InverterModel = {
+  id: string;
+  brand: string;
+  model: string;
+  powerKw: number;
+  type: "ongrid" | "hybrid";
+  phase: 1 | 3;
+  unitPriceVnd: number;
+  warrantyYears: number;
+  note: string;
+};
+
+export type BatteryPackModel = {
+  id: string;
+  brand: string;
+  model: string;
+  kwh: number;
+  ah: number;
+  voltage: number;
+  widthMm: number;
+  heightMm: number;
+  depthMm: number;
+  modules: number;
+  unitPriceVnd: number;
+  backupHoursNote: string;
+  cabinetColor: string;
+  popular?: boolean;
+};
+
+export type ObstacleCatalogItem = {
+  type: ObstacleType;
+  label: string;
+  shortLabel: string;
+  widthM: number;
+  depthM: number;
+  heightM: number;
+  color: string;
+  accentColor: string;
+  description: string;
+};
+
+export type PlacedPanel = {
+  id: string;
+  x: number; // center X in meters (0 .. lengthM)
+  y: number; // center Y in meters (0 .. widthM)
+  orientation: PanelOrientation;
+};
+
+export type PlacedObstacle = {
+  id: string;
+  type: ObstacleType;
+  x: number; // center X in meters
+  y: number; // center Y in meters
+  widthM: number;
+  depthM: number;
+  heightM: number;
+  label: string;
+};
+
+export type RoofTypeMeta = {
+  id: RoofType;
+  label: string;
+  shortLabel: string;
+  description: string;
+  defaultSlope: number;
+  extraCostPerKwp: number;
+  forceSteelFrame?: boolean;
+};
+
+export const ROOF_TYPES: RoofTypeMeta[] = [
+  {
+    id: "tole",
+    label: "Mái Tole (Tôn sóng / Kliplock)",
+    shortLabel: "Mái Tole",
+    description: "Phổ biến nhất, thi công nhanh bằng ray nhôm & kẹp sóng chống dột.",
+    defaultSlope: 12,
+    extraCostPerKwp: 0,
+  },
+  {
+    id: "ngoi",
+    label: "Mái Ngói (Đất nung / Ngói màu)",
+    shortLabel: "Mái Ngói",
+    description: "Dùng bát móc ngói Inox 304 chuyên dụng, đảm bảo kín nước tuyệt đối.",
+    defaultSlope: 26,
+    extraCostPerKwp: 650_000,
+  },
+  {
+    id: "betong",
+    label: "Mái Bê tông (Sân thượng bằng)",
+    shortLabel: "Mái Bê tông",
+    description: "Bố trí chân đế bê tông đối trọng hoặc khung giàn tạo góc nghiêng thoát nước.",
+    defaultSlope: 5,
+    extraCostPerKwp: 900_000,
+  },
+  {
+    id: "san",
+    label: "Lắp trên sân / chưa có mái",
+    shortLabel: "Trên sân (Chưa mái)",
+    description: "Dựng khung giàn thép mạ kẽm cao 2,8–3,2m vừa tạo mái che mát vừa phát điện.",
+    defaultSlope: 10,
+    extraCostPerKwp: 1_550_000,
+    forceSteelFrame: true,
+  },
+];
+
+export const DIRECTION_META: Record<
+  HouseDirection,
+  { label: string; azimuthDeg: number; yieldFactor: number; tip: string }
+> = {
+  S: {
+    label: "Hướng Nam (Tối ưu nhất)",
+    azimuthDeg: 180,
+    yieldFactor: 1.0,
+    tip: "Đón nắng đều cả ngày tại Việt Nam – đạt 100% hiệu suất bức xạ.",
+  },
+  SE: {
+    label: "Đông Nam",
+    azimuthDeg: 135,
+    yieldFactor: 0.98,
+    tip: "Đón nắng sớm buổi sáng, mát hơn vào chiều muộn (~98% tối ưu).",
+  },
+  SW: {
+    label: "Tây Nam",
+    azimuthDeg: 225,
+    yieldFactor: 0.97,
+    tip: "Sản lượng cao vào buổi chiều, phù hợp nhà bật điều hòa nhiều chiều tối (~97%).",
+  },
+  E: {
+    label: "Hướng Đông",
+    azimuthDeg: 90,
+    yieldFactor: 0.91,
+    tip: "Mạnh từ 7h–13h, phù hợp xưởng/cơ sở hoạt động ca sáng (~91%).",
+  },
+  W: {
+    label: "Hướng Tây",
+    azimuthDeg: 270,
+    yieldFactor: 0.9,
+    tip: "Mạnh từ 11h–17h, giảm nóng đáng kể cho tường hướng Tây (~90%).",
+  },
+  NE: {
+    label: "Đông Bắc",
+    azimuthDeg: 45,
+    yieldFactor: 0.85,
+    tip: "Nên lắp góc nghiêng nhỏ (5°–12°) hoặc khung chỉnh hướng để tối ưu (~85%).",
+  },
+  NW: {
+    label: "Tây Bắc",
+    azimuthDeg: 315,
+    yieldFactor: 0.84,
+    tip: "Nên giảm độ dốc mái hoặc dựng khung nghiêng nhẹ về Nam (~84%).",
+  },
+  N: {
+    label: "Hướng Bắc",
+    azimuthDeg: 0,
+    yieldFactor: 0.81,
+    tip: "Nếu mái dốc >15° hướng Bắc, nên dùng khung sắt đảo nghiêng nhẹ (~81%).",
+  },
+};
+
+export const PANEL_CATALOG: SolarPanelModel[] = [
+  {
+    id: "aiko-655",
+    brand: "AIKO Solar",
+    model: "AIKO N-Type ABC 655Wp",
+    watt: 655,
+    widthM: 1.134,
+    heightM: 2.382,
+    efficiencyPct: 24.2,
+    warrantyYears: 25,
+    unitPriceVnd: 2_680_000,
+    cellColor: "#0c244a",
+    badge: "Hiệu suất cao nhất",
+  },
+  {
+    id: "longi-615",
+    brand: "LONGi",
+    model: "LONGi Hi-MO X10 615Wp",
+    watt: 615,
+    widthM: 1.134,
+    heightM: 2.382,
+    efficiencyPct: 22.8,
+    warrantyYears: 25,
+    unitPriceVnd: 2_390_000,
+    cellColor: "#0f2e5e",
+    badge: "Phổ biến",
+  },
+  {
+    id: "jinko-585",
+    brand: "JinkoSolar",
+    model: "Jinko Tiger Neo N-Type 585Wp",
+    watt: 585,
+    widthM: 1.134,
+    heightM: 2.278,
+    efficiencyPct: 22.6,
+    warrantyYears: 25,
+    unitPriceVnd: 2_190_000,
+    cellColor: "#13346b",
+  },
+  {
+    id: "canadian-575",
+    brand: "Canadian Solar",
+    model: "Canadian TOPBiHiKu 575Wp",
+    watt: 575,
+    widthM: 1.134,
+    heightM: 2.278,
+    efficiencyPct: 22.3,
+    warrantyYears: 25,
+    unitPriceVnd: 2_120_000,
+    cellColor: "#16396e",
+  },
+  {
+    id: "ja-550",
+    brand: "JA Solar",
+    model: "JA DeepBlue 4.0 550Wp",
+    watt: 550,
+    widthM: 1.134,
+    heightM: 2.278,
+    efficiencyPct: 21.3,
+    warrantyYears: 25,
+    unitPriceVnd: 1_960_000,
+    cellColor: "#1b3f75",
+  },
+];
+
+export const INVERTER_CATALOG: InverterModel[] = [
+  {
+    id: "solis-5-ongrid",
+    brand: "Solis",
+    model: "Solis S6 5kW 1 Pha (Hòa lưới)",
+    powerKw: 5,
+    type: "ongrid",
+    phase: 1,
+    unitPriceVnd: 12_800_000,
+    warrantyYears: 5,
+    note: "Phù hợp hệ hòa lưới 3–6,5 kWp",
+  },
+  {
+    id: "huawei-8-ongrid",
+    brand: "Huawei",
+    model: "Huawei SUN2000 8kW 1 Pha (Hòa lưới)",
+    powerKw: 8,
+    type: "ongrid",
+    phase: 1,
+    unitPriceVnd: 21_500_000,
+    warrantyYears: 5,
+    note: "Hiệu suất 98,6%, bám tải thông minh",
+  },
+  {
+    id: "solis-10-ongrid-3p",
+    brand: "Solis",
+    model: "Solis 10kW 3 Pha (Hòa lưới)",
+    powerKw: 10,
+    type: "ongrid",
+    phase: 3,
+    unitPriceVnd: 24_500_000,
+    warrantyYears: 5,
+    note: "Phù hợp hộ kinh doanh / biệt thự 3 pha",
+  },
+  {
+    id: "huawei-15-ongrid-3p",
+    brand: "Huawei",
+    model: "Huawei SUN2000 15kW 3 Pha (Hòa lưới)",
+    powerKw: 15,
+    type: "ongrid",
+    phase: 3,
+    unitPriceVnd: 34_000_000,
+    warrantyYears: 5,
+    note: "Cho mái lớn 12–20 kWp",
+  },
+  {
+    id: "deye-6-hybrid",
+    brand: "Deye",
+    model: "Deye SUN-6K-SG04LP1 Hybrid 6kW (1 Pha)",
+    powerKw: 6,
+    type: "hybrid",
+    phase: 1,
+    unitPriceVnd: 24_800_000,
+    warrantyYears: 5,
+    note: "Chuyển mạch UPS <10ms, tương thích pin 48–51.2V",
+  },
+  {
+    id: "luxpower-6-hybrid",
+    brand: "Luxpower",
+    model: "Luxpower SNA 6kW Hybrid (1 Pha)",
+    powerKw: 6,
+    type: "hybrid",
+    phase: 1,
+    unitPriceVnd: 19_500_000,
+    warrantyYears: 5,
+    note: "Kinh tế, phổ biến cho gia đình 5–8 kWp",
+  },
+  {
+    id: "deye-8-hybrid",
+    brand: "Deye",
+    model: "Deye SUN-8K-SG01LP1 Hybrid 8kW (1 Pha)",
+    powerKw: 8,
+    type: "hybrid",
+    phase: 1,
+    unitPriceVnd: 32_500_000,
+    warrantyYears: 5,
+    note: "Gánh tải mạnh, hỗ trợ cổng Gen/Smart Load",
+  },
+  {
+    id: "deye-12-hybrid-3p",
+    brand: "Deye",
+    model: "Deye SUN-12K-SG04LP3 Hybrid 12kW (3 Pha)",
+    powerKw: 12,
+    type: "hybrid",
+    phase: 3,
+    unitPriceVnd: 46_500_000,
+    warrantyYears: 5,
+    note: "Hybrid 3 pha lệch tải 100%, siêu bền",
+  },
+  {
+    id: "solis-15-hybrid-3p",
+    brand: "Solis",
+    model: "Solis S6-EH3P 15kW Hybrid (3 Pha)",
+    powerKw: 15,
+    type: "hybrid",
+    phase: 3,
+    unitPriceVnd: 56_000_000,
+    warrantyYears: 5,
+    note: "Phù hợp biệt thự, nhà nghỉ, xưởng vừa",
+  },
+  {
+    id: "deye-20-hybrid-3p",
+    brand: "Deye",
+    model: "Deye Hybrid 20kW 3 Pha (Áp cao/Thấp)",
+    powerKw: 20,
+    type: "hybrid",
+    phase: 3,
+    unitPriceVnd: 74_000_000,
+    warrantyYears: 5,
+    note: "Công suất lớn cho mái rộng 16–28 kWp",
+  },
+];
+
+export const BATTERY_CATALOG: BatteryPackModel[] = [
+  {
+    id: "none",
+    brand: "Không lắp pin",
+    model: "Hệ Hòa lưới bám tải (On-Grid)",
+    kwh: 0,
+    ah: 0,
+    voltage: 0,
+    widthMm: 0,
+    heightMm: 0,
+    depthMm: 0,
+    modules: 0,
+    unitPriceVnd: 0,
+    backupHoursNote: "Chỉ dùng điện mặt trời ban ngày, không lưu trữ ban đêm.",
+    cabinetColor: "#94a3b8",
+  },
+  {
+    id: "deye-5",
+    brand: "Deye",
+    model: "Deye SE-G5.1 Pro-B 5.12 kWh (100Ah)",
+    kwh: 5.12,
+    ah: 100,
+    voltage: 51.2,
+    widthMm: 440,
+    heightMm: 540,
+    depthMm: 133,
+    modules: 1,
+    unitPriceVnd: 22_000_000,
+    backupHoursNote: "Dự phòng 4–6h cho tủ lạnh, Wi-Fi, đèn, quạt & 1 máy lạnh.",
+    cabinetColor: "#0f766e",
+  },
+  {
+    id: "gigabox-10",
+    brand: "Gigabox / Narada",
+    model: "Pack Lithium 10.24 kWh (200Ah – 51.2V)",
+    kwh: 10.24,
+    ah: 200,
+    voltage: 51.2,
+    widthMm: 480,
+    heightMm: 740,
+    depthMm: 215,
+    modules: 1,
+    unitPriceVnd: 38_500_000,
+    backupHoursNote: "Phổ biến nhất gia đình: chạy 2 máy lạnh + thiết yếu xuyên đêm.",
+    cabinetColor: "#059669",
+    popular: true,
+  },
+  {
+    id: "vns-14",
+    brand: "EVE / VNS Pack",
+    model: "Pack Lithium Grade-A 14.33 kWh (280Ah)",
+    kwh: 14.33,
+    ah: 280,
+    voltage: 51.2,
+    widthMm: 520,
+    heightMm: 840,
+    depthMm: 240,
+    modules: 1,
+    unitPriceVnd: 48_500_000,
+    backupHoursNote: "Tự chủ 85–95% điện ban đêm, 6.000 chu kỳ sạc xả.",
+    cabinetColor: "#047857",
+  },
+  {
+    id: "deye-16",
+    brand: "Deye / UFO",
+    model: "Deye RW-F16 / UFO 16.08 kWh (314Ah)",
+    kwh: 16.08,
+    ah: 314,
+    voltage: 51.2,
+    widthMm: 540,
+    heightMm: 920,
+    depthMm: 250,
+    modules: 1,
+    unitPriceVnd: 54_500_000,
+    backupHoursNote: "Tủ đứng bánh xe gọn đẹp, dự phòng cả đêm cho biệt thự.",
+    cabinetColor: "#065f46",
+  },
+  {
+    id: "byd-20",
+    brand: "BYD / Deye",
+    model: "Tủ ghép 20.48 kWh (2×10.24kWh)",
+    kwh: 20.48,
+    ah: 400,
+    voltage: 51.2,
+    widthMm: 520,
+    heightMm: 1360,
+    depthMm: 240,
+    modules: 2,
+    unitPriceVnd: 72_000_000,
+    backupHoursNote: "Cắt đỉnh giờ cao điểm cho homestay, quán ăn, biệt thự lớn.",
+    cabinetColor: "#0d9488",
+  },
+  {
+    id: "byd-30",
+    brand: "BYD / Sungrow",
+    model: "Hệ lưu trữ 30.72 kWh (3×10.24kWh)",
+    kwh: 30.72,
+    ah: 600,
+    voltage: 51.2,
+    widthMm: 560,
+    heightMm: 1680,
+    depthMm: 260,
+    modules: 3,
+    unitPriceVnd: 102_000_000,
+    backupHoursNote: "Dự phòng chuyên sâu cho cơ sở kinh doanh, trạm sạc, xưởng.",
+    cabinetColor: "#115e59",
+  },
+];
+
+export const OBSTACLE_CATALOG: ObstacleCatalogItem[] = [
+  {
+    type: "water_tank",
+    label: "Bồn nước Inox 1500L",
+    shortLabel: "Bồn nước",
+    widthM: 1.35,
+    depthM: 1.35,
+    heightM: 1.85,
+    color: "#cbd5e1",
+    accentColor: "#64748b",
+    description: "Gây bóng đổ mạnh quanh chân đế — nên đặt pin cách ≥ 1,2m về phía nắng.",
+  },
+  {
+    type: "tree",
+    label: "Bóng cây / Tán cây cao",
+    shortLabel: "Bóng cây",
+    widthM: 2.3,
+    depthM: 2.3,
+    heightM: 3.4,
+    color: "#22c55e",
+    accentColor: "#15803d",
+    description: "Tạo vùng bóng che lớn trên mái, làm suy giảm sản lượng chuỗi pin bị che.",
+  },
+  {
+    type: "solar_heater",
+    label: "Máy nước nóng NLMT",
+    shortLabel: "Thái dương năng",
+    widthM: 2.0,
+    depthM: 1.65,
+    heightM: 1.25,
+    color: "#38bdf8",
+    accentColor: "#0284c7",
+    description: "Bình bảo ôn & giàn ống thủy tinh lắp trên mái.",
+  },
+  {
+    type: "skylight",
+    label: "Giếng trời / Ô lấy sáng",
+    shortLabel: "Giếng trời",
+    widthM: 1.7,
+    depthM: 1.3,
+    heightM: 0.35,
+    color: "#bae6fd",
+    accentColor: "#0ea5e9",
+    description: "Khu vực lấy sáng không thể đặt tấm pin che phủ.",
+  },
+  {
+    type: "vent",
+    label: "Ống thông hơi / Ống khói",
+    shortLabel: "Ống thông hơi",
+    widthM: 0.55,
+    depthM: 0.55,
+    heightM: 1.15,
+    color: "#94a3b8",
+    accentColor: "#475569",
+    description: "Vật cản nhỏ nhưng có thể đổ bóng dài lúc sáng sớm/chiều muộn.",
+  },
+  {
+    type: "ac_unit",
+    label: "Cục nóng điều hòa",
+    shortLabel: "Cục nóng ĐH",
+    widthM: 0.95,
+    depthM: 0.5,
+    heightM: 0.78,
+    color: "#e2e8f0",
+    accentColor: "#475569",
+    description: "Cần chừa khoảng thoáng tản nhiệt xung quanh.",
+  },
+];
+
+export function getPanelFootprint(panel: SolarPanelModel, orientation: PanelOrientation) {
+  return orientation === "portrait"
+    ? { w: panel.widthM, d: panel.heightM }
+    : { w: panel.heightM, d: panel.widthM };
+}
+
+export function getSlopeYieldFactor(slopeDeg: number): number {
+  // Optimal tilt around 12–15° for Central/South Vietnam
+  const delta = Math.abs(slopeDeg - 13);
+  return Math.max(0.84, Number((1 - delta * 0.0042).toFixed(3)));
+}
+
+/** Sun shadow vector on roof plane (dx, dy) per 1m obstacle height, given local hour (6..18) and house direction */
+export function getSunShadowVector(hour: number, direction: HouseDirection): { dx: number; dy: number; sunElevDeg: number; isDay: boolean } {
+  if (hour < 6 || hour > 18) {
+    return { dx: 0, dy: 0, sunElevDeg: 0, isDay: false };
+  }
+  const t = (hour - 6) / 12; // 0 at 6h, 0.5 at 12h, 1 at 18h
+  const sunElevDeg = Math.max(10, Math.sin(t * Math.PI) * 76);
+  // Sun azimuth: East (90°) at 6h -> South (180°) at 12h -> West (270°) at 18h
+  const sunAzimuthDeg = 90 + t * 180;
+  // Relative azimuth vs roof facing direction
+  const roofFacingDeg = DIRECTION_META[direction].azimuthDeg;
+  // Shadow points opposite sun azimuth
+  const relShadowRad = ((sunAzimuthDeg + 180 - roofFacingDeg) * Math.PI) / 180;
+  const shadowLenFactor = Math.min(2.1, 1 / Math.tan((sunElevDeg * Math.PI) / 180));
+  return {
+    dx: Math.sin(relShadowRad) * shadowLenFactor,
+    dy: -Math.cos(relShadowRad) * shadowLenFactor,
+    sunElevDeg,
+    isDay: true,
+  };
+}
+
+export type PanelStatus = {
+  id: string;
+  outOfBounds: boolean;
+  overlappingObstacle: boolean;
+  overlappingPanel: boolean;
+  shaded: boolean;
+};
+
+export type LayoutAnalysis = {
+  statuses: Record<string, PanelStatus>;
+  validPanelCount: number;
+  conflictCount: number;
+  shadedCount: number;
+  shadingLossPct: number;
+  totalKwp: number;
+  coveredAreaM2: number;
+  roofAreaM2: number;
+  coveragePct: number;
+};
+
+function rectsOverlap(
+  ax: number,
+  ay: number,
+  aw: number,
+  ad: number,
+  bx: number,
+  by: number,
+  bw: number,
+  bd: number,
+  margin = 0.02,
+): boolean {
+  return (
+    Math.abs(ax - bx) < (aw + bw) / 2 - margin &&
+    Math.abs(ay - by) < (ad + bd) / 2 - margin
+  );
+}
+
+export function analyzeRoofLayout(
+  roof: RoofConfig,
+  panels: PlacedPanel[],
+  obstacles: PlacedObstacle[],
+  panelModel: SolarPanelModel,
+  simHour = 13,
+): LayoutAnalysis {
+  const shadowVec = getSunShadowVector(simHour, roof.direction);
+  const statuses: Record<string, PanelStatus> = {};
+  let conflictCount = 0;
+  let shadedCount = 0;
+
+  for (let i = 0; i < panels.length; i++) {
+    const p = panels[i];
+    const fp = getPanelFootprint(panelModel, p.orientation);
+    const halfW = fp.w / 2;
+    const halfD = fp.d / 2;
+
+    const outOfBounds =
+      p.x - halfW < 0.05 ||
+      p.x + halfW > roof.lengthM - 0.05 ||
+      p.y - halfD < 0.05 ||
+      p.y + halfD > roof.widthM - 0.05;
+
+    let overlappingObstacle = false;
+    let shaded = false;
+
+    for (const obs of obstacles) {
+      if (rectsOverlap(p.x, p.y, fp.w, fp.d, obs.x, obs.y, obs.widthM, obs.depthM, 0.03)) {
+        overlappingObstacle = true;
+      }
+      if (shadowVec.isDay && obs.heightM > 0.45) {
+        // Approximate shadow footprint projected from obstacle top
+        const sx = obs.x + shadowVec.dx * obs.heightM * 0.55;
+        const sy = obs.y + shadowVec.dy * obs.heightM * 0.55;
+        const sw = obs.widthM + Math.abs(shadowVec.dx * obs.heightM * 0.5);
+        const sd = obs.depthM + Math.abs(shadowVec.dy * obs.heightM * 0.5);
+        if (rectsOverlap(p.x, p.y, fp.w, fp.d, sx, sy, sw, sd, 0.08)) {
+          shaded = true;
+        }
+      }
+    }
+
+    let overlappingPanel = false;
+    for (let j = 0; j < panels.length; j++) {
+      if (i === j) continue;
+      const other = panels[j];
+      const ofp = getPanelFootprint(panelModel, other.orientation);
+      if (rectsOverlap(p.x, p.y, fp.w, fp.d, other.x, other.y, ofp.w, ofp.d, 0.04)) {
+        overlappingPanel = true;
+        break;
+      }
+    }
+
+    const hasConflict = outOfBounds || overlappingObstacle || overlappingPanel;
+    if (hasConflict) conflictCount++;
+    if (shaded && !hasConflict) shadedCount++;
+
+    statuses[p.id] = {
+      id: p.id,
+      outOfBounds,
+      overlappingObstacle,
+      overlappingPanel,
+      shaded,
+    };
+  }
+
+  const validPanelCount = Math.max(0, panels.length - conflictCount);
+  const totalKwp = Number(((panels.length * panelModel.watt) / 1000).toFixed(2));
+  const coveredAreaM2 = Number((panels.length * panelModel.widthM * panelModel.heightM).toFixed(1));
+  const roofAreaM2 = Number((roof.lengthM * roof.widthM).toFixed(1));
+  const coveragePct = roofAreaM2 > 0 ? Math.min(100, Math.round((coveredAreaM2 / roofAreaM2) * 100)) : 0;
+  const shadingLossPct =
+    panels.length > 0 ? Math.min(35, Math.round((shadedCount / panels.length) * 24)) : 0;
+
+  return {
+    statuses,
+    validPanelCount,
+    conflictCount,
+    shadedCount,
+    shadingLossPct,
+    totalKwp,
+    coveredAreaM2,
+    roofAreaM2,
+    coveragePct,
+  };
+}
+
+/** Auto-fill roof neatly avoiding all obstacles with safe perimeter setback */
+export function autoFillRoofPanels(
+  roof: RoofConfig,
+  obstacles: PlacedObstacle[],
+  panelModel: SolarPanelModel,
+  orientation: PanelOrientation,
+  maxPanels = 40,
+): PlacedPanel[] {
+  const fp = getPanelFootprint(panelModel, orientation);
+  const marginX = 0.35;
+  const marginY = 0.35;
+  const gapX = 0.08;
+  const gapY = 0.12;
+
+  const usableW = roof.lengthM - marginX * 2;
+  const usableD = roof.widthM - marginY * 2;
+  if (usableW < fp.w || usableD < fp.d) return [];
+
+  const cols = Math.floor((usableW + gapX) / (fp.w + gapX));
+  const rows = Math.floor((usableD + gapY) / (fp.d + gapY));
+  if (cols <= 0 || rows <= 0) return [];
+
+  const gridW = cols * fp.w + (cols - 1) * gapX;
+  const gridD = rows * fp.d + (rows - 1) * gapY;
+  const startX = (roof.lengthM - gridW) / 2 + fp.w / 2;
+  const startY = (roof.widthM - gridD) / 2 + fp.d / 2;
+
+  const placed: PlacedPanel[] = [];
+  let idx = 1;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (placed.length >= maxPanels) break;
+      const x = Number((startX + c * (fp.w + gapX)).toFixed(2));
+      const y = Number((startY + r * (fp.d + gapY)).toFixed(2));
+      const hitsObstacle = obstacles.some((obs) =>
+        rectsOverlap(x, y, fp.w + 0.12, fp.d + 0.12, obs.x, obs.y, obs.widthM, obs.depthM, 0),
+      );
+      if (!hitsObstacle) {
+        placed.push({
+          id: `pv-${idx++}-${Date.now().toString(36)}`,
+          x,
+          y,
+          orientation,
+        });
+      }
+    }
+  }
+  return placed;
+}
+
+export function recommendInverter(totalKwp: number, batteryKwh: number): InverterModel {
+  const wantHybrid = batteryKwh > 0;
+  const pool = INVERTER_CATALOG.filter((inv) => (wantHybrid ? inv.type === "hybrid" : inv.type === "ongrid"));
+  const targetKw = Math.max(5, totalKwp * 0.86);
+  const match = pool.find((inv) => inv.powerKw >= targetKw);
+  return match ?? pool[pool.length - 1];
+}
+
+export type DesignEconomicsInput = {
+  roof: RoofConfig;
+  panelCount: number;
+  panelModel: SolarPanelModel;
+  inverter: InverterModel;
+  battery: BatteryPackModel;
+  shadingLossPct: number;
+  includeTwoWayMeter: boolean;
+  monthlyBillVnd: number;
+  electricityType: ElectricityType;
+  daytimeRatioPct: number;
+};
+
+export type QuoteLineItem = {
+  label: string;
+  spec: string;
+  amountVnd: number;
+};
+
+export type DesignEconomicsResult = {
+  totalKwp: number;
+  effectiveSunHours: number;
+  directionFactor: number;
+  slopeFactor: number;
+  dailyKwh: number;
+  monthlyKwh: number;
+  yearlyKwh: number;
+  lineItems: QuoteLineItem[];
+  totalInvestmentVnd: number;
+  monthlySavingsVnd: number;
+  yearlySavingsVnd: number;
+  autonomyPct: number;
+  paybackYears: number | null;
+  profit25YearsVnd: number;
+  co2TonsPerYear: number;
+  treesEquivalent: number;
+  projection10Years: { year: number; annual: number; cumulative: number; net: number }[];
+};
+
+export function calculateDesignEconomics(input: DesignEconomicsInput): DesignEconomicsResult {
+  const {
+    roof,
+    panelCount,
+    panelModel,
+    inverter,
+    battery,
+    shadingLossPct,
+    includeTwoWayMeter,
+    monthlyBillVnd,
+    electricityType,
+    daytimeRatioPct,
+  } = input;
+
+  const totalKwp = Number(((panelCount * panelModel.watt) / 1000).toFixed(2));
+  const roofMeta = ROOF_TYPES.find((r) => r.id === roof.roofType) ?? ROOF_TYPES[0];
+  const dirMeta = DIRECTION_META[roof.direction];
+  const slopeFactor = getSlopeYieldFactor(roof.slopeDeg);
+  const shadingFactor = Math.max(0.65, 1 - shadingLossPct / 100);
+  const baseSunHours = electricityType === "industrial" ? 4.55 : electricityType === "business" ? 4.45 : 4.4;
+  const effectiveSunHours = Number((baseSunHours * dirMeta.yieldFactor * slopeFactor * shadingFactor).toFixed(2));
+
+  const dailyKwh = Number((totalKwp * effectiveSunHours).toFixed(1));
+  const monthlyKwh = Math.round(dailyKwh * 30);
+  const yearlyKwh = Math.round(dailyKwh * 365);
+
+  // Detailed Turnkey Cost Breakdown (aligned with KHOATOM 2026 quotation standard)
+  const panelsCost = panelCount * panelModel.unitPriceVnd;
+  const inverterCost = panelCount > 0 ? inverter.unitPriceVnd : 0;
+  const batteryCost = battery.kwh > 0 ? battery.unitPriceVnd : 0;
+
+  const isSteelFrame = roof.mountStyle === "steel_frame" || Boolean(roofMeta.forceSteelFrame);
+  const baseRailPerKwp = 1_450_000;
+  const steelFrameAddonPerKwp =
+    roof.roofType === "san" ? 0 : isSteelFrame ? 1_250_000 : 0;
+  const mountingCost =
+    panelCount > 0
+      ? Math.round(totalKwp * (baseRailPerKwp + roofMeta.extraCostPerKwp + steelFrameAddonPerKwp))
+      : 0;
+
+  const auxElectricalCost =
+    panelCount > 0 ? Math.round(4_200_000 + totalKwp * 200_000 + (battery.kwh > 0 ? 1_800_000 : 0)) : 0;
+
+  const floorSurcharge = roof.floors >= 3 ? (roof.floors - 2) * 850_000 : 0;
+  const installLaborCost =
+    panelCount > 0 ? Math.round(Math.max(4_500_000, totalKwp * 1_150_000) + floorSurcharge) : 0;
+
+  const meterCost = panelCount > 0 && includeTwoWayMeter ? 5_000_000 : 0;
+
+  const lineItems: QuoteLineItem[] = [
+    {
+      label: `Tấm pin ${panelModel.brand} ${panelModel.watt}Wp`,
+      spec: `${panelCount} tấm (${totalKwp.toFixed(2)} kWp) • BH ${panelModel.warrantyYears} năm`,
+      amountVnd: panelsCost,
+    },
+    {
+      label: `Biến tần ${inverter.brand} ${inverter.powerKw}kW`,
+      spec: `${inverter.model} • BH ${inverter.warrantyYears} năm`,
+      amountVnd: inverterCost,
+    },
+  ];
+
+  if (battery.kwh > 0) {
+    lineItems.push({
+      label: `Pin lưu trữ ${battery.brand} ${battery.kwh} kWh`,
+      spec: `${battery.model} (${battery.widthMm}×${battery.heightMm}×${battery.depthMm}mm)`,
+      amountVnd: batteryCost,
+    });
+  }
+
+  lineItems.push(
+    {
+      label: isSteelFrame
+        ? `Khung giàn thép mạ kẽm & Ray nhôm (${roofMeta.shortLabel})`
+        : `Hệ khung ray nhôm & phụ kiện ốp sát ${roofMeta.shortLabel}`,
+      spec: `Dốc ${roof.slopeDeg}° • Diện tích mái ${roof.lengthM}×${roof.widthM}m`,
+      amountVnd: mountingCost,
+    },
+    {
+      label: "Tủ điện AC/DC, chống sét SPD, cáp DC & vật tư phụ",
+      spec: battery.kwh > 0 ? "Gồm ATS chuyển mạch <10ms & vật tư phụ 200k/kWp" : "Gồm CB chống sét & vật tư phụ 200k/kWp",
+      amountVnd: auxElectricalCost,
+    },
+    {
+      label: `Thi công lắp đặt, vận chuyển & nghiệm thu (Nhà ${roof.floors} tầng)`,
+      spec: roof.floors >= 3 ? `Gồm phụ phí tời kéo thiết bị lên tầng ${roof.floors}` : "Thi công trọn gói chuẩn an toàn điện",
+      amountVnd: installLaborCost,
+    },
+  );
+
+  if (includeTwoWayMeter && panelCount > 0) {
+    lineItems.push({
+      label: "Lắp đặt & kiểm định đồng hồ 2 chiều",
+      spec: "Hồ sơ đấu nối & kiểm định đồng hồ EVN",
+      amountVnd: meterCost,
+    });
+  }
+
+  const totalInvestmentVnd = lineItems.reduce((sum, item) => sum + item.amountVnd, 0);
+
+  // Monthly Savings based on EVN QĐ 2892/QĐ-BCT
+  const vat = EVN_QD_2892.vatRate;
+  const dayRatio = Math.min(0.85, Math.max(0.15, daytimeRatioPct / 100));
+  const tiers = EVN_QD_2892.residentialTiers.map((t) => ({ maxKwh: t.maxKwh, price: t.price }));
+  const customerMonthlyKwh =
+    monthlyBillVnd > 0
+      ? electricityType === "residential"
+        ? residentialKwhFromBill(monthlyBillVnd, tiers, vat)
+        : electricityType === "industrial"
+          ? businessKwhFromBill(monthlyBillVnd, dayRatio, EVN_QD_2892.industrialLowVoltage, vat)
+          : electricityType === "ev_charging"
+            ? businessKwhFromBill(monthlyBillVnd, dayRatio, EVN_QD_2892.evChargingLowVoltage, vat)
+            : businessKwhFromBill(monthlyBillVnd, dayRatio, EVN_QD_2892.businessLowVoltage, vat)
+      : Math.max(monthlyKwh * 1.15, 300);
+
+  const dailyLoad = customerMonthlyKwh / 30;
+  const dailyDayLoad = dailyLoad * dayRatio;
+  const dailyNightLoad = dailyLoad * (1 - dayRatio);
+  const directDayUsed = Math.min(dailyKwh, dailyDayLoad);
+  const surplusDay = Math.max(0, dailyKwh - directDayUsed);
+  const usableBattery = battery.kwh * 0.9;
+  const batteryDischarged = Math.min(surplusDay * 0.95, usableBattery, dailyNightLoad);
+  const effectiveMonthlyOffsetKwh = Math.min(customerMonthlyKwh * 0.96, (directDayUsed + batteryDischarged) * 30);
+  const autonomyPct =
+    customerMonthlyKwh > 0
+      ? Math.min(97, Math.round((effectiveMonthlyOffsetKwh / customerMonthlyKwh) * 100))
+      : 0;
+
+  let monthlySavingsVnd = 0;
+  if (effectiveMonthlyOffsetKwh > 0) {
+    if (electricityType === "residential") {
+      const billBefore = residentialBillFromKwh(customerMonthlyKwh, tiers, vat);
+      const billAfter = residentialBillFromKwh(Math.max(0, customerMonthlyKwh - effectiveMonthlyOffsetKwh), tiers, vat);
+      monthlySavingsVnd = Math.round(Math.max(0, billBefore - billAfter));
+    } else {
+      const tariff =
+        electricityType === "industrial"
+          ? EVN_QD_2892.industrialLowVoltage
+          : electricityType === "ev_charging"
+            ? EVN_QD_2892.evChargingLowVoltage
+            : EVN_QD_2892.businessLowVoltage;
+      const peakWeight = battery.kwh >= 10 ? 0.5 : battery.kwh > 0 ? 0.4 : 0.25;
+      const unitExVat = tariff.normal * (1 - peakWeight) + tariff.peak * peakWeight;
+      monthlySavingsVnd = Math.round(effectiveMonthlyOffsetKwh * unitExVat * (1 + vat));
+    }
+  }
+
+  const yearlySavingsVnd = monthlySavingsVnd * 12;
+
+  // 25-year cashflow projection (4%/yr electricity escalation, 0.5%/yr panel degradation)
+  let cumulative = 0;
+  let paybackYears: number | null = null;
+  let cum25 = 0;
+  const projection10Years: { year: number; annual: number; cumulative: number; net: number }[] = [];
+
+  if (yearlySavingsVnd > 0 && totalInvestmentVnd > 0) {
+    for (let yr = 1; yr <= 25; yr++) {
+      const annual = Math.round(yearlySavingsVnd * Math.pow(0.995, yr - 1) * Math.pow(1.04, yr - 1));
+      const prev = cumulative;
+      cumulative += annual;
+      if (paybackYears === null && cumulative >= totalInvestmentVnd) {
+        const frac = (totalInvestmentVnd - prev) / Math.max(annual, 1);
+        paybackYears = Number((yr - 1 + Math.max(0, Math.min(1, frac))).toFixed(1));
+      }
+      if (yr <= 10) {
+        projection10Years.push({
+          year: yr,
+          annual,
+          cumulative,
+          net: cumulative - totalInvestmentVnd,
+        });
+      }
+      if (yr === 25) cum25 = cumulative;
+    }
+  }
+
+  const profit25YearsVnd = cum25 > 0 ? cum25 - totalInvestmentVnd : 0;
+  const co2TonsPerYear = Number(((yearlyKwh * 0.6766) / 1000).toFixed(2));
+  const treesEquivalent = Math.round(co2TonsPerYear * 46);
+
+  return {
+    totalKwp,
+    effectiveSunHours,
+    directionFactor: dirMeta.yieldFactor,
+    slopeFactor,
+    dailyKwh,
+    monthlyKwh,
+    yearlyKwh,
+    lineItems,
+    totalInvestmentVnd,
+    monthlySavingsVnd,
+    yearlySavingsVnd,
+    autonomyPct,
+    paybackYears,
+    profit25YearsVnd,
+    co2TonsPerYear,
+    treesEquivalent,
+    projection10Years,
+  };
+}

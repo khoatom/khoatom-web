@@ -37,6 +37,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.92,
     },
     {
+      url: `${SITE_URL}/tu-tay-thiet-ke`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.94,
+    },
+    {
       url: `${SITE_URL}/linh-vuc/nmdmt`,
       lastModified,
       changeFrequency: "monthly",
