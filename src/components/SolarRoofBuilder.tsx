@@ -228,91 +228,159 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
     ],
   );
 
-  // Real-time instantaneous Power Flow for 3D animated cables
-  const powerFlow: PowerFlowState = useMemo(() => {
+  // True 24-hour step-by-step energy balance timeline (15-min steps, 2-day steady-state warm-up)
+  // Guarantees realistic Lithium BMS behavior:
+  // - Discharges in evening/night down to 20% reserve floor
+  // - Once at 20%, locks strictly at 20% and switches seamlessly to EVN Grid until next morning's sunlight charges it back up!
+  const timeline24h = useMemo(() => {
     const isHybrid = batteryModel.kwh > 0 && inverterModel.type === "hybrid";
-    const isSun = simHour >= 6.5 && simHour <= 17.5;
-    const sunBell = isSun ? Math.sin(((simHour - 6) / 12) * Math.PI) : 0;
-    const rawSolarKw =
-      analysis.totalKwp *
-      sunBell *
-      0.86 *
-      DIRECTION_META[roof.direction].yieldFactor *
-      (1 - analysis.shadingLossPct / 100);
-    const solarKw = Number(Math.max(0, rawSolarKw).toFixed(2));
+    const stepsPerDay = 96; // 15-minute intervals (0.25h)
+    const dt = 0.25;
+    const minReservePct = 20;
+    const emergencyFloorPct = 10;
+    const dirFactor = DIRECTION_META[roof.direction].yieldFactor;
+    const shadeFactor = 1 - analysis.shadingLossPct / 100;
+    const bill = Number(monthlyBillStr) || 3_500_000;
+    const baseLoadKw = Math.max(0.75, (bill / 3_000_000) * 1.25);
+    const dayBias = Math.max(0.65, Math.min(1.35, daytimeRatioPct / 45));
+    const nightBias = Math.max(0.7, Math.min(1.4, (100 - daytimeRatioPct) / 55));
 
-    const baseLoadKw = Math.max(0.8, ((Number(monthlyBillStr) || 3_000_000) / 3_000_000) * 1.45);
-    const timeMult =
-      simHour >= 18 && simHour <= 22
-        ? 1.55
-        : simHour >= 11 && simHour <= 15
-          ? 1.15
-          : simHour >= 6 && simHour < 11
-            ? 0.85
-            : 0.55;
-    const loadKw = Number((baseLoadKw * timeMult).toFixed(2));
+    const calcInstantLoad = (h: number): number => {
+      if (h < 5.5) return baseLoadKw * 0.55 * nightBias;
+      if (h < 9) return baseLoadKw * 0.9 * dayBias;
+      if (h < 16.5) return baseLoadKw * 1.08 * dayBias;
+      if (h < 22.5) return baseLoadKw * 1.65 * nightBias;
+      return baseLoadKw * 0.85 * nightBias;
+    };
 
-    if (gridOutage && !isHybrid) {
-      return {
+    const calcInstantSolar = (h: number): number => {
+      if (h <= 6 || h >= 18 || analysis.totalKwp <= 0) return 0;
+      const bell = Math.sin(((h - 6) / 12) * Math.PI);
+      return Math.max(0, analysis.totalKwp * Math.pow(bell, 1.15) * 0.88 * dirFactor * shadeFactor);
+    };
+
+    let soc = isHybrid ? 40 : 0;
+    const result: PowerFlowState[] = [];
+
+    // Run 2 cycles (day 0 = warm-up to reach true diurnal equilibrium, day 1 = recorded 24h timeline)
+    for (let day = 0; day < 2; day++) {
+      for (let s = 0; s < stepsPerDay; s++) {
+        const h = s * dt;
+        const solarRaw = calcInstantSolar(h);
+        const loadKw = Number(calcInstantLoad(h).toFixed(2));
+
+        if (gridOutage && !isHybrid) {
+          if (day === 1) {
+            result.push({
+              solarKw: 0,
+              loadKw: 0,
+              batteryKw: 0,
+              gridKw: 0,
+              batterySocPct: 0,
+              gridOutage: true,
+              houseBlackout: true,
+            });
+          }
+          continue;
+        }
+
+        let solarKw = Number(solarRaw.toFixed(2));
+        let batteryKw = 0;
+        let gridKw = 0;
+        let houseBlackout = false;
+
+        if (isHybrid) {
+          const maxChargeKw = Math.min(inverterModel.powerKw, batteryModel.kwh * 0.5);
+          const maxDischargeKw = Math.min(inverterModel.powerKw, batteryModel.kwh * 0.55);
+
+          if (solarRaw >= loadKw) {
+            // Daytime surplus -> charge battery smoothly up to 100%
+            const surplus = solarRaw - loadKw;
+            if (soc < 100) {
+              const roomKwh = ((100 - soc) / 100) * batteryModel.kwh;
+              const chargeKw = Math.min(surplus, maxChargeKw, roomKwh / (dt * 0.95));
+              soc = Math.min(100, soc + ((chargeKw * dt * 0.95) / batteryModel.kwh) * 100);
+              batteryKw = Number(chargeKw.toFixed(2));
+            } else {
+              batteryKw = 0;
+            }
+            gridKw = 0;
+          } else {
+            // Deficit -> discharge battery down to reserve floor, then hold steady & switch to EVN Grid
+            const deficit = loadKw - solarRaw;
+            const floorPct = gridOutage ? emergencyFloorPct : minReservePct;
+            const availKwh = Math.max(0, ((soc - floorPct) / 100) * batteryModel.kwh);
+
+            if (availKwh > 0.002) {
+              const dischargeKw = Math.min(deficit, maxDischargeKw, availKwh / dt);
+              soc = Math.max(floorPct, soc - ((dischargeKw * dt) / batteryModel.kwh) * 100);
+              batteryKw = Number((-dischargeKw).toFixed(2));
+              const remain = Math.max(0, deficit - dischargeKw);
+              if (gridOutage) {
+                gridKw = 0;
+                if (remain > 0.15) houseBlackout = true;
+              } else {
+                gridKw = Number(remain.toFixed(2));
+              }
+            } else {
+              // At reserve floor (20% on-grid): hold fixed at 20% and use EVN Grid until next day's sun!
+              soc = floorPct;
+              batteryKw = 0;
+              if (gridOutage) {
+                gridKw = 0;
+                solarKw = 0;
+                houseBlackout = true;
+              } else {
+                gridKw = Number(deficit.toFixed(2));
+              }
+            }
+          }
+        } else {
+          // On-grid without battery
+          gridKw = Number(Math.max(0, loadKw - solarRaw).toFixed(2));
+        }
+
+        if (day === 1) {
+          result.push({
+            solarKw: houseBlackout ? 0 : solarKw,
+            loadKw: houseBlackout ? 0 : loadKw,
+            batteryKw,
+            gridKw,
+            batterySocPct: isHybrid ? Math.round(soc) : 0,
+            gridOutage,
+            houseBlackout,
+          });
+        }
+      }
+    }
+
+    return result;
+  }, [
+    batteryModel.kwh,
+    inverterModel.type,
+    inverterModel.powerKw,
+    roof.direction,
+    analysis.totalKwp,
+    analysis.shadingLossPct,
+    monthlyBillStr,
+    daytimeRatioPct,
+    gridOutage,
+  ]);
+
+  const powerFlow: PowerFlowState = useMemo(() => {
+    const idx = Math.max(0, Math.min(95, Math.floor((((simHour % 24) + 24) % 24) * 4)));
+    return (
+      timeline24h[idx] ?? {
         solarKw: 0,
         loadKw: 0,
         batteryKw: 0,
         gridKw: 0,
         batterySocPct: 0,
-        gridOutage: true,
-        houseBlackout: true,
-      };
-    }
-
-    let batteryKw = 0;
-    let gridKw = 0;
-    const batterySocPct =
-      batteryModel.kwh <= 0
-        ? 0
-        : simHour >= 12 && simHour <= 16
-          ? 94
-          : simHour > 16 && simHour <= 20
-            ? 72
-            : simHour > 20 || simHour < 6
-              ? 46
-              : 65;
-
-    if (isHybrid) {
-      const net = solarKw - loadKw;
-      if (net >= 0) {
-        batteryKw = Number(Math.min(net, batteryModel.kwh * 0.45).toFixed(2));
-        gridKw = 0;
-      } else {
-        const deficit = -net;
-        const maxDischarge = Math.min(inverterModel.powerKw, batteryModel.kwh * 0.5);
-        const discharge = Math.min(deficit, maxDischarge);
-        batteryKw = Number((-discharge).toFixed(2));
-        gridKw = gridOutage ? 0 : Number(Math.max(0, deficit - discharge).toFixed(2));
+        gridOutage,
+        houseBlackout: false,
       }
-    } else {
-      gridKw = Number(Math.max(0, loadKw - solarKw).toFixed(2));
-    }
-
-    return {
-      solarKw: gridOutage && !isHybrid ? 0 : solarKw,
-      loadKw,
-      batteryKw,
-      gridKw,
-      batterySocPct,
-      gridOutage,
-      houseBlackout: false,
-    };
-  }, [
-    simHour,
-    gridOutage,
-    analysis.totalKwp,
-    analysis.shadingLossPct,
-    roof.direction,
-    batteryModel.kwh,
-    inverterModel.type,
-    inverterModel.powerKw,
-    monthlyBillStr,
-  ]);
+    );
+  }, [timeline24h, simHour, gridOutage]);
 
   // Smooth 24h Timelapse Demo Video loop
   useEffect(() => {
@@ -1651,6 +1719,18 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                 Trụ EVN → Đồng hồ → Inverter (Xanh lam)
               </span>
             </div>
+
+            {!powerFlow.gridOutage &&
+              batteryModel.kwh > 0 &&
+              powerFlow.batterySocPct <= 20 &&
+              powerFlow.gridKw > 0.05 && (
+                <div className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-900">
+                  <BatteryCharging className="h-4 w-4 shrink-0 text-sky-600" aria-hidden />
+                  <span>
+                    Pin lưu trữ đã chạm ngưỡng bảo vệ <strong>20% (DOD 80%)</strong> — hệ thống giữ cố định 20% dự phòng và tự động lấy điện lưới EVN cấp cho nhà cho đến khi có nắng ngày hôm sau sẽ tự sạc lại.
+                  </span>
+                </div>
+              )}
 
             {powerFlow.houseBlackout && (
               <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800">

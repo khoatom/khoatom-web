@@ -527,7 +527,6 @@ export const SolarRoof3DCanvas = forwardRef<
       ctx.restore();
 
       if (isNight) {
-        // Twinkling night stars & crescent moon
         ctx.fillStyle = "rgba(255,255,255,0.68)";
         for (let i = 0; i < 28; i++) {
           const sx = ((i * 97) % Math.max(100, Math.floor(width))) + 10;
@@ -539,21 +538,7 @@ export const SolarRoof3DCanvas = forwardRef<
       } else {
         const sunWorld = getSunWorldPos(simHour, roof, eaveZ);
         const sunProj = projectPoint(sunWorld, cam);
-        const roofCenterProj = projectPoint({ x: 0, y: 0, z: eaveZ + 0.5 }, cam);
         if (sunProj.z > 1) {
-          // Soft sunbeams toward house roof
-          ctx.save();
-          const beamGrad = ctx.createLinearGradient(sunProj.x, sunProj.y, roofCenterProj.x, roofCenterProj.y);
-          beamGrad.addColorStop(0, "rgba(254,240,138,0.28)");
-          beamGrad.addColorStop(1, "rgba(254,240,138,0)");
-          ctx.strokeStyle = beamGrad;
-          ctx.lineWidth = 22;
-          ctx.beginPath();
-          ctx.moveTo(sunProj.x, sunProj.y);
-          ctx.lineTo(roofCenterProj.x, roofCenterProj.y);
-          ctx.stroke();
-          ctx.restore();
-
           const glow = ctx.createRadialGradient(sunProj.x, sunProj.y, 4, sunProj.x, sunProj.y, 44);
           glow.addColorStop(0, "rgba(254, 240, 138, 0.98)");
           glow.addColorStop(0.38, "rgba(251, 191, 36, 0.55)");
@@ -1146,19 +1131,6 @@ export const SolarRoof3DCanvas = forwardRef<
               ctx.stroke();
             }
 
-            if (!isNight && !hasConflict && !isShaded) {
-              drawPolygon(
-                ctx,
-                [
-                  pCorners[0],
-                  { x: (pCorners[0].x + pCorners[1].x) * 0.52, y: (pCorners[0].y + pCorners[1].y) * 0.52 },
-                  { x: (pCorners[3].x + pCorners[2].x) * 0.28, y: (pCorners[3].y + pCorners[2].y) * 0.28 },
-                  pCorners[3],
-                ],
-                "rgba(255,255,255,0.09)",
-              );
-            }
-
             if (hasConflict || isShaded) {
               const cp = projectPoint(centerWorld, cam);
               ctx.fillStyle = hasConflict ? "#ef4444" : "#f59e0b";
@@ -1341,71 +1313,139 @@ export const SolarRoof3DCanvas = forwardRef<
 
       const yardDrawables: Drawable[] = [];
 
-      // Movable Ground Trees (near house)
+      // Movable Ground Trees (near house) — Natural tapered trunk + branches + lush multi-cluster foliage!
       for (const gt of groundTrees) {
         const isSel = selected?.kind === "ground_tree" && selected.id === gt.id;
         const depth = projectPoint({ x: gt.x, y: gt.y, z: gt.heightM * 0.45 }, cam).z;
         yardDrawables.push({
           depth,
           draw: () => {
-            const trunkW = gt.size === "large" ? 0.55 : gt.size === "medium" ? 0.4 : 0.28;
-            const trunkH = gt.heightM * 0.48;
-            // Base selection ring on ground
-            if (isSel) {
-              const ringPts: { x: number; y: number }[] = [];
-              for (let a = 0; a < 14; a++) {
-                const ang = (a / 14) * Math.PI * 2;
-                ringPts.push(
-                  projectPoint({ x: gt.x + Math.cos(ang) * (gt.crownM * 0.48), y: gt.y + Math.sin(ang) * (gt.crownM * 0.48), z: 0.06 }, cam),
-                );
-              }
-              drawPolygon(ctx, ringPts, "rgba(56,189,248,0.18)", "#38bdf8", 2);
+            const trunkW = gt.size === "large" ? 0.52 : gt.size === "medium" ? 0.38 : 0.26;
+            const trunkH = gt.heightM * 0.5;
+
+            // Ground soil ring & selection highlight
+            const soilPts: { x: number; y: number }[] = [];
+            for (let a = 0; a < 14; a++) {
+              const ang = (a / 14) * Math.PI * 2;
+              soilPts.push(
+                projectPoint(
+                  {
+                    x: gt.x + Math.cos(ang) * (isSel ? gt.crownM * 0.46 : trunkW * 1.45),
+                    y: gt.y + Math.sin(ang) * (isSel ? gt.crownM * 0.46 : trunkW * 1.45),
+                    z: 0.05,
+                  },
+                  cam,
+                ),
+              );
             }
+            drawPolygon(
+              ctx,
+              soilPts,
+              isSel ? "rgba(56,189,248,0.18)" : isNight ? "rgba(15,23,42,0.45)" : "rgba(120,80,40,0.22)",
+              isSel ? "#38bdf8" : "rgba(120,80,40,0.3)",
+              isSel ? 2 : 1,
+            );
 
-            // Trunk
-            drawBox3D(ctx, cam, {
-              center: { x: gt.x, y: gt.y, z: 0 },
-              sizeX: trunkW,
-              sizeY: trunkW,
-              sizeZ: trunkH,
-              topColor: "#78350f",
-              frontColor: "#92400e",
-              sideColor: "#713f12",
-            });
+            // Tapered Natural Tree Trunk (wider roots -> narrower top)
+            const bL = projectPoint({ x: gt.x - trunkW * 0.72, y: gt.y, z: 0 }, cam);
+            const bR = projectPoint({ x: gt.x + trunkW * 0.72, y: gt.y, z: 0 }, cam);
+            const tR = projectPoint({ x: gt.x + trunkW * 0.38, y: gt.y, z: trunkH }, cam);
+            const tL = projectPoint({ x: gt.x - trunkW * 0.38, y: gt.y, z: trunkH }, cam);
+            const trunkGrad = ctx.createLinearGradient(bL.x, bL.y, bR.x, bR.y);
+            trunkGrad.addColorStop(0, "#451a03");
+            trunkGrad.addColorStop(0.55, "#78350f");
+            trunkGrad.addColorStop(1, "#92400e");
+            drawPolygon(ctx, [bL, bR, tR, tL], trunkGrad, "#3b1706", 1);
 
-            // Multi-layered lush 3D Foliage Canopy
-            const puffs: { dx: number; dy: number; dz: number; rScale: number }[] = [
-              { dx: -gt.crownM * 0.16, dy: -gt.crownM * 0.1, dz: gt.heightM * 0.62, rScale: 0.44 },
-              { dx: gt.crownM * 0.16, dy: gt.crownM * 0.12, dz: gt.heightM * 0.65, rScale: 0.42 },
-              { dx: 0, dy: 0, dz: gt.heightM * 0.76, rScale: 0.52 },
+            // Organic Y-branches reaching into canopy
+            const forkPt = projectPoint({ x: gt.x, y: gt.y, z: trunkH * 0.78 }, cam);
+            const brLeft = projectPoint({ x: gt.x - gt.crownM * 0.24, y: gt.y - 0.1, z: gt.heightM * 0.64 }, cam);
+            const brRight = projectPoint({ x: gt.x + gt.crownM * 0.24, y: gt.y + 0.1, z: gt.heightM * 0.66 }, cam);
+            ctx.save();
+            ctx.strokeStyle = "#5c2a0d";
+            ctx.lineCap = "round";
+            ctx.lineWidth = Math.max(2.5, (trunkW * 0.55 * cam.focal) / Math.max(3, forkPt.z));
+            ctx.beginPath();
+            ctx.moveTo(forkPt.x, forkPt.y);
+            ctx.lineTo(brLeft.x, brLeft.y);
+            ctx.moveTo(forkPt.x, forkPt.y);
+            ctx.lineTo(brRight.x, brRight.y);
+            ctx.stroke();
+            ctx.restore();
+
+            // Lush multi-cluster organic leaf canopy (10 natural leaf clusters with depth & sunlight shading!)
+            const rBase = gt.crownM;
+            const clusters: { dx: number; dy: number; dz: number; r: number; tone: "dark" | "mid" | "bright" }[] = [
+              // Deep lower shadow clusters
+              { dx: -rBase * 0.28, dy: rBase * 0.14, dz: gt.heightM * 0.55, r: 0.26, tone: "dark" },
+              { dx: rBase * 0.26, dy: rBase * 0.16, dz: gt.heightM * 0.54, r: 0.25, tone: "dark" },
+              { dx: 0, dy: rBase * 0.22, dz: gt.heightM * 0.52, r: 0.27, tone: "dark" },
+              // Mid-body lush foliage clusters
+              { dx: -rBase * 0.32, dy: -rBase * 0.06, dz: gt.heightM * 0.67, r: 0.29, tone: "mid" },
+              { dx: rBase * 0.30, dy: -rBase * 0.05, dz: gt.heightM * 0.68, r: 0.28, tone: "mid" },
+              { dx: -rBase * 0.12, dy: -rBase * 0.24, dz: gt.heightM * 0.66, r: 0.28, tone: "mid" },
+              { dx: rBase * 0.14, dy: -rBase * 0.22, dz: gt.heightM * 0.70, r: 0.27, tone: "mid" },
+              // Upper sunlit crown clusters
+              { dx: -rBase * 0.14, dy: 0.02, dz: gt.heightM * 0.80, r: 0.27, tone: "bright" },
+              { dx: rBase * 0.15, dy: -0.02, dz: gt.heightM * 0.82, r: 0.26, tone: "bright" },
+              { dx: 0, dy: -0.04, dz: gt.heightM * 0.90, r: 0.24, tone: "bright" },
             ];
-            for (const pf of puffs) {
-              const cp = projectPoint({ x: gt.x + pf.dx, y: gt.y + pf.dy, z: pf.dz }, cam);
-              const rPx = Math.max(14, (gt.crownM * pf.rScale * cam.focal) / Math.max(2, cp.z));
+
+            const sortedClusters = clusters
+              .map((cl) => {
+                const pt = projectPoint({ x: gt.x + cl.dx, y: gt.y + cl.dy, z: cl.dz }, cam);
+                return { ...cl, pt };
+              })
+              .sort((a, b) => b.pt.z - a.pt.z);
+
+            for (const cl of sortedClusters) {
+              const rPx = Math.max(9, (rBase * cl.r * cam.focal) / Math.max(2, cl.pt.z));
               const grad = ctx.createRadialGradient(
-                cp.x - rPx * 0.25,
-                cp.y - rPx * 0.25,
-                rPx * 0.12,
-                cp.x,
-                cp.y,
+                cl.pt.x - rPx * 0.3,
+                cl.pt.y - rPx * 0.32,
+                rPx * 0.1,
+                cl.pt.x,
+                cl.pt.y,
                 rPx,
               );
-              grad.addColorStop(0, isNight ? "#166534" : "#4ade80");
-              grad.addColorStop(0.6, isNight ? "#14532d" : "#16a34a");
-              grad.addColorStop(1, "#052e16");
-              ctx.fillStyle = grad;
-              ctx.beginPath();
-              ctx.arc(cp.x, cp.y, rPx, 0, Math.PI * 2);
-              ctx.fill();
-              if (isSel && pf.rScale === 0.52) {
-                ctx.strokeStyle = "#38bdf8";
-                ctx.lineWidth = 2.4;
-                ctx.stroke();
+              if (isNight) {
+                grad.addColorStop(0, cl.tone === "bright" ? "#15803d" : "#14532d");
+                grad.addColorStop(1, "#052e16");
+              } else if (cl.tone === "bright") {
+                grad.addColorStop(0, "#a3e635");
+                grad.addColorStop(0.5, "#22c55e");
+                grad.addColorStop(1, "#15803d");
+              } else if (cl.tone === "mid") {
+                grad.addColorStop(0, "#4ade80");
+                grad.addColorStop(0.55, "#16a34a");
+                grad.addColorStop(1, "#14532d");
+              } else {
+                grad.addColorStop(0, "#15803d");
+                grad.addColorStop(0.65, "#14532d");
+                grad.addColorStop(1, "#052e16");
               }
+
+              // Draw scalloped organic leaf-tuft polygon instead of sterile circle
+              ctx.beginPath();
+              const lobes = 9;
+              for (let k = 0; k <= lobes * 2; k++) {
+                const ang = (k / (lobes * 2)) * Math.PI * 2;
+                const wobble = k % 2 === 0 ? 1.06 : 0.88;
+                const px = cl.pt.x + Math.cos(ang) * rPx * wobble;
+                const py = cl.pt.y + Math.sin(ang) * rPx * wobble * 0.92;
+                if (k === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+              ctx.fillStyle = grad;
+              ctx.fill();
+              ctx.strokeStyle = isNight ? "rgba(5,46,22,0.5)" : "rgba(20,83,45,0.28)";
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
             }
 
             drawBadge(
-              { x: gt.x, y: gt.y, z: gt.heightM + 0.55 },
+              { x: gt.x, y: gt.y, z: gt.heightM + 0.65 },
               isSel ? "#0284c7" : "#15803d",
               `${gt.label} (${gt.heightM}m)`,
               isSel,
