@@ -39,8 +39,10 @@ import {
   autoFillRoofPanels,
   BATTERY_CATALOG,
   calculateDesignEconomics,
+  clampOutsideHouse,
   DIRECTION_META,
   getDefaultEquipmentPositions,
+  getEquipmentExteriorMargin,
   GROUND_TREE_PRESETS,
   INVERTER_CATALOG,
   OBSTACLE_CATALOG,
@@ -381,6 +383,23 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
       }
     );
   }, [timeline24h, simHour, gridOutage]);
+
+  // Auto-keep all exterior equipment & ground trees strictly outside house walls when house dimensions change
+  useEffect(() => {
+    setEquipmentPos((prev) => ({
+      battery: clampOutsideHouse(prev.battery.x, prev.battery.y, roof, getEquipmentExteriorMargin("battery")),
+      inverter: clampOutsideHouse(prev.inverter.x, prev.inverter.y, roof, getEquipmentExteriorMargin("inverter")),
+      loadBox: clampOutsideHouse(prev.loadBox.x, prev.loadBox.y, roof, getEquipmentExteriorMargin("loadBox")),
+      meter: clampOutsideHouse(prev.meter.x, prev.meter.y, roof, getEquipmentExteriorMargin("meter")),
+      evnPole: clampOutsideHouse(prev.evnPole.x, prev.evnPole.y, roof, getEquipmentExteriorMargin("evnPole")),
+    }));
+    setGroundTrees((prev) =>
+      prev.map((t) => {
+        const clamped = clampOutsideHouse(t.x, t.y, roof, t.crownM * 0.35 + 0.55);
+        return clamped.x === t.x && clamped.y === t.y ? t : { ...t, x: clamped.x, y: clamped.y };
+      }),
+    );
+  }, [roof]);
 
   // Smooth 24h Timelapse Demo Video loop
   useEffect(() => {

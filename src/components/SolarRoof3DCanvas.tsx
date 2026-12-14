@@ -18,7 +18,9 @@ import {
   ZoomOut,
 } from "lucide-react";
 import {
+  clampOutsideHouse,
   DIRECTION_META,
+  getEquipmentExteriorMargin,
   getPanelFootprint,
   getRoofSurfaceDeltaZ,
   getSunShadowVector,
@@ -122,6 +124,105 @@ function roofLocalToWorld(roof: RoofConfig, rx: number, ry: number, extraZ = 0):
   const wy = ry - roof.widthM / 2;
   const wz = eaveZ + getRoofSurfaceDeltaZ(roof, rx, ry) + extraZ;
   return { x: wx, y: wy, z: wz };
+}
+
+/** Exact 3D Ray-vs-AABB occlusion test: returns true if the solid house body sits between camPos and targetPt */
+function isPointOccludedByHouse(camPos: Vec3, targetPt: Vec3, roof: RoofConfig): boolean {
+  if (roof.roofType === "san") return false;
+  const hl = roof.lengthM / 2 - 0.06;
+  const hw = roof.widthM / 2 - 0.06;
+  const maxZ = getEaveZ(roof) - 0.05;
+  const d = sub(targetPt, camPos);
+
+  let tMin = 0.01;
+  let tMax = 0.97;
+
+  const axes: [number, number, number, number][] = [
+    [camPos.x, d.x, -hl, hl],
+    [camPos.y, d.y, -hw, hw],
+    [camPos.z, d.z, 0.02, maxZ],
+  ];
+
+  for (const [o, dir, bMin, bMax] of axes) {
+    if (Math.abs(dir) < 1e-6) {
+      if (o < bMin || o > bMax) return false;
+    } else {
+      let t1 = (bMin - o) / dir;
+      let t2 = (bMax - o) / dir;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+      }
+      tMin = Math.max(tMin, t1);
+      tMax = Math.min(tMax, t2);
+      if (tMin > tMax) return false;
+    }
+  }
+  return tMax > tMin;
+}
+
+/** Route any 2D horizontal cable cleanly AROUND the exterior of the house (never cutting inside!) */
+function routeExteriorPoints(a: Vec3, b: Vec3, roof: RoofConfig): Vec3[] {
+  if (roof.roofType === "san") return [a, b];
+  const hl = roof.lengthM / 2 + 0.14;
+  const hw = roof.widthM / 2 + 0.14;
+
+  // Check if segment A->B intersects the house interior rectangle [-hl, +hl] x [-hw, +hw]
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  let tMin = 0.02;
+  let tMax = 0.98;
+  let hits = true;
+
+  for (const [o, dir, bMin, bMax] of [
+    [a.x, dx, -hl, hl],
+    [a.y, dy, -hw, hw],
+  ] as [number, number, number, number][]) {
+    if (Math.abs(dir) < 1e-6) {
+      if (o <= bMin || o >= bMax) {
+        hits = false;
+        break;
+      }
+    } else {
+      let t1 = (bMin - o) / dir;
+      let t2 = (bMax - o) / dir;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+      }
+      tMin = Math.max(tMin, t1);
+      tMax = Math.min(tMax, t2);
+      if (tMin >= tMax) {
+        hits = false;
+        break;
+      }
+    }
+  }
+
+  if (!hits) return [a, b];
+
+  // Pick shortest exterior corner detour outside the house walls
+  const ox = roof.lengthM / 2 + 0.34;
+  const oy = roof.widthM / 2 + 0.34;
+  const corners: [number, number][] = [
+    [ox, oy],
+    [ox, -oy],
+    [-ox, oy],
+    [-ox, -oy],
+  ];
+  let bestCorner = corners[0];
+  let bestLen = Infinity;
+  for (const c of corners) {
+    const len = Math.hypot(a.x - c[0], a.y - c[1]) + Math.hypot(b.x - c[0], b.y - c[1]);
+    if (len < bestLen) {
+      bestLen = len;
+      bestCorner = c;
+    }
+  }
+  const midZ = (a.z + b.z) / 2;
+  return [a, { x: bestCorner[0], y: bestCorner[1], z: midZ }, b];
 }
 
 function raycastToHorizontalPlane(
@@ -488,12 +589,11 @@ export const SolarRoof3DCanvas = forwardRef<
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, width, height);
 
-      // 1B. Sun Path Arc Trajectory (06:00 -> 18:00) & Sun Orb + Soft Rays
+      // 1B. Sun Path Arc Trajectory (06:00 -> 18:00) & Clean Sun Orb
       ctx.save();
-      const arcPoints: { x: number; y: number; z: number; h: number }[] = [];
+      const arcPoints: { x: number; y: number; z: number }[] = [];
       for (let h = 6; h <= 18; h += 0.5) {
-        const sp = projectPoint(getSunWorldPos(h, roof, eaveZ), cam);
-        arcPoints.push({ ...sp, h });
+        arcPoints.push(projectPoint(getSunWorldPos(h, roof, eaveZ), cam));
       }
       ctx.strokeStyle = isNight ? "rgba(251,191,36,0.18)" : "rgba(251,191,36,0.55)";
       ctx.lineWidth = 1.6;
@@ -513,7 +613,6 @@ export const SolarRoof3DCanvas = forwardRef<
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Hour ticks on Sun Arc (06h, 09h, 12h, 15h, 18h)
       ctx.font = "700 9.5px 'Segoe UI', system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -555,7 +654,7 @@ export const SolarRoof3DCanvas = forwardRef<
         }
       }
 
-      // 2. Expanded Ground Yard + Paved Concrete Courtyard
+      // 2. Ground Yard & Courtyard Concrete Pad
       const hl = roof.lengthM / 2;
       const hw = roof.widthM / 2;
       const yardLeft = -hl - 6.2;
@@ -589,7 +688,7 @@ export const SolarRoof3DCanvas = forwardRef<
         1,
       );
 
-      // 2B. Ground Shadows cast by Ground Trees onto the Yard
+      // Ground Shadows cast by Ground Trees onto the Yard
       if (shadowVec.isDay) {
         for (const gt of groundTrees) {
           const sx = gt.x + shadowVec.dx * gt.heightM * 0.52;
@@ -598,17 +697,18 @@ export const SolarRoof3DCanvas = forwardRef<
           const shPoly: { x: number; y: number }[] = [];
           for (let a = 0; a < 10; a++) {
             const ang = (a / 10) * Math.PI * 2;
-            const pt = projectPoint(
-              { x: sx + Math.cos(ang) * r * 1.15, y: sy + Math.sin(ang) * r * 0.9, z: 0.03 },
-              cam,
+            shPoly.push(
+              projectPoint(
+                { x: sx + Math.cos(ang) * r * 1.15, y: sy + Math.sin(ang) * r * 0.9, z: 0.03 },
+                cam,
+              ),
             );
-            shPoly.push(pt);
           }
           drawPolygon(ctx, shPoly, "rgba(15,23,42,0.22)");
         }
       }
 
-      // 3. Compass Ring Labels outside the yard perimeter
+      // 3. Compass Ring Labels outside yard perimeter
       const compassRx = hl + 6.9;
       const compassRy = Math.max(hw + 4.6, 6.5);
       const facingDeg = DIRECTION_META[roof.direction].azimuthDeg;
@@ -637,654 +737,14 @@ export const SolarRoof3DCanvas = forwardRef<
         ctx.fillText(c.label, pt.x, pt.y);
       }
 
-      // 4. House Structure OR Open Steel Pergola
-      const effectiveShape = roof.roofType === "san" ? "mono_1" : roof.roofShape;
-      const backZ = eaveZ + getRoofSurfaceDeltaZ(roof, 0, 0);
-      const ridgeZ = eaveZ + getRoofSurfaceDeltaZ(roof, roof.lengthM / 2, roof.widthM / 2);
-      const eqSpreadY = Math.max(hw * 0.85, 2.75);
-
-      if (roof.roofType === "san") {
-        const colCoords: [number, number][] = [
-          [-hl + 0.25, -hw + 0.25],
-          [0, -hw + 0.25],
-          [hl - 0.25, -hw + 0.25],
-          [-hl + 0.25, hw - 0.25],
-          [0, hw - 0.25],
-          [hl - 0.25, hw - 0.25],
-        ];
-        for (const [cx, cy] of colCoords) {
-          const topZ = eaveZ + getRoofSurfaceDeltaZ(roof, cx + hl, cy + hw);
-          drawBox3D(ctx, cam, {
-            center: { x: cx, y: cy, z: 0 },
-            sizeX: 0.16,
-            sizeY: 0.16,
-            sizeZ: topZ,
-            topColor: "#94a3b8",
-            frontColor: "#64748b",
-            sideColor: "#475569",
-          });
-        }
-        drawBox3D(ctx, cam, {
-          center: { x: hl - 0.12, y: 0, z: 0 },
-          sizeX: 0.24,
-          sizeY: eqSpreadY * 2 + 1.5,
-          sizeZ: 2.45,
-          topColor: "#cbd5e1",
-          frontColor: isNight ? "#475569" : "#e2e8f0",
-          sideColor: isNight ? "#334155" : "#cbd5e1",
-        });
-      } else {
-        const rightSidePts: Vec3[] =
-          effectiveShape === "gable_2" || effectiveShape === "thai"
-            ? [
-                { x: hl, y: -hw, z: 0 },
-                { x: hl, y: hw, z: 0 },
-                { x: hl, y: hw, z: eaveZ },
-                { x: hl, y: 0, z: ridgeZ },
-                { x: hl, y: -hw, z: eaveZ },
-              ]
-            : effectiveShape === "nhat"
-              ? [
-                  { x: hl, y: -hw, z: 0 },
-                  { x: hl, y: hw, z: 0 },
-                  { x: hl, y: hw, z: eaveZ },
-                  { x: hl, y: -hw, z: eaveZ },
-                ]
-              : [
-                  { x: hl, y: -hw, z: 0 },
-                  { x: hl, y: hw, z: 0 },
-                  { x: hl, y: hw, z: eaveZ },
-                  { x: hl, y: -hw, z: backZ },
-                ];
-
-        const leftSidePts: Vec3[] = rightSidePts.map((p) => ({ x: -hl, y: p.y, z: p.z }));
-        const backTopZ = effectiveShape === "mono_1" ? backZ : eaveZ;
-
-        const walls: { pts: Vec3[]; fill: string; normal: Vec3 }[] = [
-          {
-            pts: [
-              { x: -hl, y: hw, z: 0 },
-              { x: hl, y: hw, z: 0 },
-              { x: hl, y: hw, z: eaveZ },
-              { x: -hl, y: hw, z: eaveZ },
-            ],
-            fill: isNight ? "#334155" : "#f8fafc",
-            normal: { x: 0, y: 1, z: 0 },
-          },
-          {
-            pts: [
-              { x: -hl, y: -hw, z: 0 },
-              { x: hl, y: -hw, z: 0 },
-              { x: hl, y: -hw, z: backTopZ },
-              { x: -hl, y: -hw, z: backTopZ },
-            ],
-            fill: isNight ? "#1e293b" : "#e2e8f0",
-            normal: { x: 0, y: -1, z: 0 },
-          },
-          {
-            pts: rightSidePts,
-            fill: isNight ? "#293548" : "#edf2f7",
-            normal: { x: 1, y: 0, z: 0 },
-          },
-          {
-            pts: leftSidePts,
-            fill: isNight ? "#243044" : "#e5ebf3",
-            normal: { x: -1, y: 0, z: 0 },
-          },
-        ];
-
-        const visibleWalls = walls
-          .map((w) => {
-            const proj = w.pts.map((p) => projectPoint(p, cam));
-            const n = w.pts.length;
-            const center = w.pts.reduce(
-              (acc, p) => ({ x: acc.x + p.x / n, y: acc.y + p.y / n, z: acc.z + p.z / n }),
-              { x: 0, y: 0, z: 0 },
-            );
-            const facing = dot(sub(cam.camPos, center), w.normal) > 0;
-            const avgZ = proj.reduce((s, p) => s + p.z, 0) / n;
-            return { ...w, proj, facing, avgZ };
-          })
-          .filter((w) => w.facing)
-          .sort((a, b) => b.avgZ - a.avgZ);
-
-        for (const w of visibleWalls) {
-          drawPolygon(ctx, w.proj, w.fill, isNight ? "#475569" : "#94a3b8", 1.2);
-          if (w.normal.y === 1) {
-            const winFill = powerFlow.houseBlackout
-              ? "#334155"
-              : isNight
-                ? "#fde68a"
-                : "#93c5fd";
-            const floorH = eaveZ / roof.floors;
-            for (let fl = 0; fl < roof.floors; fl++) {
-              const fz0 = fl * floorH;
-              if (fl > 0) {
-                const l1 = projectPoint({ x: -hl, y: hw + 0.02, z: fz0 }, cam);
-                const l2 = projectPoint({ x: hl, y: hw + 0.02, z: fz0 }, cam);
-                ctx.strokeStyle = isNight ? "rgba(148,163,184,0.35)" : "rgba(100,116,139,0.4)";
-                ctx.lineWidth = 1.4;
-                ctx.beginPath();
-                ctx.moveTo(l1.x, l1.y);
-                ctx.lineTo(l2.x, l2.y);
-                ctx.stroke();
-              }
-
-              const cols = Math.max(2, Math.min(4, Math.floor(roof.lengthM / 2.8)));
-              for (let c = 0; c < cols; c++) {
-                const wx = -hl + ((c + 0.5) / cols) * roof.lengthM;
-                const isDoor = fl === 0 && c === Math.floor(cols / 2);
-                const wWidth = isDoor ? 1.15 : 1.1;
-                const wzBot = isDoor ? 0.05 : fz0 + floorH * 0.32;
-                const wzTop = isDoor ? floorH * 0.78 : fz0 + floorH * 0.76;
-                const wPts = [
-                  { x: wx - wWidth / 2, y: hw + 0.03, z: wzBot },
-                  { x: wx + wWidth / 2, y: hw + 0.03, z: wzBot },
-                  { x: wx + wWidth / 2, y: hw + 0.03, z: wzTop },
-                  { x: wx - wWidth / 2, y: hw + 0.03, z: wzTop },
-                ].map((p) => projectPoint(p, cam));
-                drawPolygon(
-                  ctx,
-                  wPts,
-                  isDoor ? (powerFlow.houseBlackout ? "#475569" : "#1e3a8a") : winFill,
-                  isNight ? "#64748b" : "#475569",
-                  1,
-                );
-              }
-            }
-          }
-        }
-      }
-
-      // 5. Roof Surfaces (all 4 shapes)
-      const baseRoofColor =
-        roof.roofType === "tole"
-          ? isNight
-            ? "#1e3a5f"
-            : "#5c7fa6"
-          : roof.roofType === "ngoi"
-            ? isNight
-              ? "#7c2d12"
-              : "#c85a32"
-            : roof.roofType === "betong"
-              ? isNight
-                ? "#475569"
-                : "#cbd5e1"
-              : isNight
-                ? "rgba(71,85,105,0.45)"
-                : "rgba(148,163,184,0.34)";
-      const altRoofColor =
-        roof.roofType === "tole"
-          ? isNight
-            ? "#172d4a"
-            : "#4c6e94"
-          : roof.roofType === "ngoi"
-            ? isNight
-              ? "#66230d"
-              : "#b34d28"
-            : roof.roofType === "betong"
-              ? isNight
-                ? "#3f4d61"
-                : "#bcc7d4"
-              : baseRoofColor;
-
-      if (effectiveShape === "mono_1") {
-        const roofPoly = [
-          roofLocalToWorld(roof, 0, 0, 0),
-          roofLocalToWorld(roof, roof.lengthM, 0, 0),
-          roofLocalToWorld(roof, roof.lengthM, roof.widthM, 0),
-          roofLocalToWorld(roof, 0, roof.widthM, 0),
-        ].map((p) => projectPoint(p, cam));
-        drawPolygon(ctx, roofPoly, baseRoofColor, "#0f172a", 1.8);
-      } else if (effectiveShape === "gable_2" || effectiveShape === "thai") {
-        const overhang = effectiveShape === "thai" ? 0.45 : 0.15;
-        const rL0 = -overhang;
-        const rL1 = roof.lengthM + overhang;
-        const rW0 = -overhang;
-        const rW1 = roof.widthM + overhang;
-        const midY = roof.widthM / 2;
-
-        const backSlope = [
-          { x: rL0 - hl, y: rW0 - hw, z: eaveZ },
-          { x: rL1 - hl, y: rW0 - hw, z: eaveZ },
-          { x: rL1 - hl, y: midY - hw, z: ridgeZ },
-          { x: rL0 - hl, y: midY - hw, z: ridgeZ },
-        ];
-        const frontSlope = [
-          { x: rL0 - hl, y: midY - hw, z: ridgeZ },
-          { x: rL1 - hl, y: midY - hw, z: ridgeZ },
-          { x: rL1 - hl, y: rW1 - hw, z: eaveZ },
-          { x: rL0 - hl, y: rW1 - hw, z: eaveZ },
-        ];
-        const slopes = [
-          { pts: backSlope, fill: altRoofColor },
-          { pts: frontSlope, fill: baseRoofColor },
-        ]
-          .map((s) => {
-            const proj = s.pts.map((p) => projectPoint(p, cam));
-            const avgZ = proj.reduce((sum, p) => sum + p.z, 0) / 4;
-            return { ...s, proj, avgZ };
-          })
-          .sort((a, b) => b.avgZ - a.avgZ);
-
-        for (const s of slopes) drawPolygon(ctx, s.proj, s.fill, "#0f172a", 1.8);
-
-        const rA = projectPoint({ x: rL0 - hl, y: 0, z: ridgeZ + 0.04 }, cam);
-        const rB = projectPoint({ x: rL1 - hl, y: 0, z: ridgeZ + 0.04 }, cam);
-        ctx.strokeStyle = effectiveShape === "thai" ? "#fef3c7" : "#e2e8f0";
-        ctx.lineWidth = effectiveShape === "thai" ? 3.2 : 2.2;
-        ctx.beginPath();
-        ctx.moveTo(rA.x, rA.y);
-        ctx.lineTo(rB.x, rB.y);
-        ctx.stroke();
-      } else {
-        const ov = 0.35;
-        const inset = Math.min(roof.lengthM * 0.32, roof.widthM * 0.48);
-        const ridgeX0 = -hl + inset;
-        const ridgeX1 = hl - inset;
-        const pBL: Vec3 = { x: -hl - ov, y: -hw - ov, z: eaveZ };
-        const pBR: Vec3 = { x: hl + ov, y: -hw - ov, z: eaveZ };
-        const pFR: Vec3 = { x: hl + ov, y: hw + ov, z: eaveZ };
-        const pFL: Vec3 = { x: -hl - ov, y: hw + ov, z: eaveZ };
-        const pR0: Vec3 = { x: ridgeX0, y: 0, z: ridgeZ };
-        const pR1: Vec3 = { x: ridgeX1, y: 0, z: ridgeZ };
-
-        const hipFaces = [
-          { pts: [pBL, pBR, pR1, pR0], fill: altRoofColor },
-          { pts: [pFL, pFR, pR1, pR0], fill: baseRoofColor },
-          { pts: [pBL, pFL, pR0], fill: altRoofColor },
-          { pts: [pBR, pFR, pR1], fill: baseRoofColor },
-        ]
-          .map((f) => {
-            const proj = f.pts.map((p) => projectPoint(p, cam));
-            const avgZ = proj.reduce((sum, p) => sum + p.z, 0) / proj.length;
-            return { ...f, proj, avgZ };
-          })
-          .sort((a, b) => b.avgZ - a.avgZ);
-
-        for (const f of hipFaces) drawPolygon(ctx, f.proj, f.fill, "#0f172a", 1.7);
-        const hipEdges: [Vec3, Vec3][] = [
-          [pR0, pR1],
-          [pR0, pFL],
-          [pR0, pBL],
-          [pR1, pFR],
-          [pR1, pBR],
-        ];
-        ctx.strokeStyle = "rgba(248,250,252,0.65)";
-        ctx.lineWidth = 1.6;
-        for (const [a, b] of hipEdges) {
-          const pa = projectPoint(a, cam);
-          const pb = projectPoint(b, cam);
-          ctx.beginPath();
-          ctx.moveTo(pa.x, pa.y);
-          ctx.lineTo(pb.x, pb.y);
-          ctx.stroke();
-        }
-      }
-
-      // Roof ribs / tile grid
-      ctx.save();
-      ctx.strokeStyle =
-        roof.roofType === "ngoi"
-          ? "rgba(124,45,18,0.3)"
-          : roof.roofType === "san"
-            ? "rgba(51,65,85,0.65)"
-            : "rgba(15,23,42,0.16)";
-      ctx.lineWidth = roof.roofType === "san" ? 1.5 : 0.75;
-      const xStep = roof.roofType === "tole" ? 0.7 : 0.9;
-      for (let rx = xStep; rx < roof.lengthM; rx += xStep) {
-        const p1 = projectPoint(roofLocalToWorld(roof, rx, 0, 0.01), cam);
-        const pMid = projectPoint(roofLocalToWorld(roof, rx, roof.widthM / 2, 0.01), cam);
-        const p2 = projectPoint(roofLocalToWorld(roof, rx, roof.widthM, 0.01), cam);
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(pMid.x, pMid.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.stroke();
-      }
-      if (roof.roofType === "ngoi" || roof.roofType === "betong" || roof.roofType === "san") {
-        const yStep = roof.roofType === "ngoi" ? 0.6 : 1.0;
-        for (let ry = yStep; ry < roof.widthM; ry += yStep) {
-          const p1 = projectPoint(roofLocalToWorld(roof, 0, ry, 0.01), cam);
-          const pMid = projectPoint(roofLocalToWorld(roof, roof.lengthM / 2, ry, 0.01), cam);
-          const p2 = projectPoint(roofLocalToWorld(roof, roof.lengthM, ry, 0.01), cam);
-          ctx.beginPath();
-          ctx.moveTo(p1.x, p1.y);
-          ctx.lineTo(pMid.x, pMid.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.stroke();
-        }
-      }
-      ctx.restore();
-
-      if (roof.roofType === "betong" && effectiveShape === "mono_1") {
-        const paraH = 0.42;
-        const rimPts = [
-          roofLocalToWorld(roof, 0, 0, paraH),
-          roofLocalToWorld(roof, roof.lengthM, 0, paraH),
-          roofLocalToWorld(roof, roof.lengthM, roof.widthM, paraH),
-          roofLocalToWorld(roof, 0, roof.widthM, paraH),
-        ].map((p) => projectPoint(p, cam));
-        ctx.strokeStyle = isNight ? "#94a3b8" : "#64748b";
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(rimPts[0].x, rimPts[0].y);
-        for (let i = 1; i < 4; i++) ctx.lineTo(rimPts[i].x, rimPts[i].y);
-        ctx.closePath();
-        ctx.stroke();
-      }
-
-      // Roof dimension pills
-      const drawDimPill = (pt: { x: number; y: number }, text: string) => {
-        ctx.font = "700 10.5px 'Segoe UI', system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        const tw = ctx.measureText(text).width + 12;
-        ctx.fillStyle = isNight ? "rgba(15,23,42,0.82)" : "rgba(255,255,255,0.88)";
-        drawRoundRectPath(ctx, pt.x - tw / 2, pt.y - 9, tw, 18, 6);
-        ctx.fill();
-        ctx.strokeStyle = "rgba(100,116,139,0.4)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.fillStyle = isNight ? "#f1f5f9" : "#0f172a";
-        ctx.fillText(text, pt.x, pt.y + 0.5);
-      };
-      drawDimPill(
-        projectPoint(roofLocalToWorld(roof, roof.lengthM / 2, roof.widthM + 0.85, 0), cam),
-        `Dài ${roof.lengthM.toFixed(1)}m`,
-      );
-      drawDimPill(
-        projectPoint(roofLocalToWorld(roof, -0.95, roof.widthM / 2, 0), cam),
-        `Rộng ${roof.widthM.toFixed(1)}m`,
-      );
-
-      // 6. Real-Time Shadows ON ROOF (from both Roof Obstacles AND Tall Nearby Ground Trees!)
-      if (shadowVec.isDay) {
-        const clampX = (v: number) => Math.max(0, Math.min(roof.lengthM, v));
-        const clampY = (v: number) => Math.max(0, Math.min(roof.widthM, v));
-
-        for (const obs of obstacles) {
-          if (obs.heightM < 0.45) continue;
-          const sx = obs.x + shadowVec.dx * obs.heightM * 0.65;
-          const sy = obs.y + shadowVec.dy * obs.heightM * 0.65;
-          const hwO = obs.widthM / 2;
-          const hdO = obs.depthM / 2;
-          const shadowQuad = [
-            roofLocalToWorld(roof, clampX(obs.x - hwO), clampY(obs.y - hdO), 0.02),
-            roofLocalToWorld(roof, clampX(obs.x + hwO), clampY(obs.y + hdO), 0.02),
-            roofLocalToWorld(roof, clampX(sx + hwO), clampY(sy + hdO), 0.02),
-            roofLocalToWorld(roof, clampX(sx - hwO), clampY(sy - hdO), 0.02),
-          ].map((p) => projectPoint(p, cam));
-          drawPolygon(ctx, shadowQuad, "rgba(15, 23, 42, 0.30)");
-        }
-
-        // Tall Ground Tree shadows cast ONTO the Roof Surface!
-        for (const gt of groundTrees) {
-          const aboveRoof = gt.heightM - eaveZ;
-          if (aboveRoof <= 0.35) continue;
-          const shWorldX = gt.x + shadowVec.dx * aboveRoof * 0.72;
-          const shWorldY = gt.y + shadowVec.dy * aboveRoof * 0.72;
-          const shRx = shWorldX + hl;
-          const shRy = shWorldY + hw;
-          const r = gt.crownM * 0.54;
-          if (shRx + r < 0 || shRx - r > roof.lengthM || shRy + r < 0 || shRy - r > roof.widthM) {
-            continue;
-          }
-          const roofShPoly: { x: number; y: number }[] = [];
-          for (let a = 0; a < 12; a++) {
-            const ang = (a / 12) * Math.PI * 2;
-            const px = clampX(shRx + Math.cos(ang) * r);
-            const py = clampY(shRy + Math.sin(ang) * r);
-            roofShPoly.push(projectPoint(roofLocalToWorld(roof, px, py, 0.03), cam));
-          }
-          drawPolygon(ctx, roofShPoly, "rgba(15, 23, 42, 0.34)");
-        }
-      }
-
-      // 7. Depth-Sorted Solar Panels & Roof Obstacles
-      type Drawable = { depth: number; draw: () => void };
-      const roofDrawables: Drawable[] = [];
-
-      for (const panel of panels) {
-        const fp = getPanelFootprint(panelModel, panel.orientation);
-        const centerWorld = roofLocalToWorld(roof, panel.x, panel.y, panelLiftZ);
-        const depth = projectPoint(centerWorld, cam).z;
-        const st = analysis.statuses[panel.id];
-        const isSel = selected?.kind === "panel" && selected.id === panel.id;
-        const hasConflict = Boolean(st?.outOfBounds || st?.overlappingObstacle || st?.overlappingPanel);
-        const isShaded = Boolean(st?.shaded && !hasConflict);
-
-        roofDrawables.push({
-          depth,
-          draw: () => {
-            const x0 = panel.x - fp.w / 2;
-            const x1 = panel.x + fp.w / 2;
-            const y0 = panel.y - fp.d / 2;
-            const y1 = panel.y + fp.d / 2;
-
-            if (isSteelFrame && roof.roofType !== "san") {
-              ctx.strokeStyle = "#94a3b8";
-              ctx.lineWidth = 2;
-              const legCorners: [number, number][] = [
-                [x0 + 0.12, y0 + 0.12],
-                [x1 - 0.12, y0 + 0.12],
-                [x1 - 0.12, y1 - 0.12],
-                [x0 + 0.12, y1 - 0.12],
-              ];
-              for (const [lx, ly] of legCorners) {
-                const bPt = projectPoint(roofLocalToWorld(roof, lx, ly, 0.02), cam);
-                const tPt = projectPoint(roofLocalToWorld(roof, lx, ly, panelLiftZ), cam);
-                ctx.beginPath();
-                ctx.moveTo(bPt.x, bPt.y);
-                ctx.lineTo(tPt.x, tPt.y);
-                ctx.stroke();
-              }
-            }
-
-            const pCorners = [
-              roofLocalToWorld(roof, x0, y0, panelLiftZ),
-              roofLocalToWorld(roof, x1, y0, panelLiftZ),
-              roofLocalToWorld(roof, x1, y1, panelLiftZ),
-              roofLocalToWorld(roof, x0, y1, panelLiftZ),
-            ].map((p) => projectPoint(p, cam));
-
-            const pBot = [
-              roofLocalToWorld(roof, x0, y1, panelLiftZ - 0.07),
-              roofLocalToWorld(roof, x1, y1, panelLiftZ - 0.07),
-            ].map((p) => projectPoint(p, cam));
-            drawPolygon(ctx, [pCorners[3], pCorners[2], pBot[1], pBot[0]], "#334155");
-
-            const baseFill = hasConflict
-              ? "#7f1d1d"
-              : isShaded
-                ? "#1e3a5f"
-                : panelModel.cellColor;
-            const borderColor = isSel
-              ? "#38bdf8"
-              : hasConflict
-                ? "#ef4444"
-                : isShaded
-                  ? "#f59e0b"
-                  : "#cbd5e1";
-            drawPolygon(ctx, pCorners, baseFill, borderColor, isSel ? 2.8 : hasConflict || isShaded ? 2 : 1.3);
-
-            ctx.strokeStyle = "rgba(148, 197, 255, 0.25)";
-            ctx.lineWidth = 0.7;
-            const cellCols = panel.orientation === "portrait" ? 3 : 6;
-            const cellRows = panel.orientation === "portrait" ? 6 : 3;
-            for (let c = 1; c < cellCols; c++) {
-              const t = c / cellCols;
-              const a = projectPoint(roofLocalToWorld(roof, x0 + fp.w * t, y0, panelLiftZ + 0.005), cam);
-              const b = projectPoint(roofLocalToWorld(roof, x0 + fp.w * t, y1, panelLiftZ + 0.005), cam);
-              ctx.beginPath();
-              ctx.moveTo(a.x, a.y);
-              ctx.lineTo(b.x, b.y);
-              ctx.stroke();
-            }
-            for (let r = 1; r < cellRows; r++) {
-              const t = r / cellRows;
-              const a = projectPoint(roofLocalToWorld(roof, x0, y0 + fp.d * t, panelLiftZ + 0.005), cam);
-              const b = projectPoint(roofLocalToWorld(roof, x1, y0 + fp.d * t, panelLiftZ + 0.005), cam);
-              ctx.beginPath();
-              ctx.moveTo(a.x, a.y);
-              ctx.lineTo(b.x, b.y);
-              ctx.stroke();
-            }
-
-            if (hasConflict || isShaded) {
-              const cp = projectPoint(centerWorld, cam);
-              ctx.fillStyle = hasConflict ? "#ef4444" : "#f59e0b";
-              ctx.beginPath();
-              ctx.arc(cp.x, cp.y, 6, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = "#ffffff";
-              ctx.font = "900 9px 'Segoe UI', sans-serif";
-              ctx.textAlign = "center";
-              ctx.textBaseline = "middle";
-              ctx.fillText("!", cp.x, cp.y + 0.5);
-            }
-          },
-        });
-      }
-
-      for (const obs of obstacles) {
-        const baseWorld = roofLocalToWorld(roof, obs.x, obs.y, 0.02);
-        const depth = projectPoint(baseWorld, cam).z - 0.15;
-        const isSel = selected?.kind === "obstacle" && selected.id === obs.id;
-
-        roofDrawables.push({
-          depth,
-          draw: () => {
-            if (obs.type === "tree") {
-              drawBox3D(ctx, cam, {
-                center: baseWorld,
-                sizeX: 0.34,
-                sizeY: 0.34,
-                sizeZ: obs.heightM * 0.52,
-                topColor: "#78350f",
-                frontColor: "#92400e",
-                sideColor: "#78350f",
-              });
-              const crownCenter = projectPoint(
-                { x: baseWorld.x, y: baseWorld.y, z: baseWorld.z + obs.heightM * 0.72 },
-                cam,
-              );
-              const radiusPx = Math.max(16, (obs.widthM * 0.55 * cam.focal) / Math.max(2, crownCenter.z));
-              const grad = ctx.createRadialGradient(
-                crownCenter.x - radiusPx * 0.25,
-                crownCenter.y - radiusPx * 0.25,
-                radiusPx * 0.15,
-                crownCenter.x,
-                crownCenter.y,
-                radiusPx,
-              );
-              grad.addColorStop(0, "#4ade80");
-              grad.addColorStop(0.65, "#16a34a");
-              grad.addColorStop(1, "#14532d");
-              ctx.fillStyle = grad;
-              ctx.beginPath();
-              ctx.arc(crownCenter.x, crownCenter.y, radiusPx, 0, Math.PI * 2);
-              ctx.fill();
-              if (isSel) {
-                ctx.strokeStyle = "#38bdf8";
-                ctx.lineWidth = 2.5;
-                ctx.stroke();
-              }
-            } else if (obs.type === "water_tank") {
-              drawBox3D(ctx, cam, {
-                center: baseWorld,
-                sizeX: obs.widthM * 0.75,
-                sizeY: obs.depthM * 0.75,
-                sizeZ: 0.45,
-                topColor: "#64748b",
-                frontColor: "#475569",
-                sideColor: "#334155",
-              });
-              drawBox3D(ctx, cam, {
-                center: { x: baseWorld.x, y: baseWorld.y, z: baseWorld.z + 0.45 },
-                sizeX: obs.widthM * 0.85,
-                sizeY: obs.depthM * 0.85,
-                sizeZ: obs.heightM - 0.45,
-                topColor: "#f1f5f9",
-                frontColor: "#cbd5e1",
-                sideColor: "#94a3b8",
-                strokeColor: isSel ? "#38bdf8" : "#475569",
-                lineWidth: isSel ? 2.2 : 1,
-              });
-            } else if (obs.type === "solar_heater") {
-              drawBox3D(ctx, cam, {
-                center: baseWorld,
-                sizeX: obs.widthM,
-                sizeY: obs.depthM,
-                sizeZ: 0.28,
-                topColor: "#0284c7",
-                frontColor: "#0369a1",
-                sideColor: "#075985",
-                strokeColor: isSel ? "#38bdf8" : "#0c4a6e",
-                lineWidth: isSel ? 2.2 : 1,
-              });
-              drawBox3D(ctx, cam, {
-                center: { x: baseWorld.x, y: baseWorld.y - obs.depthM * 0.28, z: baseWorld.z + 0.28 },
-                sizeX: obs.widthM * 0.94,
-                sizeY: 0.48,
-                sizeZ: 0.52,
-                topColor: "#f8fafc",
-                frontColor: "#e2e8f0",
-                sideColor: "#cbd5e1",
-                strokeColor: isSel ? "#38bdf8" : "#64748b",
-              });
-            } else if (obs.type === "skylight") {
-              drawBox3D(ctx, cam, {
-                center: baseWorld,
-                sizeX: obs.widthM,
-                sizeY: obs.depthM,
-                sizeZ: obs.heightM,
-                topColor: "rgba(186, 230, 253, 0.9)",
-                frontColor: "#64748b",
-                sideColor: "#475569",
-                strokeColor: isSel ? "#38bdf8" : "#0284c7",
-                lineWidth: isSel ? 2.2 : 1,
-              });
-            } else {
-              drawBox3D(ctx, cam, {
-                center: baseWorld,
-                sizeX: obs.widthM,
-                sizeY: obs.depthM,
-                sizeZ: obs.heightM,
-                topColor: "#e2e8f0",
-                frontColor: "#cbd5e1",
-                sideColor: "#94a3b8",
-                strokeColor: isSel ? "#38bdf8" : "#475569",
-                lineWidth: isSel ? 2.2 : 1,
-              });
-            }
-
-            const lblPt = projectPoint(
-              { x: baseWorld.x, y: baseWorld.y, z: baseWorld.z + obs.heightM + 0.35 },
-              cam,
-            );
-            ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
-            ctx.textAlign = "center";
-            ctx.fillStyle = isNight ? "rgba(15,23,42,0.88)" : "rgba(255,255,255,0.92)";
-            const textW = ctx.measureText(obs.label).width + 10;
-            drawRoundRectPath(ctx, lblPt.x - textW / 2, lblPt.y - 8, textW, 16, 6);
-            ctx.fill();
-            ctx.strokeStyle = isSel ? "#0284c7" : "rgba(100,116,139,0.45)";
-            ctx.lineWidth = isSel ? 1.5 : 1;
-            ctx.stroke();
-            ctx.fillStyle = isNight ? "#f8fafc" : "#1e293b";
-            ctx.fillText(obs.label, lblPt.x, lblPt.y + 0.5);
-          },
-        });
-      }
-
-      roofDrawables.sort((a, b) => b.depth - a.depth);
-      for (const item of roofDrawables) item.draw();
-
       // =========================================================================
-      // 8. MOVABLE GROUND TREES (Small / Medium / Large) & MOVABLE 5 EQUIPMENT STATIONS
-      //    All depth-sorted cleanly in world space!
+      // UNIFIED 3D DEPTH-SORTED SCENE QUEUE FOR REALISTIC 360° OCCLUSION
+      // Every wall, roof assembly, ground tree, equipment unit & cable segment
+      // is sorted back-to-front in true 3D camera space!
       // =========================================================================
+      type SceneItem = { depth: number; draw: () => void };
+      const sceneQueue: SceneItem[] = [];
+
       const drawBadge = (worldPos: Vec3, bg: string, text: string, isHighlighted = false) => {
         const pt = projectPoint(worldPos, cam);
         ctx.font = "700 10.5px 'Segoe UI', system-ui, sans-serif";
@@ -1301,29 +761,630 @@ export const SolarRoof3DCanvas = forwardRef<
         ctx.fillText(text, pt.x, pt.y + 0.5);
       };
 
-      const batScaleH = battery.kwh > 0 ? Math.max(0.65, Math.min(1.65, battery.heightMm / 1000)) : 0;
-      const batScaleW = battery.kwh > 0 ? Math.max(0.5, Math.min(0.7, battery.widthMm / 1000)) : 0;
+      const effectiveShape = roof.roofType === "san" ? "mono_1" : roof.roofShape;
+      const backZ = eaveZ + getRoofSurfaceDeltaZ(roof, 0, 0);
+      const ridgeZ = eaveZ + getRoofSurfaceDeltaZ(roof, roof.lengthM / 2, roof.widthM / 2);
+      const eqSpreadY = Math.max(hw * 0.72, 2.2);
 
-      const batCenter: Vec3 = { x: equipmentPos.battery.x, y: equipmentPos.battery.y, z: 0.2 };
-      const invCenter: Vec3 = { x: equipmentPos.inverter.x, y: equipmentPos.inverter.y, z: 1.45 };
-      const loadCenter: Vec3 = { x: equipmentPos.loadBox.x, y: equipmentPos.loadBox.y, z: 1.15 };
-      const meterBase: Vec3 = { x: equipmentPos.meter.x, y: equipmentPos.meter.y, z: 0 };
-      const meterBox: Vec3 = { x: meterBase.x, y: meterBase.y, z: 1.25 };
-      const evnBase: Vec3 = { x: equipmentPos.evnPole.x, y: equipmentPos.evnPole.y, z: 0 };
+      // A. House Structure (Walls + Roof Assembly pushed into unified sceneQueue)
+      const houseCoreDepth = projectPoint({ x: 0, y: 0, z: eaveZ * 0.45 }, cam).z;
+      const drawHouseAndRoof = () => {
+        if (roof.roofType === "san") {
+          const colCoords: [number, number][] = [
+            [-hl + 0.25, -hw + 0.25],
+            [0, -hw + 0.25],
+            [hl - 0.25, -hw + 0.25],
+            [-hl + 0.25, hw - 0.25],
+            [0, hw - 0.25],
+            [hl - 0.25, hw - 0.25],
+          ];
+          const sortedCols = colCoords
+            .map(([cx, cy]) => ({ cx, cy, z: projectPoint({ x: cx, y: cy, z: eaveZ * 0.5 }, cam).z }))
+            .sort((a, b) => b.z - a.z);
+          for (const col of sortedCols) {
+            const topZ = eaveZ + getRoofSurfaceDeltaZ(roof, col.cx + hl, col.cy + hw);
+            drawBox3D(ctx, cam, {
+              center: { x: col.cx, y: col.cy, z: 0 },
+              sizeX: 0.16,
+              sizeY: 0.16,
+              sizeZ: topZ,
+              topColor: "#94a3b8",
+              frontColor: "#64748b",
+              sideColor: "#475569",
+            });
+          }
+          drawBox3D(ctx, cam, {
+            center: { x: hl - 0.12, y: 0, z: 0 },
+            sizeX: 0.24,
+            sizeY: eqSpreadY * 2 + 1.5,
+            sizeZ: 2.45,
+            topColor: "#cbd5e1",
+            frontColor: isNight ? "#475569" : "#e2e8f0",
+            sideColor: isNight ? "#334155" : "#cbd5e1",
+          });
+        } else {
+          const rightSidePts: Vec3[] =
+            effectiveShape === "gable_2" || effectiveShape === "thai"
+              ? [
+                  { x: hl, y: -hw, z: 0 },
+                  { x: hl, y: hw, z: 0 },
+                  { x: hl, y: hw, z: eaveZ },
+                  { x: hl, y: 0, z: ridgeZ },
+                  { x: hl, y: -hw, z: eaveZ },
+                ]
+              : effectiveShape === "nhat"
+                ? [
+                    { x: hl, y: -hw, z: 0 },
+                    { x: hl, y: hw, z: 0 },
+                    { x: hl, y: hw, z: eaveZ },
+                    { x: hl, y: -hw, z: eaveZ },
+                  ]
+                : [
+                    { x: hl, y: -hw, z: 0 },
+                    { x: hl, y: hw, z: 0 },
+                    { x: hl, y: hw, z: eaveZ },
+                    { x: hl, y: -hw, z: backZ },
+                  ];
 
-      const yardDrawables: Drawable[] = [];
+          const leftSidePts: Vec3[] = rightSidePts.map((p) => ({ x: -hl, y: p.y, z: p.z }));
+          const backTopZ = effectiveShape === "mono_1" ? backZ : eaveZ;
 
-      // Movable Ground Trees (near house) — Natural tapered trunk + branches + lush multi-cluster foliage!
+          const walls: { pts: Vec3[]; fill: string; normal: Vec3 }[] = [
+            {
+              pts: [
+                { x: -hl, y: hw, z: 0 },
+                { x: hl, y: hw, z: 0 },
+                { x: hl, y: hw, z: eaveZ },
+                { x: -hl, y: hw, z: eaveZ },
+              ],
+              fill: isNight ? "#334155" : "#f8fafc",
+              normal: { x: 0, y: 1, z: 0 },
+            },
+            {
+              pts: [
+                { x: -hl, y: -hw, z: 0 },
+                { x: hl, y: -hw, z: 0 },
+                { x: hl, y: -hw, z: backTopZ },
+                { x: -hl, y: -hw, z: backTopZ },
+              ],
+              fill: isNight ? "#1e293b" : "#e2e8f0",
+              normal: { x: 0, y: -1, z: 0 },
+            },
+            {
+              pts: rightSidePts,
+              fill: isNight ? "#293548" : "#edf2f7",
+              normal: { x: 1, y: 0, z: 0 },
+            },
+            {
+              pts: leftSidePts,
+              fill: isNight ? "#243044" : "#e5ebf3",
+              normal: { x: -1, y: 0, z: 0 },
+            },
+          ];
+
+          const visibleWalls = walls
+            .map((w) => {
+              const proj = w.pts.map((p) => projectPoint(p, cam));
+              const n = w.pts.length;
+              const center = w.pts.reduce(
+                (acc, p) => ({ x: acc.x + p.x / n, y: acc.y + p.y / n, z: acc.z + p.z / n }),
+                { x: 0, y: 0, z: 0 },
+              );
+              const facing = dot(sub(cam.camPos, center), w.normal) > 0;
+              const avgZ = proj.reduce((s, p) => s + p.z, 0) / n;
+              return { ...w, proj, facing, avgZ };
+            })
+            .filter((w) => w.facing)
+            .sort((a, b) => b.avgZ - a.avgZ);
+
+          for (const w of visibleWalls) {
+            drawPolygon(ctx, w.proj, w.fill, isNight ? "#475569" : "#94a3b8", 1.2);
+            if (w.normal.y === 1) {
+              const winFill = powerFlow.houseBlackout
+                ? "#334155"
+                : isNight
+                  ? "#fde68a"
+                  : "#93c5fd";
+              const floorH = eaveZ / roof.floors;
+              for (let fl = 0; fl < roof.floors; fl++) {
+                const fz0 = fl * floorH;
+                if (fl > 0) {
+                  const l1 = projectPoint({ x: -hl, y: hw + 0.02, z: fz0 }, cam);
+                  const l2 = projectPoint({ x: hl, y: hw + 0.02, z: fz0 }, cam);
+                  ctx.strokeStyle = isNight ? "rgba(148,163,184,0.35)" : "rgba(100,116,139,0.4)";
+                  ctx.lineWidth = 1.4;
+                  ctx.beginPath();
+                  ctx.moveTo(l1.x, l1.y);
+                  ctx.lineTo(l2.x, l2.y);
+                  ctx.stroke();
+                }
+
+                const cols = Math.max(2, Math.min(4, Math.floor(roof.lengthM / 2.8)));
+                for (let c = 0; c < cols; c++) {
+                  const wx = -hl + ((c + 0.5) / cols) * roof.lengthM;
+                  const isDoor = fl === 0 && c === Math.floor(cols / 2);
+                  const wWidth = isDoor ? 1.15 : 1.1;
+                  const wzBot = isDoor ? 0.05 : fz0 + floorH * 0.32;
+                  const wzTop = isDoor ? floorH * 0.78 : fz0 + floorH * 0.76;
+                  const wPts = [
+                    { x: wx - wWidth / 2, y: hw + 0.03, z: wzBot },
+                    { x: wx + wWidth / 2, y: hw + 0.03, z: wzBot },
+                    { x: wx + wWidth / 2, y: hw + 0.03, z: wzTop },
+                    { x: wx - wWidth / 2, y: hw + 0.03, z: wzTop },
+                  ].map((p) => projectPoint(p, cam));
+                  drawPolygon(
+                    ctx,
+                    wPts,
+                    isDoor ? (powerFlow.houseBlackout ? "#475569" : "#1e3a8a") : winFill,
+                    isNight ? "#64748b" : "#475569",
+                    1,
+                  );
+                }
+              }
+            }
+          }
+        }
+
+        // Roof Surfaces
+        const baseRoofColor =
+          roof.roofType === "tole"
+            ? isNight
+              ? "#1e3a5f"
+              : "#5c7fa6"
+            : roof.roofType === "ngoi"
+              ? isNight
+                ? "#7c2d12"
+                : "#c85a32"
+              : roof.roofType === "betong"
+                ? isNight
+                  ? "#475569"
+                  : "#cbd5e1"
+                : isNight
+                  ? "rgba(71,85,105,0.45)"
+                  : "rgba(148,163,184,0.34)";
+        const altRoofColor =
+          roof.roofType === "tole"
+            ? isNight
+              ? "#172d4a"
+              : "#4c6e94"
+            : roof.roofType === "ngoi"
+              ? isNight
+                ? "#66230d"
+                : "#b34d28"
+              : roof.roofType === "betong"
+                ? isNight
+                  ? "#3f4d61"
+                  : "#bcc7d4"
+                : baseRoofColor;
+
+        if (effectiveShape === "mono_1") {
+          const roofPoly = [
+            roofLocalToWorld(roof, 0, 0, 0),
+            roofLocalToWorld(roof, roof.lengthM, 0, 0),
+            roofLocalToWorld(roof, roof.lengthM, roof.widthM, 0),
+            roofLocalToWorld(roof, 0, roof.widthM, 0),
+          ].map((p) => projectPoint(p, cam));
+          drawPolygon(ctx, roofPoly, baseRoofColor, "#0f172a", 1.8);
+        } else if (effectiveShape === "gable_2" || effectiveShape === "thai") {
+          const overhang = effectiveShape === "thai" ? 0.45 : 0.15;
+          const rL0 = -overhang;
+          const rL1 = roof.lengthM + overhang;
+          const rW0 = -overhang;
+          const rW1 = roof.widthM + overhang;
+          const midY = roof.widthM / 2;
+
+          const backSlope = [
+            { x: rL0 - hl, y: rW0 - hw, z: eaveZ },
+            { x: rL1 - hl, y: rW0 - hw, z: eaveZ },
+            { x: rL1 - hl, y: midY - hw, z: ridgeZ },
+            { x: rL0 - hl, y: midY - hw, z: ridgeZ },
+          ];
+          const frontSlope = [
+            { x: rL0 - hl, y: midY - hw, z: ridgeZ },
+            { x: rL1 - hl, y: midY - hw, z: ridgeZ },
+            { x: rL1 - hl, y: rW1 - hw, z: eaveZ },
+            { x: rL0 - hl, y: rW1 - hw, z: eaveZ },
+          ];
+          const slopes = [
+            { pts: backSlope, fill: altRoofColor },
+            { pts: frontSlope, fill: baseRoofColor },
+          ]
+            .map((s) => {
+              const proj = s.pts.map((p) => projectPoint(p, cam));
+              const avgZ = proj.reduce((sum, p) => sum + p.z, 0) / 4;
+              return { ...s, proj, avgZ };
+            })
+            .sort((a, b) => b.avgZ - a.avgZ);
+
+          for (const s of slopes) drawPolygon(ctx, s.proj, s.fill, "#0f172a", 1.8);
+
+          const rA = projectPoint({ x: rL0 - hl, y: 0, z: ridgeZ + 0.04 }, cam);
+          const rB = projectPoint({ x: rL1 - hl, y: 0, z: ridgeZ + 0.04 }, cam);
+          ctx.strokeStyle = effectiveShape === "thai" ? "#fef3c7" : "#e2e8f0";
+          ctx.lineWidth = effectiveShape === "thai" ? 3.2 : 2.2;
+          ctx.beginPath();
+          ctx.moveTo(rA.x, rA.y);
+          ctx.lineTo(rB.x, rB.y);
+          ctx.stroke();
+        } else {
+          const ov = 0.35;
+          const inset = Math.min(roof.lengthM * 0.32, roof.widthM * 0.48);
+          const ridgeX0 = -hl + inset;
+          const ridgeX1 = hl - inset;
+          const pBL: Vec3 = { x: -hl - ov, y: -hw - ov, z: eaveZ };
+          const pBR: Vec3 = { x: hl + ov, y: -hw - ov, z: eaveZ };
+          const pFR: Vec3 = { x: hl + ov, y: hw + ov, z: eaveZ };
+          const pFL: Vec3 = { x: -hl - ov, y: hw + ov, z: eaveZ };
+          const pR0: Vec3 = { x: ridgeX0, y: 0, z: ridgeZ };
+          const pR1: Vec3 = { x: ridgeX1, y: 0, z: ridgeZ };
+
+          const hipFaces = [
+            { pts: [pBL, pBR, pR1, pR0], fill: altRoofColor },
+            { pts: [pFL, pFR, pR1, pR0], fill: baseRoofColor },
+            { pts: [pBL, pFL, pR0], fill: altRoofColor },
+            { pts: [pBR, pFR, pR1], fill: baseRoofColor },
+          ]
+            .map((f) => {
+              const proj = f.pts.map((p) => projectPoint(p, cam));
+              const avgZ = proj.reduce((sum, p) => sum + p.z, 0) / proj.length;
+              return { ...f, proj, avgZ };
+            })
+            .sort((a, b) => b.avgZ - a.avgZ);
+
+          for (const f of hipFaces) drawPolygon(ctx, f.proj, f.fill, "#0f172a", 1.7);
+          const hipEdges: [Vec3, Vec3][] = [
+            [pR0, pR1],
+            [pR0, pFL],
+            [pR0, pBL],
+            [pR1, pFR],
+            [pR1, pBR],
+          ];
+          ctx.strokeStyle = "rgba(248,250,252,0.65)";
+          ctx.lineWidth = 1.6;
+          for (const [a, b] of hipEdges) {
+            const pa = projectPoint(a, cam);
+            const pb = projectPoint(b, cam);
+            ctx.beginPath();
+            ctx.moveTo(pa.x, pa.y);
+            ctx.lineTo(pb.x, pb.y);
+            ctx.stroke();
+          }
+        }
+
+        // Roof surface ribs / grid
+        ctx.save();
+        ctx.strokeStyle =
+          roof.roofType === "ngoi"
+            ? "rgba(124,45,18,0.3)"
+            : roof.roofType === "san"
+              ? "rgba(51,65,85,0.65)"
+              : "rgba(15,23,42,0.16)";
+        ctx.lineWidth = roof.roofType === "san" ? 1.5 : 0.75;
+        const xStep = roof.roofType === "tole" ? 0.7 : 0.9;
+        for (let rx = xStep; rx < roof.lengthM; rx += xStep) {
+          const p1 = projectPoint(roofLocalToWorld(roof, rx, 0, 0.01), cam);
+          const pMid = projectPoint(roofLocalToWorld(roof, rx, roof.widthM / 2, 0.01), cam);
+          const p2 = projectPoint(roofLocalToWorld(roof, rx, roof.widthM, 0.01), cam);
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(pMid.x, pMid.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+        if (roof.roofType === "ngoi" || roof.roofType === "betong" || roof.roofType === "san") {
+          const yStep = roof.roofType === "ngoi" ? 0.6 : 1.0;
+          for (let ry = yStep; ry < roof.widthM; ry += yStep) {
+            const p1 = projectPoint(roofLocalToWorld(roof, 0, ry, 0.01), cam);
+            const pMid = projectPoint(roofLocalToWorld(roof, roof.lengthM / 2, ry, 0.01), cam);
+            const p2 = projectPoint(roofLocalToWorld(roof, roof.lengthM, ry, 0.01), cam);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(pMid.x, pMid.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        if (roof.roofType === "betong" && effectiveShape === "mono_1") {
+          const paraH = 0.42;
+          const rimPts = [
+            roofLocalToWorld(roof, 0, 0, paraH),
+            roofLocalToWorld(roof, roof.lengthM, 0, paraH),
+            roofLocalToWorld(roof, roof.lengthM, roof.widthM, paraH),
+            roofLocalToWorld(roof, 0, roof.widthM, paraH),
+          ].map((p) => projectPoint(p, cam));
+          ctx.strokeStyle = isNight ? "#94a3b8" : "#64748b";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(rimPts[0].x, rimPts[0].y);
+          for (let i = 1; i < 4; i++) ctx.lineTo(rimPts[i].x, rimPts[i].y);
+          ctx.closePath();
+          ctx.stroke();
+        }
+
+        // Roof Shadows (Obstacles + Tall Ground Trees)
+        if (shadowVec.isDay) {
+          const clampX = (v: number) => Math.max(0, Math.min(roof.lengthM, v));
+          const clampY = (v: number) => Math.max(0, Math.min(roof.widthM, v));
+
+          for (const obs of obstacles) {
+            if (obs.heightM < 0.45) continue;
+            const sx = obs.x + shadowVec.dx * obs.heightM * 0.65;
+            const sy = obs.y + shadowVec.dy * obs.heightM * 0.65;
+            const hwO = obs.widthM / 2;
+            const hdO = obs.depthM / 2;
+            const shadowQuad = [
+              roofLocalToWorld(roof, clampX(obs.x - hwO), clampY(obs.y - hdO), 0.02),
+              roofLocalToWorld(roof, clampX(obs.x + hwO), clampY(obs.y + hdO), 0.02),
+              roofLocalToWorld(roof, clampX(sx + hwO), clampY(sy + hdO), 0.02),
+              roofLocalToWorld(roof, clampX(sx - hwO), clampY(sy - hdO), 0.02),
+            ].map((p) => projectPoint(p, cam));
+            drawPolygon(ctx, shadowQuad, "rgba(15, 23, 42, 0.30)");
+          }
+
+          for (const gt of groundTrees) {
+            const aboveRoof = gt.heightM - eaveZ;
+            if (aboveRoof <= 0.35) continue;
+            const shWorldX = gt.x + shadowVec.dx * aboveRoof * 0.72;
+            const shWorldY = gt.y + shadowVec.dy * aboveRoof * 0.72;
+            const shRx = shWorldX + hl;
+            const shRy = shWorldY + hw;
+            const r = gt.crownM * 0.54;
+            if (shRx + r < 0 || shRx - r > roof.lengthM || shRy + r < 0 || shRy - r > roof.widthM) {
+              continue;
+            }
+            const roofShPoly: { x: number; y: number }[] = [];
+            for (let a = 0; a < 12; a++) {
+              const ang = (a / 12) * Math.PI * 2;
+              const px = clampX(shRx + Math.cos(ang) * r);
+              const py = clampY(shRy + Math.sin(ang) * r);
+              roofShPoly.push(projectPoint(roofLocalToWorld(roof, px, py, 0.03), cam));
+            }
+            drawPolygon(ctx, roofShPoly, "rgba(15, 23, 42, 0.34)");
+          }
+        }
+
+        // Depth-Sorted Solar Panels & Roof Obstacles ON the roof
+        const roofDrawables: SceneItem[] = [];
+        for (const panel of panels) {
+          const fp = getPanelFootprint(panelModel, panel.orientation);
+          const centerWorld = roofLocalToWorld(roof, panel.x, panel.y, panelLiftZ);
+          const depth = projectPoint(centerWorld, cam).z;
+          const st = analysis.statuses[panel.id];
+          const isSel = selected?.kind === "panel" && selected.id === panel.id;
+          const hasConflict = Boolean(st?.outOfBounds || st?.overlappingObstacle || st?.overlappingPanel);
+          const isShaded = Boolean(st?.shaded && !hasConflict);
+
+          roofDrawables.push({
+            depth,
+            draw: () => {
+              const x0 = panel.x - fp.w / 2;
+              const x1 = panel.x + fp.w / 2;
+              const y0 = panel.y - fp.d / 2;
+              const y1 = panel.y + fp.d / 2;
+
+              if (isSteelFrame && roof.roofType !== "san") {
+                ctx.strokeStyle = "#94a3b8";
+                ctx.lineWidth = 2;
+                const legCorners: [number, number][] = [
+                  [x0 + 0.12, y0 + 0.12],
+                  [x1 - 0.12, y0 + 0.12],
+                  [x1 - 0.12, y1 - 0.12],
+                  [x0 + 0.12, y1 - 0.12],
+                ];
+                for (const [lx, ly] of legCorners) {
+                  const bPt = projectPoint(roofLocalToWorld(roof, lx, ly, 0.02), cam);
+                  const tPt = projectPoint(roofLocalToWorld(roof, lx, ly, panelLiftZ), cam);
+                  ctx.beginPath();
+                  ctx.moveTo(bPt.x, bPt.y);
+                  ctx.lineTo(tPt.x, tPt.y);
+                  ctx.stroke();
+                }
+              }
+
+              const pCorners = [
+                roofLocalToWorld(roof, x0, y0, panelLiftZ),
+                roofLocalToWorld(roof, x1, y0, panelLiftZ),
+                roofLocalToWorld(roof, x1, y1, panelLiftZ),
+                roofLocalToWorld(roof, x0, y1, panelLiftZ),
+              ].map((p) => projectPoint(p, cam));
+
+              const pBot = [
+                roofLocalToWorld(roof, x0, y1, panelLiftZ - 0.07),
+                roofLocalToWorld(roof, x1, y1, panelLiftZ - 0.07),
+              ].map((p) => projectPoint(p, cam));
+              drawPolygon(ctx, [pCorners[3], pCorners[2], pBot[1], pBot[0]], "#334155");
+
+              const baseFill = hasConflict
+                ? "#7f1d1d"
+                : isShaded
+                  ? "#1e3a5f"
+                  : panelModel.cellColor;
+              const borderColor = isSel
+                ? "#38bdf8"
+                : hasConflict
+                  ? "#ef4444"
+                  : isShaded
+                    ? "#f59e0b"
+                    : "#cbd5e1";
+              drawPolygon(ctx, pCorners, baseFill, borderColor, isSel ? 2.8 : hasConflict || isShaded ? 2 : 1.3);
+
+              ctx.strokeStyle = "rgba(148, 197, 255, 0.25)";
+              ctx.lineWidth = 0.7;
+              const cellCols = panel.orientation === "portrait" ? 3 : 6;
+              const cellRows = panel.orientation === "portrait" ? 6 : 3;
+              for (let c = 1; c < cellCols; c++) {
+                const t = c / cellCols;
+                const a = projectPoint(roofLocalToWorld(roof, x0 + fp.w * t, y0, panelLiftZ + 0.005), cam);
+                const b = projectPoint(roofLocalToWorld(roof, x0 + fp.w * t, y1, panelLiftZ + 0.005), cam);
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.stroke();
+              }
+              for (let r = 1; r < cellRows; r++) {
+                const t = r / cellRows;
+                const a = projectPoint(roofLocalToWorld(roof, x0, y0 + fp.d * t, panelLiftZ + 0.005), cam);
+                const b = projectPoint(roofLocalToWorld(roof, x1, y0 + fp.d * t, panelLiftZ + 0.005), cam);
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.stroke();
+              }
+
+              if (hasConflict || isShaded) {
+                const cp = projectPoint(centerWorld, cam);
+                ctx.fillStyle = hasConflict ? "#ef4444" : "#f59e0b";
+                ctx.beginPath();
+                ctx.arc(cp.x, cp.y, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "900 9px 'Segoe UI', sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("!", cp.x, cp.y + 0.5);
+              }
+            },
+          });
+        }
+
+        for (const obs of obstacles) {
+          const baseWorld = roofLocalToWorld(roof, obs.x, obs.y, 0.02);
+          const depth = projectPoint(baseWorld, cam).z - 0.15;
+          const isSel = selected?.kind === "obstacle" && selected.id === obs.id;
+
+          roofDrawables.push({
+            depth,
+            draw: () => {
+              if (obs.type === "water_tank") {
+                drawBox3D(ctx, cam, {
+                  center: baseWorld,
+                  sizeX: obs.widthM * 0.75,
+                  sizeY: obs.depthM * 0.75,
+                  sizeZ: 0.45,
+                  topColor: "#64748b",
+                  frontColor: "#475569",
+                  sideColor: "#334155",
+                });
+                drawBox3D(ctx, cam, {
+                  center: { x: baseWorld.x, y: baseWorld.y, z: baseWorld.z + 0.45 },
+                  sizeX: obs.widthM * 0.85,
+                  sizeY: obs.depthM * 0.85,
+                  sizeZ: obs.heightM - 0.45,
+                  topColor: "#f1f5f9",
+                  frontColor: "#cbd5e1",
+                  sideColor: "#94a3b8",
+                  strokeColor: isSel ? "#38bdf8" : "#475569",
+                  lineWidth: isSel ? 2.2 : 1,
+                });
+              } else if (obs.type === "solar_heater") {
+                drawBox3D(ctx, cam, {
+                  center: baseWorld,
+                  sizeX: obs.widthM,
+                  sizeY: obs.depthM,
+                  sizeZ: 0.28,
+                  topColor: "#0284c7",
+                  frontColor: "#0369a1",
+                  sideColor: "#075985",
+                  strokeColor: isSel ? "#38bdf8" : "#0c4a6e",
+                  lineWidth: isSel ? 2.2 : 1,
+                });
+                drawBox3D(ctx, cam, {
+                  center: { x: baseWorld.x, y: baseWorld.y - obs.depthM * 0.28, z: baseWorld.z + 0.28 },
+                  sizeX: obs.widthM * 0.94,
+                  sizeY: 0.48,
+                  sizeZ: 0.52,
+                  topColor: "#f8fafc",
+                  frontColor: "#e2e8f0",
+                  sideColor: "#cbd5e1",
+                  strokeColor: isSel ? "#38bdf8" : "#64748b",
+                });
+              } else if (obs.type === "skylight") {
+                drawBox3D(ctx, cam, {
+                  center: baseWorld,
+                  sizeX: obs.widthM,
+                  sizeY: obs.depthM,
+                  sizeZ: obs.heightM,
+                  topColor: "rgba(186, 230, 253, 0.9)",
+                  frontColor: "#64748b",
+                  sideColor: "#475569",
+                  strokeColor: isSel ? "#38bdf8" : "#0284c7",
+                  lineWidth: isSel ? 2.2 : 1,
+                });
+              } else {
+                drawBox3D(ctx, cam, {
+                  center: baseWorld,
+                  sizeX: obs.widthM,
+                  sizeY: obs.depthM,
+                  sizeZ: obs.heightM,
+                  topColor: "#e2e8f0",
+                  frontColor: "#cbd5e1",
+                  sideColor: "#94a3b8",
+                  strokeColor: isSel ? "#38bdf8" : "#475569",
+                  lineWidth: isSel ? 2.2 : 1,
+                });
+              }
+
+              const lblPt = projectPoint(
+                { x: baseWorld.x, y: baseWorld.y, z: baseWorld.z + obs.heightM + 0.35 },
+                cam,
+              );
+              ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+              ctx.textAlign = "center";
+              ctx.fillStyle = isNight ? "rgba(15,23,42,0.88)" : "rgba(255,255,255,0.92)";
+              const textW = ctx.measureText(obs.label).width + 10;
+              drawRoundRectPath(ctx, lblPt.x - textW / 2, lblPt.y - 8, textW, 16, 6);
+              ctx.fill();
+              ctx.strokeStyle = isSel ? "#0284c7" : "rgba(100,116,139,0.45)";
+              ctx.lineWidth = isSel ? 1.5 : 1;
+              ctx.stroke();
+              ctx.fillStyle = isNight ? "#f8fafc" : "#1e293b";
+              ctx.fillText(obs.label, lblPt.x, lblPt.y + 0.5);
+            },
+          });
+        }
+
+        roofDrawables.sort((a, b) => b.depth - a.depth);
+        for (const rd of roofDrawables) rd.draw();
+
+        // Dimension pills
+        const drawDimPill = (pt: { x: number; y: number }, text: string) => {
+          ctx.font = "700 10.5px 'Segoe UI', system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const tw = ctx.measureText(text).width + 12;
+          ctx.fillStyle = isNight ? "rgba(15,23,42,0.82)" : "rgba(255,255,255,0.88)";
+          drawRoundRectPath(ctx, pt.x - tw / 2, pt.y - 9, tw, 18, 6);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(100,116,139,0.4)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = isNight ? "#f1f5f9" : "#0f172a";
+          ctx.fillText(text, pt.x, pt.y + 0.5);
+        };
+        drawDimPill(
+          projectPoint(roofLocalToWorld(roof, roof.lengthM / 2, roof.widthM + 0.85, 0), cam),
+          `Dài ${roof.lengthM.toFixed(1)}m`,
+        );
+        drawDimPill(
+          projectPoint(roofLocalToWorld(roof, -0.95, roof.widthM / 2, 0), cam),
+          `Rộng ${roof.widthM.toFixed(1)}m`,
+        );
+      };
+
+      sceneQueue.push({ depth: houseCoreDepth, draw: drawHouseAndRoof });
+
+      // B. Ground Trees pushed into unified sceneQueue (true occlusion in front of / behind house!)
       for (const gt of groundTrees) {
         const isSel = selected?.kind === "ground_tree" && selected.id === gt.id;
-        const depth = projectPoint({ x: gt.x, y: gt.y, z: gt.heightM * 0.45 }, cam).z;
-        yardDrawables.push({
-          depth,
+        const treeDepth = projectPoint({ x: gt.x, y: gt.y, z: gt.heightM * 0.4 }, cam).z;
+        sceneQueue.push({
+          depth: treeDepth,
           draw: () => {
             const trunkW = gt.size === "large" ? 0.52 : gt.size === "medium" ? 0.38 : 0.26;
             const trunkH = gt.heightM * 0.5;
 
-            // Ground soil ring & selection highlight
             const soilPts: { x: number; y: number }[] = [];
             for (let a = 0; a < 14; a++) {
               const ang = (a / 14) * Math.PI * 2;
@@ -1346,7 +1407,7 @@ export const SolarRoof3DCanvas = forwardRef<
               isSel ? 2 : 1,
             );
 
-            // Tapered Natural Tree Trunk (wider roots -> narrower top)
+            // Tapered trunk
             const bL = projectPoint({ x: gt.x - trunkW * 0.72, y: gt.y, z: 0 }, cam);
             const bR = projectPoint({ x: gt.x + trunkW * 0.72, y: gt.y, z: 0 }, cam);
             const tR = projectPoint({ x: gt.x + trunkW * 0.38, y: gt.y, z: trunkH }, cam);
@@ -1357,7 +1418,7 @@ export const SolarRoof3DCanvas = forwardRef<
             trunkGrad.addColorStop(1, "#92400e");
             drawPolygon(ctx, [bL, bR, tR, tL], trunkGrad, "#3b1706", 1);
 
-            // Organic Y-branches reaching into canopy
+            // Y-branches
             const forkPt = projectPoint({ x: gt.x, y: gt.y, z: trunkH * 0.78 }, cam);
             const brLeft = projectPoint({ x: gt.x - gt.crownM * 0.24, y: gt.y - 0.1, z: gt.heightM * 0.64 }, cam);
             const brRight = projectPoint({ x: gt.x + gt.crownM * 0.24, y: gt.y + 0.1, z: gt.heightM * 0.66 }, cam);
@@ -1373,29 +1434,26 @@ export const SolarRoof3DCanvas = forwardRef<
             ctx.stroke();
             ctx.restore();
 
-            // Lush multi-cluster organic leaf canopy (10 natural leaf clusters with depth & sunlight shading!)
+            // 10-cluster organic leaf canopy
             const rBase = gt.crownM;
             const clusters: { dx: number; dy: number; dz: number; r: number; tone: "dark" | "mid" | "bright" }[] = [
-              // Deep lower shadow clusters
               { dx: -rBase * 0.28, dy: rBase * 0.14, dz: gt.heightM * 0.55, r: 0.26, tone: "dark" },
               { dx: rBase * 0.26, dy: rBase * 0.16, dz: gt.heightM * 0.54, r: 0.25, tone: "dark" },
               { dx: 0, dy: rBase * 0.22, dz: gt.heightM * 0.52, r: 0.27, tone: "dark" },
-              // Mid-body lush foliage clusters
               { dx: -rBase * 0.32, dy: -rBase * 0.06, dz: gt.heightM * 0.67, r: 0.29, tone: "mid" },
-              { dx: rBase * 0.30, dy: -rBase * 0.05, dz: gt.heightM * 0.68, r: 0.28, tone: "mid" },
+              { dx: rBase * 0.3, dy: -rBase * 0.05, dz: gt.heightM * 0.68, r: 0.28, tone: "mid" },
               { dx: -rBase * 0.12, dy: -rBase * 0.24, dz: gt.heightM * 0.66, r: 0.28, tone: "mid" },
-              { dx: rBase * 0.14, dy: -rBase * 0.22, dz: gt.heightM * 0.70, r: 0.27, tone: "mid" },
-              // Upper sunlit crown clusters
-              { dx: -rBase * 0.14, dy: 0.02, dz: gt.heightM * 0.80, r: 0.27, tone: "bright" },
+              { dx: rBase * 0.14, dy: -rBase * 0.22, dz: gt.heightM * 0.7, r: 0.27, tone: "mid" },
+              { dx: -rBase * 0.14, dy: 0.02, dz: gt.heightM * 0.8, r: 0.27, tone: "bright" },
               { dx: rBase * 0.15, dy: -0.02, dz: gt.heightM * 0.82, r: 0.26, tone: "bright" },
-              { dx: 0, dy: -0.04, dz: gt.heightM * 0.90, r: 0.24, tone: "bright" },
+              { dx: 0, dy: -0.04, dz: gt.heightM * 0.9, r: 0.24, tone: "bright" },
             ];
 
             const sortedClusters = clusters
-              .map((cl) => {
-                const pt = projectPoint({ x: gt.x + cl.dx, y: gt.y + cl.dy, z: cl.dz }, cam);
-                return { ...cl, pt };
-              })
+              .map((cl) => ({
+                ...cl,
+                pt: projectPoint({ x: gt.x + cl.dx, y: gt.y + cl.dy, z: cl.dz }, cam),
+              }))
               .sort((a, b) => b.pt.z - a.pt.z);
 
             for (const cl of sortedClusters) {
@@ -1425,7 +1483,6 @@ export const SolarRoof3DCanvas = forwardRef<
                 grad.addColorStop(1, "#052e16");
               }
 
-              // Draw scalloped organic leaf-tuft polygon instead of sterile circle
               ctx.beginPath();
               const lobes = 9;
               for (let k = 0; k <= lobes * 2; k++) {
@@ -1444,35 +1501,51 @@ export const SolarRoof3DCanvas = forwardRef<
               ctx.stroke();
             }
 
-            drawBadge(
-              { x: gt.x, y: gt.y, z: gt.heightM + 0.65 },
-              isSel ? "#0284c7" : "#15803d",
-              `${gt.label} (${gt.heightM}m)`,
-              isSel,
-            );
+            if (!isPointOccludedByHouse(cam.camPos, { x: gt.x, y: gt.y, z: gt.heightM + 0.5 }, roof)) {
+              drawBadge(
+                { x: gt.x, y: gt.y, z: gt.heightM + 0.65 },
+                isSel ? "#0284c7" : "#15803d",
+                `${gt.label} (${gt.heightM}m)`,
+                isSel,
+              );
+            }
           },
         });
       }
 
-      // Movable Inverter
+      // C. Exterior-Clamped Equipment Units (NO support posts for Inverter, Battery, or Load Box!)
+      //    EVN Utility Pole height = 6.0m (exact height of a 2-story house!)
+      const clampedBat = clampOutsideHouse(equipmentPos.battery.x, equipmentPos.battery.y, roof, getEquipmentExteriorMargin("battery"));
+      const clampedInv = clampOutsideHouse(equipmentPos.inverter.x, equipmentPos.inverter.y, roof, getEquipmentExteriorMargin("inverter"));
+      const clampedLoad = clampOutsideHouse(equipmentPos.loadBox.x, equipmentPos.loadBox.y, roof, getEquipmentExteriorMargin("loadBox"));
+      const clampedMeter = clampOutsideHouse(equipmentPos.meter.x, equipmentPos.meter.y, roof, getEquipmentExteriorMargin("meter"));
+      const clampedEvn = clampOutsideHouse(equipmentPos.evnPole.x, equipmentPos.evnPole.y, roof, getEquipmentExteriorMargin("evnPole"));
+
+      const batScaleH = battery.kwh > 0 ? Math.max(0.68, Math.min(1.65, battery.heightMm / 1000)) : 0;
+      const batScaleW = battery.kwh > 0 ? Math.max(0.5, Math.min(0.7, battery.widthMm / 1000)) : 0;
+
+      const batCenter: Vec3 = { x: clampedBat.x, y: clampedBat.y, z: 0.03 }; // Floor-standing directly on concrete plinth (NO post!)
+      const invCenter: Vec3 = { x: clampedInv.x, y: clampedInv.y, z: 1.35 }; // Wall-mounted directly (NO post!)
+      const loadCenter: Vec3 = { x: clampedLoad.x, y: clampedLoad.y, z: 1.15 }; // Wall-mounted directly (NO post!)
+      const meterBase: Vec3 = { x: clampedMeter.x, y: clampedMeter.y, z: 0 };
+      const meterBox: Vec3 = { x: clampedMeter.x, y: clampedMeter.y, z: 1.3 };
+      const evnBase: Vec3 = { x: clampedEvn.x, y: clampedEvn.y, z: 0 };
+      const evnPoleHeight = 6.0; // Exact height of a 2-story house (2 × 3.0m)
+
+      const isFrontOrBackWall = (pt: { x: number; y: number }) =>
+        Math.abs(Math.abs(pt.y) - hw) < Math.abs(Math.abs(pt.x) - hl);
+
+      // 1. Inverter (Wall-mounted, NO post underneath!)
+      const invOccluded = isPointOccludedByHouse(cam.camPos, { x: invCenter.x, y: invCenter.y, z: invCenter.z + 0.35 }, roof);
       const isInvSel = selected?.kind === "equipment" && selected.key === "inverter";
-      yardDrawables.push({
-        depth: projectPoint(invCenter, cam).z,
+      const invAlongX = isFrontOrBackWall(clampedInv);
+      sceneQueue.push({
+        depth: invOccluded ? houseCoreDepth + 3 : projectPoint({ x: invCenter.x, y: invCenter.y, z: invCenter.z + 0.35 }, cam).z,
         draw: () => {
-          // Support stand if moved away from wall
-          drawBox3D(ctx, cam, {
-            center: { x: invCenter.x, y: invCenter.y, z: 0 },
-            sizeX: 0.14,
-            sizeY: 0.14,
-            sizeZ: invCenter.z,
-            topColor: "#94a3b8",
-            frontColor: "#64748b",
-            sideColor: "#475569",
-          });
           drawBox3D(ctx, cam, {
             center: invCenter,
-            sizeX: 0.34,
-            sizeY: 0.6,
+            sizeX: invAlongX ? 0.62 : 0.28,
+            sizeY: invAlongX ? 0.28 : 0.62,
             sizeZ: 0.74,
             topColor: "#f8fafc",
             frontColor: "#e2e8f0",
@@ -1480,25 +1553,29 @@ export const SolarRoof3DCanvas = forwardRef<
             strokeColor: isInvSel ? "#38bdf8" : "#003da5",
             lineWidth: isInvSel ? 2.6 : 1.4,
           });
-          drawBadge(
-            { x: invCenter.x, y: invCenter.y, z: invCenter.z + 1.05 },
-            "#003da5",
-            `Inverter ${inverter.powerKw}kW`,
-            isInvSel,
-          );
+          if (!invOccluded) {
+            drawBadge(
+              { x: invCenter.x, y: invCenter.y, z: invCenter.z + 1.05 },
+              "#003da5",
+              `Inverter ${inverter.powerKw}kW`,
+              isInvSel,
+            );
+          }
         },
       });
 
-      // Movable Lithium Battery Cabinet
+      // 2. Lithium Battery Cabinet (Floor-standing directly on ground, NO post!)
       if (battery.kwh > 0) {
+        const batOccluded = isPointOccludedByHouse(cam.camPos, { x: batCenter.x, y: batCenter.y, z: batCenter.z + batScaleH * 0.5 }, roof);
         const isBatSel = selected?.kind === "equipment" && selected.key === "battery";
-        yardDrawables.push({
-          depth: projectPoint(batCenter, cam).z,
+        const batAlongX = isFrontOrBackWall(clampedBat);
+        sceneQueue.push({
+          depth: batOccluded ? houseCoreDepth + 3 : projectPoint({ x: batCenter.x, y: batCenter.y, z: batCenter.z + batScaleH * 0.5 }, cam).z,
           draw: () => {
             drawBox3D(ctx, cam, {
               center: batCenter,
-              sizeX: 0.38,
-              sizeY: batScaleW,
+              sizeX: batAlongX ? batScaleW : 0.34,
+              sizeY: batAlongX ? 0.34 : batScaleW,
               sizeZ: batScaleH,
               topColor: "#fb923c",
               frontColor: "#f97316",
@@ -1506,34 +1583,29 @@ export const SolarRoof3DCanvas = forwardRef<
               strokeColor: isBatSel ? "#38bdf8" : "#9a3412",
               lineWidth: isBatSel ? 2.6 : 1.3,
             });
-            drawBadge(
-              { x: batCenter.x, y: batCenter.y, z: batCenter.z + batScaleH + 0.42 },
-              "#ea580c",
-              `Pin ${battery.kwh}kWh · ${powerFlow.batterySocPct}%`,
-              isBatSel,
-            );
+            if (!batOccluded) {
+              drawBadge(
+                { x: batCenter.x, y: batCenter.y, z: batCenter.z + batScaleH + 0.42 },
+                "#ea580c",
+                `Pin ${battery.kwh}kWh · ${powerFlow.batterySocPct}%`,
+                isBatSel,
+              );
+            }
           },
         });
       }
 
-      // Movable Home Load Distribution Box
+      // 3. Home Load Distribution Box (Wall-mounted directly, NO post!)
+      const loadOccluded = isPointOccludedByHouse(cam.camPos, { x: loadCenter.x, y: loadCenter.y, z: loadCenter.z + 0.3 }, roof);
       const isLoadSel = selected?.kind === "equipment" && selected.key === "loadBox";
-      yardDrawables.push({
-        depth: projectPoint(loadCenter, cam).z,
+      const loadAlongX = isFrontOrBackWall(clampedLoad);
+      sceneQueue.push({
+        depth: loadOccluded ? houseCoreDepth + 3 : projectPoint({ x: loadCenter.x, y: loadCenter.y, z: loadCenter.z + 0.3 }, cam).z,
         draw: () => {
           drawBox3D(ctx, cam, {
-            center: { x: loadCenter.x, y: loadCenter.y, z: 0 },
-            sizeX: 0.12,
-            sizeY: 0.12,
-            sizeZ: loadCenter.z,
-            topColor: "#94a3b8",
-            frontColor: "#64748b",
-            sideColor: "#475569",
-          });
-          drawBox3D(ctx, cam, {
             center: loadCenter,
-            sizeX: 0.28,
-            sizeY: 0.5,
+            sizeX: loadAlongX ? 0.5 : 0.24,
+            sizeY: loadAlongX ? 0.24 : 0.5,
             sizeZ: 0.6,
             topColor: powerFlow.houseBlackout ? "#94a3b8" : "#4ade80",
             frontColor: powerFlow.houseBlackout ? "#64748b" : "#16a34a",
@@ -1541,29 +1613,38 @@ export const SolarRoof3DCanvas = forwardRef<
             strokeColor: isLoadSel ? "#38bdf8" : "#14532d",
             lineWidth: isLoadSel ? 2.6 : 1.3,
           });
-          drawBadge(
-            { x: loadCenter.x, y: loadCenter.y, z: loadCenter.z + 0.88 },
-            powerFlow.houseBlackout ? "#dc2626" : "#16a34a",
-            powerFlow.houseBlackout ? "Tủ nhà: MẤT ĐIỆN" : `Tủ điện nhà (${powerFlow.loadKw.toFixed(1)}kW)`,
-            isLoadSel,
-          );
+          if (!loadOccluded) {
+            drawBadge(
+              { x: loadCenter.x, y: loadCenter.y, z: loadCenter.z + 0.88 },
+              powerFlow.houseBlackout ? "#dc2626" : "#16a34a",
+              powerFlow.houseBlackout ? "Tủ nhà: MẤT ĐIỆN" : `Tủ điện nhà (${powerFlow.loadKw.toFixed(1)}kW)`,
+              isLoadSel,
+            );
+          }
         },
       });
 
-      // Movable 2-Way EVN Meter Pillar
+      // 4. 2-Way EVN Meter (slim yard post only if out in yard away from house wall)
+      const meterOccluded = isPointOccludedByHouse(cam.camPos, { x: meterBox.x, y: meterBox.y, z: meterBox.z + 0.25 }, roof);
       const isMeterSel = selected?.kind === "equipment" && selected.key === "meter";
-      yardDrawables.push({
-        depth: projectPoint(meterBox, cam).z,
+      const meterFarFromWall =
+        roof.roofType === "san" ||
+        Math.abs(clampedMeter.x) > hl + 0.85 ||
+        Math.abs(clampedMeter.y) > hw + 0.85;
+      sceneQueue.push({
+        depth: meterOccluded ? houseCoreDepth + 3 : projectPoint({ x: meterBox.x, y: meterBox.y, z: meterBox.z + 0.25 }, cam).z,
         draw: () => {
-          drawBox3D(ctx, cam, {
-            center: meterBase,
-            sizeX: 0.18,
-            sizeY: 0.18,
-            sizeZ: 1.35,
-            topColor: "#94a3b8",
-            frontColor: "#64748b",
-            sideColor: "#475569",
-          });
+          if (meterFarFromWall) {
+            drawBox3D(ctx, cam, {
+              center: meterBase,
+              sizeX: 0.16,
+              sizeY: 0.16,
+              sizeZ: 1.35,
+              topColor: "#94a3b8",
+              frontColor: "#64748b",
+              sideColor: "#475569",
+            });
+          }
           drawBox3D(ctx, cam, {
             center: meterBox,
             sizeX: 0.3,
@@ -1575,43 +1656,71 @@ export const SolarRoof3DCanvas = forwardRef<
             strokeColor: isMeterSel ? "#38bdf8" : "#0284c7",
             lineWidth: isMeterSel ? 2.6 : 1.4,
           });
-          drawBadge(
-            { x: meterBase.x, y: meterBase.y, z: meterBox.z + 0.8 },
-            "#0369a1",
-            `Công tơ 2 chiều (${roof.gridPhase}P)`,
-            isMeterSel,
-          );
+          if (!meterOccluded) {
+            drawBadge(
+              { x: meterBase.x, y: meterBase.y, z: meterBox.z + 0.82 },
+              "#0369a1",
+              `Công tơ 2 chiều (${roof.gridPhase}P)`,
+              isMeterSel,
+            );
+          }
         },
       });
 
-      // Movable EVN Utility Pole
+      // 5. EVN Utility Pole — Tall 6.0m concrete pole (equal to 2-story house height!)
+      const evnOccludedBase = isPointOccludedByHouse(cam.camPos, { x: evnBase.x, y: evnBase.y, z: 2.0 }, roof);
       const isEvnSel = selected?.kind === "equipment" && selected.key === "evnPole";
-      yardDrawables.push({
-        depth: projectPoint({ x: evnBase.x, y: evnBase.y, z: 1.8 }, cam).z,
+      sceneQueue.push({
+        depth: evnOccludedBase
+          ? houseCoreDepth + 2.5
+          : projectPoint({ x: evnBase.x, y: evnBase.y, z: evnPoleHeight * 0.45 }, cam).z,
         draw: () => {
+          // Lower concrete shaft (0 -> 3.2m)
           drawBox3D(ctx, cam, {
             center: evnBase,
-            sizeX: 0.24,
-            sizeY: 0.24,
-            sizeZ: 3.75,
+            sizeX: 0.3,
+            sizeY: 0.3,
+            sizeZ: 3.2,
             topColor: "#94a3b8",
             frontColor: "#64748b",
             sideColor: "#475569",
             strokeColor: isEvnSel ? "#38bdf8" : "rgba(15,23,42,0.3)",
-            lineWidth: isEvnSel ? 2.6 : 1,
+            lineWidth: isEvnSel ? 2.4 : 1,
           });
+          // Upper tapered concrete shaft (3.2m -> 6.0m, matches 2-story house height!)
           drawBox3D(ctx, cam, {
-            center: { x: evnBase.x, y: evnBase.y, z: 3.42 },
-            sizeX: 0.15,
-            sizeY: 1.28,
+            center: { x: evnBase.x, y: evnBase.y, z: 3.2 },
+            sizeX: 0.22,
+            sizeY: 0.22,
+            sizeZ: evnPoleHeight - 3.2,
+            topColor: "#cbd5e1",
+            frontColor: "#7c8ca1",
+            sideColor: "#526277",
+            strokeColor: isEvnSel ? "#38bdf8" : "rgba(15,23,42,0.3)",
+            lineWidth: isEvnSel ? 2.4 : 1,
+          });
+          // Top HV/LV cross-arm at 5.65m + Service cross-arm at 5.15m
+          drawBox3D(ctx, cam, {
+            center: { x: evnBase.x, y: evnBase.y, z: 5.65 },
+            sizeX: 0.16,
+            sizeY: 1.55,
             sizeZ: 0.13,
             topColor: "#cbd5e1",
             frontColor: "#475569",
             sideColor: "#334155",
             strokeColor: isEvnSel ? "#38bdf8" : "rgba(15,23,42,0.3)",
           });
+          drawBox3D(ctx, cam, {
+            center: { x: evnBase.x, y: evnBase.y, z: 5.15 },
+            sizeX: 0.14,
+            sizeY: 1.15,
+            sizeZ: 0.11,
+            topColor: "#cbd5e1",
+            frontColor: "#475569",
+            sideColor: "#334155",
+          });
           drawBadge(
-            { x: evnBase.x, y: evnBase.y, z: 4.02 },
+            { x: evnBase.x, y: evnBase.y, z: evnPoleHeight + 0.42 },
             powerFlow.gridOutage ? "#dc2626" : "#0284c7",
             powerFlow.gridOutage
               ? "Trụ EVN: MẤT ĐIỆN"
@@ -1623,18 +1732,8 @@ export const SolarRoof3DCanvas = forwardRef<
         },
       });
 
-      yardDrawables.sort((a, b) => b.depth - a.depth);
-      for (const yd of yardDrawables) yd.draw();
-
-      // =========================================================================
-      // 9. SLOW, CLEAR COLOR-CODED WIRES + SAME-COLOR DIRECTIONAL ARROWS
-      //    Animation period = 4800ms (~3.2x slower & super easy to follow!)
-      //    - DC Solar -> Inverter: RED (#dc2626) + BLACK (#111827)
-      //    - Inverter -> Home Load: GREEN (#16a34a)
-      //    - Inverter <-> Battery: ORANGE (#f97316)
-      //    - EVN Pole -> Meter -> Inverter: SKY BLUE (#0284c7)
-      // =========================================================================
-      const drawArrowCable = (
+      // D. Exterior-Routed Color-Coded Wires pushed into unified sceneQueue (proper 3D occlusion!)
+      const pushArrowCable = (
         points3D: Vec3[],
         color: string,
         active: boolean,
@@ -1643,63 +1742,76 @@ export const SolarRoof3DCanvas = forwardRef<
         arrowSpacing = 44,
       ) => {
         if (points3D.length < 2) return;
-        const pts = points3D.map((p) => projectPoint(p, cam));
-        ctx.save();
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.strokeStyle = active ? color : "rgba(148,163,184,0.48)";
-        ctx.lineWidth = widthPx;
-        ctx.beginPath();
-        ctx.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-        ctx.stroke();
+        const midPt = points3D[Math.floor(points3D.length / 2)];
+        const cableOccluded =
+          isPointOccludedByHouse(cam.camPos, midPt, roof) &&
+          isPointOccludedByHouse(cam.camPos, points3D[0], roof);
+        const cableDepth = cableOccluded
+          ? houseCoreDepth + 3.2
+          : Math.min(...points3D.map((p) => projectPoint(p, cam).z)) - 0.12;
 
-        if (active) {
-          const segLens: number[] = [];
-          let totalLen = 0;
-          for (let i = 0; i < pts.length - 1; i++) {
-            const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
-            segLens.push(len);
-            totalLen += len;
-          }
-          if (totalLen > 20) {
-            const count = Math.max(2, Math.floor(totalLen / arrowSpacing));
-            for (let k = 0; k < count; k++) {
-              const rawT = (k / count + (reverse ? 1 - animPhase : animPhase)) % 1;
-              const targetDist = rawT * totalLen;
-              let acc = 0;
-              for (let s = 0; s < segLens.length; s++) {
-                if (acc + segLens[s] >= targetDist) {
-                  const segLen = Math.max(1e-4, segLens[s]);
-                  const localT = (targetDist - acc) / segLen;
-                  const px = pts[s].x + (pts[s + 1].x - pts[s].x) * localT;
-                  const py = pts[s].y + (pts[s + 1].y - pts[s].y) * localT;
-                  let angle = Math.atan2(pts[s + 1].y - pts[s].y, pts[s + 1].x - pts[s].x);
-                  if (reverse) angle += Math.PI;
+        sceneQueue.push({
+          depth: cableDepth,
+          draw: () => {
+            const pts = points3D.map((p) => projectPoint(p, cam));
+            ctx.save();
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = active ? color : "rgba(148,163,184,0.48)";
+            ctx.lineWidth = widthPx;
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+            ctx.stroke();
 
-                  ctx.save();
-                  ctx.translate(px, py);
-                  ctx.rotate(angle);
-                  ctx.fillStyle = color;
-                  ctx.beginPath();
-                  ctx.moveTo(7.5, 0);
-                  ctx.lineTo(-5.2, -5.2);
-                  ctx.lineTo(-2.5, 0);
-                  ctx.lineTo(-5.2, 5.2);
-                  ctx.closePath();
-                  ctx.fill();
-                  ctx.strokeStyle = "rgba(255,255,255,0.65)";
-                  ctx.lineWidth = 0.7;
-                  ctx.stroke();
-                  ctx.restore();
-                  break;
+            if (active) {
+              const segLens: number[] = [];
+              let totalLen = 0;
+              for (let i = 0; i < pts.length - 1; i++) {
+                const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+                segLens.push(len);
+                totalLen += len;
+              }
+              if (totalLen > 20) {
+                const count = Math.max(2, Math.floor(totalLen / arrowSpacing));
+                for (let k = 0; k < count; k++) {
+                  const rawT = (k / count + (reverse ? 1 - animPhase : animPhase)) % 1;
+                  const targetDist = rawT * totalLen;
+                  let acc = 0;
+                  for (let s = 0; s < segLens.length; s++) {
+                    if (acc + segLens[s] >= targetDist) {
+                      const segLen = Math.max(1e-4, segLens[s]);
+                      const localT = (targetDist - acc) / segLen;
+                      const px = pts[s].x + (pts[s + 1].x - pts[s].x) * localT;
+                      const py = pts[s].y + (pts[s + 1].y - pts[s].y) * localT;
+                      let angle = Math.atan2(pts[s + 1].y - pts[s].y, pts[s + 1].x - pts[s].x);
+                      if (reverse) angle += Math.PI;
+
+                      ctx.save();
+                      ctx.translate(px, py);
+                      ctx.rotate(angle);
+                      ctx.fillStyle = color;
+                      ctx.beginPath();
+                      ctx.moveTo(7.5, 0);
+                      ctx.lineTo(-5.2, -5.2);
+                      ctx.lineTo(-2.5, 0);
+                      ctx.lineTo(-5.2, 5.2);
+                      ctx.closePath();
+                      ctx.fill();
+                      ctx.strokeStyle = "rgba(255,255,255,0.65)";
+                      ctx.lineWidth = 0.7;
+                      ctx.stroke();
+                      ctx.restore();
+                      break;
+                    }
+                    acc += segLens[s];
+                  }
                 }
-                acc += segLens[s];
               }
             }
-          }
-        }
-        ctx.restore();
+            ctx.restore();
+          },
+        });
       };
 
       if (showWiring) {
@@ -1707,23 +1819,23 @@ export const SolarRoof3DCanvas = forwardRef<
         const invMid: Vec3 = { x: invCenter.x, y: invCenter.y, z: invCenter.z + 0.36 };
         const invBot: Vec3 = { x: invCenter.x, y: invCenter.y, z: invCenter.z + 0.08 };
 
-        // 1. SOLAR DC -> INVERTER: 2 parallel wires RED (+) & BLACK (-)
+        // 1. SOLAR DC -> INVERTER: 2 parallel wires RED (+) & BLACK (-) running outside down exterior wall
         if (panels.length > 0) {
           const avgX = panels.reduce((s, p) => s + p.x, 0) / panels.length;
           const avgY = panels.reduce((s, p) => s + p.y, 0) / panels.length;
           const startPos = roofLocalToWorld(roof, avgX, avgY, panelLiftZ + 0.05);
-          const edgeRx = Math.max(0.15, Math.min(roof.lengthM - 0.15, invCenter.x + hl));
-          const edgeRy = Math.max(0.15, Math.min(roof.widthM - 0.15, invCenter.y + hw));
+          const edgeRx = Math.max(0.1, Math.min(roof.lengthM - 0.1, invCenter.x + hl));
+          const edgeRy = Math.max(0.1, Math.min(roof.widthM - 0.1, invCenter.y + hw));
           const edgePos = roofLocalToWorld(roof, edgeRx, edgeRy, 0.14);
-          const dropTopPos: Vec3 = { x: invCenter.x, y: invCenter.y, z: Math.max(invTop.z + 0.5, edgePos.z) };
+          const extDropTop: Vec3 = { x: invCenter.x, y: invCenter.y, z: Math.max(invTop.z + 0.5, edgePos.z) };
           const dcActive = powerFlow.solarKw > 0.05 && !powerFlow.houseBlackout;
 
-          drawArrowCable(
+          pushArrowCable(
             [
-              { x: startPos.x, y: startPos.y - 0.1, z: startPos.z },
-              { x: edgePos.x, y: edgePos.y - 0.1, z: edgePos.z },
-              { x: dropTopPos.x, y: dropTopPos.y - 0.1, z: dropTopPos.z },
-              { x: invTop.x, y: invTop.y - 0.1, z: invTop.z },
+              { x: startPos.x, y: startPos.y - 0.09, z: startPos.z },
+              { x: edgePos.x, y: edgePos.y - 0.09, z: edgePos.z },
+              { x: extDropTop.x, y: extDropTop.y - 0.09, z: extDropTop.z },
+              { x: invTop.x, y: invTop.y - 0.09, z: invTop.z },
             ],
             "#dc2626",
             dcActive,
@@ -1731,13 +1843,12 @@ export const SolarRoof3DCanvas = forwardRef<
             2.4,
             44,
           );
-
-          drawArrowCable(
+          pushArrowCable(
             [
-              { x: startPos.x, y: startPos.y + 0.1, z: startPos.z },
-              { x: edgePos.x, y: edgePos.y + 0.1, z: edgePos.z },
-              { x: dropTopPos.x, y: dropTopPos.y + 0.1, z: dropTopPos.z },
-              { x: invTop.x, y: invTop.y + 0.1, z: invTop.z },
+              { x: startPos.x, y: startPos.y + 0.09, z: startPos.z },
+              { x: edgePos.x, y: edgePos.y + 0.09, z: edgePos.z },
+              { x: extDropTop.x, y: extDropTop.y + 0.09, z: extDropTop.z },
+              { x: invTop.x, y: invTop.y + 0.09, z: invTop.z },
             ],
             "#111827",
             dcActive,
@@ -1747,30 +1858,20 @@ export const SolarRoof3DCanvas = forwardRef<
           );
         }
 
-        // 2. INVERTER <-> BATTERY: ORANGE (#f97316)
+        // 2. INVERTER <-> BATTERY: ORANGE (#f97316), routed strictly outside house
         if (battery.kwh > 0) {
           const batTop: Vec3 = { x: batCenter.x, y: batCenter.y, z: batCenter.z + batScaleH };
-          const midZ = Math.max(invBot.z, batTop.z + 0.12);
-          const batPath: Vec3[] = [
-            invBot,
-            { x: (invCenter.x + batCenter.x) / 2 + 0.12, y: (invCenter.y + batCenter.y) / 2, z: midZ },
-            { x: batCenter.x, y: batCenter.y, z: midZ },
-            batTop,
-          ];
+          const batPts = routeExteriorPoints(invBot, batTop, roof);
           const batActive = Math.abs(powerFlow.batteryKw) > 0.05;
           const isDischarging = powerFlow.batteryKw < -0.05;
-          drawArrowCable(batPath, "#f97316", batActive, isDischarging, 2.8, 46);
+          pushArrowCable(batPts, "#f97316", batActive, isDischarging, 2.8, 46);
         }
 
-        // 3. INVERTER -> HOME LOAD BOX: GREEN (#16a34a)
+        // 3. INVERTER -> HOME LOAD BOX: GREEN (#16a34a), routed strictly outside house
         const loadPort: Vec3 = { x: loadCenter.x, y: loadCenter.y, z: loadCenter.z + 0.34 };
-        const loadPath: Vec3[] = [
-          invBot,
-          { x: (invCenter.x + loadCenter.x) / 2 + 0.12, y: (invCenter.y + loadCenter.y) / 2, z: loadPort.z },
-          loadPort,
-        ];
-        drawArrowCable(
-          loadPath,
+        const loadPts = routeExteriorPoints(invBot, loadPort, roof);
+        pushArrowCable(
+          loadPts,
           "#16a34a",
           !powerFlow.houseBlackout && powerFlow.loadKw > 0.05,
           false,
@@ -1778,38 +1879,33 @@ export const SolarRoof3DCanvas = forwardRef<
           46,
         );
 
-        // 4. EVN POLE -> 2-WAY METER -> INVERTER: SKY BLUE (#0284c7)
+        // 4. EVN POLE (5.15m cross-arm) -> 2-WAY METER -> INVERTER: SKY BLUE (#0284c7), routed strictly outside house
         const gridActive = !powerFlow.gridOutage && powerFlow.gridKw > 0.05;
         const gridColor = powerFlow.gridOutage ? "#dc2626" : "#0284c7";
-        const poleTop: Vec3 = { x: evnBase.x, y: evnBase.y, z: 3.3 };
-        const meterTop: Vec3 = { x: meterBase.x, y: meterBase.y, z: meterBox.z + 0.45 };
+        const poleTop: Vec3 = { x: evnBase.x, y: evnBase.y, z: 5.15 };
+        const meterTop: Vec3 = { x: meterBase.x, y: meterBase.y, z: meterBox.z + 0.48 };
         const meterMid: Vec3 = { x: meterBase.x, y: meterBase.y, z: meterBox.z + 0.25 };
 
-        drawArrowCable(
-          [
-            poleTop,
-            { x: (poleTop.x + meterTop.x) / 2, y: (poleTop.y + meterTop.y) / 2, z: 2.35 },
-            meterTop,
-          ],
-          gridColor,
-          gridActive,
-          false,
-          2.7,
-          46,
-        );
-        drawArrowCable(
-          [
-            meterMid,
-            { x: (meterMid.x + invMid.x) / 2, y: (meterMid.y + invMid.y) / 2, z: 1.72 },
-            invMid,
-          ],
-          gridColor,
-          gridActive,
-          false,
-          2.7,
-          46,
-        );
+        const poleToMeterPts = routeExteriorPoints(poleTop, meterTop, roof);
+        if (poleToMeterPts.length === 2) {
+          // Smooth natural catenary sag from 5.15m EVN pole down to meter
+          const midCat: Vec3 = {
+            x: (poleTop.x + meterTop.x) / 2,
+            y: (poleTop.y + meterTop.y) / 2,
+            z: (poleTop.z + meterTop.z) / 2 - 0.55,
+          };
+          pushArrowCable([poleTop, midCat, meterTop], gridColor, gridActive, false, 2.7, 46);
+        } else {
+          pushArrowCable(poleToMeterPts, gridColor, gridActive, false, 2.7, 46);
+        }
+
+        const meterToInvPts = routeExteriorPoints(meterMid, invMid, roof);
+        pushArrowCable(meterToInvPts, gridColor, gridActive, false, 2.7, 46);
       }
+
+      // Render entire 3D scene back-to-front with true occlusion!
+      sceneQueue.sort((a, b) => b.depth - a.depth);
+      for (const item of sceneQueue) item.draw();
     },
     [
       roof,
@@ -1829,7 +1925,7 @@ export const SolarRoof3DCanvas = forwardRef<
     ],
   );
 
-  // Smooth RAF loop with SLOW, easily readable arrow speed (4800ms cycle)
+  // Smooth RAF loop with slow, easy-to-read arrow velocity (4800ms)
   useEffect(() => {
     let rafId = 0;
     const render = (now: number) => {
@@ -1868,21 +1964,22 @@ export const SolarRoof3DCanvas = forwardRef<
       const isSteelFrame = roof.mountStyle === "steel_frame" || roof.roofType === "san";
       const panelLiftZ = roof.roofType === "san" ? 0.14 : isSteelFrame ? 0.72 : 0.14;
 
-      // 1. Screen-space hit test for Movable 5 Equipment Stations (super intuitive to click & drag!)
+      // 1. Visible (non-occluded) Equipment Stations
       const eqTargets: { key: EquipmentKey; world: Vec3; radiusPx: number }[] = [
-        { key: "inverter", world: { x: equipmentPos.inverter.x, y: equipmentPos.inverter.y, z: 1.8 }, radiusPx: 30 },
-        { key: "loadBox", world: { x: equipmentPos.loadBox.x, y: equipmentPos.loadBox.y, z: 1.45 }, radiusPx: 28 },
-        { key: "meter", world: { x: equipmentPos.meter.x, y: equipmentPos.meter.y, z: 1.5 }, radiusPx: 28 },
-        { key: "evnPole", world: { x: equipmentPos.evnPole.x, y: equipmentPos.evnPole.y, z: 2.2 }, radiusPx: 32 },
+        { key: "inverter", world: { x: equipmentPos.inverter.x, y: equipmentPos.inverter.y, z: 1.72 }, radiusPx: 28 },
+        { key: "loadBox", world: { x: equipmentPos.loadBox.x, y: equipmentPos.loadBox.y, z: 1.45 }, radiusPx: 26 },
+        { key: "meter", world: { x: equipmentPos.meter.x, y: equipmentPos.meter.y, z: 1.55 }, radiusPx: 26 },
+        { key: "evnPole", world: { x: equipmentPos.evnPole.x, y: equipmentPos.evnPole.y, z: 3.6 }, radiusPx: 34 },
       ];
       if (battery.kwh > 0) {
         eqTargets.push({
           key: "battery",
-          world: { x: equipmentPos.battery.x, y: equipmentPos.battery.y, z: 0.9 },
-          radiusPx: 30,
+          world: { x: equipmentPos.battery.x, y: equipmentPos.battery.y, z: 0.75 },
+          radiusPx: 28,
         });
       }
       for (const eq of eqTargets) {
+        if (eq.key !== "evnPole" && isPointOccludedByHouse(cam.camPos, eq.world, roof)) continue;
         const sp = projectPoint(eq.world, cam);
         if (Math.hypot(sx - sp.x, sy - sp.y) <= eq.radiusPx) {
           const groundHit = raycastToHorizontalPlane(sx, sy, cam, eq.key === "evnPole" ? 0 : 0.8);
@@ -1899,10 +1996,11 @@ export const SolarRoof3DCanvas = forwardRef<
         }
       }
 
-      // 2. Screen-space hit test for Ground Trees (near house)
+      // 2. Ground Trees (outside house)
       for (let i = groundTrees.length - 1; i >= 0; i--) {
         const gt = groundTrees[i];
-        const crownPt = projectPoint({ x: gt.x, y: gt.y, z: gt.heightM * 0.68 }, cam);
+        const crownWorld = { x: gt.x, y: gt.y, z: gt.heightM * 0.68 };
+        const crownPt = projectPoint(crownWorld, cam);
         const basePt = projectPoint({ x: gt.x, y: gt.y, z: 0.6 }, cam);
         const rPx = Math.max(24, (gt.crownM * 0.52 * cam.focal) / Math.max(2, crownPt.z));
         if (Math.hypot(sx - crownPt.x, sy - crownPt.y) <= rPx || Math.hypot(sx - basePt.x, sy - basePt.y) <= 26) {
@@ -2031,18 +2129,24 @@ export const SolarRoof3DCanvas = forwardRef<
     if (drag.mode === "equipment") {
       const hit = raycastToHorizontalPlane(sx, sy, cam, drag.key === "evnPole" ? 0 : 0.8);
       if (!hit) return;
-      const nx = snapValue(Math.max(-hl - 5.5, Math.min(hl + 7.2, hit.x + drag.offsetX)), 0.2);
-      const ny = snapValue(Math.max(-hw - 4.4, Math.min(hw + 4.4, hit.y + drag.offsetY)), 0.2);
-      onMoveEquipment(drag.key, nx, ny);
+      const rawX = snapValue(Math.max(-hl - 5.5, Math.min(hl + 7.2, hit.x + drag.offsetX)), 0.2);
+      const rawY = snapValue(Math.max(-hw - 4.4, Math.min(hw + 4.4, hit.y + drag.offsetY)), 0.2);
+      // Strictly LOCK inside of house!
+      const clamped = clampOutsideHouse(rawX, rawY, roof, getEquipmentExteriorMargin(drag.key));
+      onMoveEquipment(drag.key, clamped.x, clamped.y);
       return;
     }
 
     if (drag.mode === "ground_tree") {
       const hit = raycastToHorizontalPlane(sx, sy, cam, 0);
       if (!hit) return;
-      const nx = snapValue(Math.max(-hl - 5.8, Math.min(hl + 7.2, hit.x + drag.offsetX)), 0.2);
-      const ny = snapValue(Math.max(-hw - 4.5, Math.min(hw + 4.5, hit.y + drag.offsetY)), 0.2);
-      onMoveGroundTree(drag.id, nx, ny);
+      const treeObj = groundTrees.find((t) => t.id === drag.id);
+      const treeMargin = treeObj ? treeObj.crownM * 0.35 + 0.55 : 1.4;
+      const rawX = snapValue(Math.max(-hl - 5.8, Math.min(hl + 7.2, hit.x + drag.offsetX)), 0.2);
+      const rawY = snapValue(Math.max(-hw - 4.5, Math.min(hw + 4.5, hit.y + drag.offsetY)), 0.2);
+      // Strictly LOCK inside of house!
+      const clamped = clampOutsideHouse(rawX, rawY, roof, treeMargin);
+      onMoveGroundTree(drag.id, clamped.x, clamped.y);
       return;
     }
 

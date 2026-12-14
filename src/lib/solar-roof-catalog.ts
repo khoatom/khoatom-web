@@ -57,17 +57,49 @@ export const GROUND_TREE_PRESETS: Record<
   },
 };
 
+export function clampOutsideHouse(
+  x: number,
+  y: number,
+  roof: RoofConfig,
+  margin: number,
+): { x: number; y: number } {
+  if (roof.roofType === "san") {
+    return { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) };
+  }
+  const limX = roof.lengthM / 2 + margin;
+  const limY = roof.widthM / 2 + margin;
+  if (Math.abs(x) < limX && Math.abs(y) < limY) {
+    const distRight = limX - x;
+    const distLeft = x + limX;
+    const distFront = limY - y;
+    const distBack = y + limY;
+    const minDist = Math.min(distRight, distLeft, distFront, distBack);
+    if (minDist === distRight) return { x: Number(limX.toFixed(2)), y: Number(y.toFixed(2)) };
+    if (minDist === distLeft) return { x: Number((-limX).toFixed(2)), y: Number(y.toFixed(2)) };
+    if (minDist === distFront) return { x: Number(x.toFixed(2)), y: Number(limY.toFixed(2)) };
+    return { x: Number(x.toFixed(2)), y: Number((-limY).toFixed(2)) };
+  }
+  return { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) };
+}
+
+export function getEquipmentExteriorMargin(key: EquipmentKey): number {
+  if (key === "evnPole") return 1.15;
+  if (key === "meter") return 0.55;
+  if (key === "battery") return 0.24;
+  return 0.2; // inverter & loadBox mount flush on exterior wall
+}
+
 export function getDefaultEquipmentPositions(roof: RoofConfig): EquipmentPositions {
   const hl = roof.lengthM / 2;
   const hw = roof.widthM / 2;
-  const wallX = hl + 0.35;
-  const spreadY = Math.max(hw * 0.85, 2.75);
+  const wallX = hl + 0.2;
+  const spreadY = Math.max(hw * 0.72, 2.2);
   return {
-    battery: { x: Number(wallX.toFixed(2)), y: Number((-spreadY).toFixed(2)) },
+    battery: { x: Number((hl + 0.24).toFixed(2)), y: Number((-spreadY).toFixed(2)) },
     inverter: { x: Number(wallX.toFixed(2)), y: -0.1 },
     loadBox: { x: Number(wallX.toFixed(2)), y: Number(spreadY.toFixed(2)) },
-    meter: { x: Number((hl + 2.85).toFixed(2)), y: Number((spreadY * 0.48).toFixed(2)) },
-    evnPole: { x: Number((hl + 5.35).toFixed(2)), y: Number((spreadY * 0.92).toFixed(2)) },
+    meter: { x: Number((hl + 2.85).toFixed(2)), y: Number((spreadY * 0.45).toFixed(2)) },
+    evnPole: { x: Number((hl + 5.35).toFixed(2)), y: Number((spreadY * 0.88).toFixed(2)) },
   };
 }
 
