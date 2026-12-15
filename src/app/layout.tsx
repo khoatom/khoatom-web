@@ -1,11 +1,25 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { HashScrollHandler } from "@/components/HashScrollHandler";
 import { WindTurbineCursor } from "@/components/WindTurbineCursor";
+import { PwaViewportController } from "@/components/PwaViewportController";
 import { DEFAULT_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#003da5",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "KHOATOM",
+  },
   title: {
     default: `${SITE_NAME} – Thi công & bảo trì điện mặt trời Khánh Hòa`,
     template: `%s | ${SITE_NAME}`,
@@ -55,6 +69,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <HashScrollHandler />
         <WindTurbineCursor />
         {children}
+        <PwaViewportController />
       </body>
     </html>
   );

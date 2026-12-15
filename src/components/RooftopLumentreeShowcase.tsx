@@ -590,11 +590,11 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           {compact ? (
             <Link
-              href="/ap-mai"
+              href="/du-an"
               className="inline-flex items-center gap-2 rounded-xl bg-khoatom-blue px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-khoatom-navy"
             >
               <Home className="h-4 w-4" aria-hidden />
-              Xem tất cả hệ thống áp mái &amp; hướng dẫn Lumentree
+              Xem tất cả Dự án &amp; Hệ thống Áp mái Lumentree
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           ) : (

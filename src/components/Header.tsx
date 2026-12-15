@@ -8,6 +8,7 @@ import { Menu, Phone, X } from "lucide-react";
 import type { NavItem, SiteSettings } from "@prisma/client";
 import { getHashFromHref, resolveNavHref } from "@/lib/nav";
 import { SiteNavLink } from "@/components/SiteNavLink";
+import { ViewModeSwitch } from "@/components/PwaViewportController";
 import { cn } from "@/lib/utils";
 
 function NavItemLink({
@@ -30,12 +31,11 @@ function NavItemLink({
   const active =
     (activeNavLabel && item.label === activeNavLabel) ||
     (isHome && pathname === "/" && !urlHash) ||
-    (item.label === "Dịch vụ" && pathname === "/dich-vu") ||
+    ((item.label === "Dự án" || href === "/du-an") && (pathname === "/du-an" || pathname === "/ap-mai")) ||
     (item.label === "Báo giá" && pathname === "/bao-gia") ||
-    ((item.label === "Áp mái" || href === "/ap-mai") && pathname === "/ap-mai") ||
     ((item.label === "Tự tay thiết kế" || href === "/tu-tay-thiet-ke") && pathname === "/tu-tay-thiet-ke") ||
     ((item.label === "Hồ sơ năng lực" || href === "/ho-so-nang-luc") && pathname === "/ho-so-nang-luc") ||
-    ((item.label === "HSNL TDC" || href === "/ho-so-nang-luc-tdc") && pathname === "/ho-so-nang-luc-tdc") ||
+    ((item.label === "Đối tác chiến lược" || href === "/ho-so-nang-luc-tdc") && pathname === "/ho-so-nang-luc-tdc") ||
     (hashId && pathname === "/" && urlHash === `#${hashId}`);
 
   const isBuilder = href === "/tu-tay-thiet-ke";
@@ -59,6 +59,124 @@ function NavItemLink({
   );
 }
 
+function buildDisplayNav(navItems: NavItem[]): NavItem[] {
+  // 1. Sort DB nav items, remove "Dịch vụ" and separate "Áp mái" (merged into "Dự án")
+  const filtered = [...navItems]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .filter((item) => {
+      const lower = item.label.trim().toLowerCase();
+      if (lower === "dịch vụ" || item.href === "/dich-vu" || item.href === "/#dich-vu") return false;
+      if (lower === "áp mái" || item.href === "/ap-mai") return false;
+      return true;
+    })
+    .map((item) => {
+      const lower = item.label.trim().toLowerCase();
+      if (lower === "dự án" || item.href === "/#du-an" || item.href === "/du-an") {
+        return { ...item, label: "Dự án", href: "/du-an" };
+      }
+      if (
+        lower.includes("hsnl tdc") ||
+        lower.includes("năng lực tdc") ||
+        lower.includes("đối tác chiến lược") ||
+        item.href === "/ho-so-nang-luc-tdc"
+      ) {
+        return { ...item, label: "Đối tác chiến lược", href: "/ho-so-nang-luc-tdc" };
+      }
+      return item;
+    });
+
+  // Deduplicate by resolved href
+  const seenHref = new Set<string>();
+  const base: NavItem[] = [];
+  for (const item of filtered) {
+    const resolved = resolveNavHref(item.label, item.href);
+    if (seenHref.has(resolved)) continue;
+    seenHref.add(resolved);
+    base.push(item);
+  }
+
+  // Ensure unified "Dự án" tab exists right after "Trang chủ"
+  const withProjects: NavItem[] = seenHref.has("/du-an")
+    ? base
+    : [
+        ...base.slice(0, 1),
+        {
+          id: "nav-du-an-auto",
+          label: "Dự án",
+          href: "/du-an",
+          sortOrder: 1.5,
+          active: true,
+        },
+        ...base.slice(1),
+      ];
+
+  // Ensure "Tự tay thiết kế" tab exists right after "Dự án"
+  const hasBuilder = withProjects.some(
+    (item) => item.href === "/tu-tay-thiet-ke" || item.label.toLowerCase().includes("tự tay thiết kế"),
+  );
+  const projectIdx = withProjects.findIndex((item) => resolveNavHref(item.label, item.href) === "/du-an");
+  const builderInsertIdx = projectIdx >= 0 ? projectIdx + 1 : Math.min(2, withProjects.length);
+  const withBuilder: NavItem[] = hasBuilder
+    ? withProjects
+    : [
+        ...withProjects.slice(0, builderInsertIdx),
+        {
+          id: "nav-tu-tay-thiet-ke-auto",
+          label: "Tự tay thiết kế",
+          href: "/tu-tay-thiet-ke",
+          sortOrder: 2.5,
+          active: true,
+        },
+        ...withProjects.slice(builderInsertIdx),
+      ];
+
+  // Ensure "Hồ sơ năng lực" tab exists
+  const hasKhoatomProfile = withBuilder.some(
+    (item) =>
+      item.href === "/ho-so-nang-luc" ||
+      (item.label.toLowerCase().includes("năng lực") && !item.label.toLowerCase().includes("tdc")) ||
+      item.label.toLowerCase() === "hsnl",
+  );
+  const quoteIdx = withBuilder.findIndex((item) => resolveNavHref(item.label, item.href) === "/bao-gia");
+  const profileInsertIdx = quoteIdx >= 0 ? quoteIdx + 1 : Math.min(4, withBuilder.length);
+  const withProfile: NavItem[] = hasKhoatomProfile
+    ? withBuilder
+    : [
+        ...withBuilder.slice(0, profileInsertIdx),
+        {
+          id: "nav-hsnl-auto",
+          label: "Hồ sơ năng lực",
+          href: "/ho-so-nang-luc",
+          sortOrder: 4.5,
+          active: true,
+        },
+        ...withBuilder.slice(profileInsertIdx),
+      ];
+
+  // Ensure "Đối tác chiến lược" (TDC) tab exists right after "Hồ sơ năng lực"
+  const hasStrategicPartner = withProfile.some(
+    (item) =>
+      item.href === "/ho-so-nang-luc-tdc" ||
+      item.label.toLowerCase().includes("đối tác chiến lược"),
+  );
+  const hsnlIdx = withProfile.findIndex((item) => resolveNavHref(item.label, item.href) === "/ho-so-nang-luc");
+  const partnerInsertIdx = hsnlIdx >= 0 ? hsnlIdx + 1 : Math.min(5, withProfile.length);
+
+  return hasStrategicPartner
+    ? withProfile
+    : [
+        ...withProfile.slice(0, partnerInsertIdx),
+        {
+          id: "nav-doi-tac-chien-luoc-auto",
+          label: "Đối tác chiến lược",
+          href: "/ho-so-nang-luc-tdc",
+          sortOrder: 4.7,
+          active: true,
+        },
+        ...withProfile.slice(partnerInsertIdx),
+      ];
+}
+
 export function Header({
   settings,
   navItems,
@@ -80,82 +198,7 @@ export function Header({
     return () => window.removeEventListener("hashchange", sync);
   }, [pathname]);
 
-  const sortedNav = [...navItems].sort((a, b) => a.sortOrder - b.sortOrder);
-  const hasRooftopTab = sortedNav.some(
-    (item) => item.href === "/ap-mai" || item.label.toLowerCase().includes("áp mái"),
-  );
-  const withRooftop: NavItem[] = hasRooftopTab
-    ? sortedNav
-    : [
-        ...sortedNav.slice(0, 3),
-        {
-          id: "nav-ap-mai-auto",
-          label: "Áp mái",
-          href: "/ap-mai",
-          sortOrder: 3.5,
-          active: true,
-        },
-        ...sortedNav.slice(3),
-      ];
-
-  const hasProfileTab = withRooftop.some(
-    (item) =>
-      item.href === "/ho-so-nang-luc" ||
-      (item.label.toLowerCase().includes("năng lực") && !item.label.toLowerCase().includes("tdc")) ||
-      item.label.toLowerCase() === "hsnl",
-  );
-  const withKhoatomProfile: NavItem[] = hasProfileTab
-    ? withRooftop
-    : [
-        ...withRooftop.slice(0, 5),
-        {
-          id: "nav-hsnl-auto",
-          label: "Hồ sơ năng lực",
-          href: "/ho-so-nang-luc",
-          sortOrder: 5.5,
-          active: true,
-        },
-        ...withRooftop.slice(5),
-      ];
-
-  const hasTdcProfileTab = withKhoatomProfile.some(
-    (item) =>
-      item.href === "/ho-so-nang-luc-tdc" ||
-      item.label.toLowerCase().includes("hsnl tdc") ||
-      item.label.toLowerCase().includes("năng lực tdc"),
-  );
-  const withTdcProfile: NavItem[] = hasTdcProfileTab
-    ? withKhoatomProfile
-    : [
-        ...withKhoatomProfile.slice(0, 6),
-        {
-          id: "nav-hsnl-tdc-auto",
-          label: "HSNL TDC",
-          href: "/ho-so-nang-luc-tdc",
-          sortOrder: 5.7,
-          active: true,
-        },
-        ...withKhoatomProfile.slice(6),
-      ];
-
-  const hasRoofBuilderTab = withTdcProfile.some(
-    (item) =>
-      item.href === "/tu-tay-thiet-ke" ||
-      item.label.toLowerCase().includes("tự tay thiết kế"),
-  );
-  const displayNav: NavItem[] = hasRoofBuilderTab
-    ? withTdcProfile
-    : [
-        ...withTdcProfile.slice(0, 4),
-        {
-          id: "nav-tu-tay-thiet-ke-auto",
-          label: "Tự tay thiết kế",
-          href: "/tu-tay-thiet-ke",
-          sortOrder: 4.2,
-          active: true,
-        },
-        ...withTdcProfile.slice(4),
-      ];
+  const displayNav = buildDisplayNav(navItems);
 
   const goHome = () => {
     setMenuOpen(false);
@@ -170,11 +213,11 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-50 border-b border-gray-100 bg-white shadow-sm print:hidden">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
         <Link
           href="/"
           prefetch
-          className="flex shrink-0 items-center gap-2"
+          className="flex shrink-0 items-center gap-1.5 sm:gap-2"
           onClick={(e) => {
             if (pathname === "/") {
               e.preventDefault();
@@ -184,27 +227,43 @@ export function Header({
             }
           }}
         >
-          <Image src={settings.logoUrl} alt={settings.brandName} width={52} height={52} priority className="h-12 w-12 object-contain" />
-          <span className="text-2xl font-black tracking-wide text-khoatom-red">{settings.brandName}</span>
+          <Image
+            src={settings.logoUrl}
+            alt={settings.brandName}
+            width={48}
+            height={48}
+            priority
+            className="h-10 w-10 object-contain sm:h-11 sm:w-11"
+          />
+          <span className="text-xl font-black tracking-wide text-khoatom-red sm:text-2xl">
+            {settings.brandName}
+          </span>
         </Link>
 
-        <nav className="hidden items-center gap-2.5 lg:flex xl:gap-3.5">
+        <nav className="khoatom-desktop-nav hidden items-center gap-2.5 lg:flex xl:gap-3.5">
           {displayNav.map((item) => (
-            <NavItemLink key={item.id} item={item} pathname={pathname} urlHash={urlHash} activeNavLabel={activeNavLabel} />
+            <NavItemLink
+              key={item.id}
+              item={item}
+              pathname={pathname}
+              urlHash={urlHash}
+              activeNavLabel={activeNavLabel}
+            />
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <ViewModeSwitch />
           <a
             href={`tel:${settings.phone1.replace(/[^\d+]/g, "")}`}
-            className="inline-flex items-center gap-2 rounded-full bg-khoatom-blue px-4 py-2 text-sm font-bold text-white hover:bg-khoatom-navy lg:px-5 lg:py-2.5"
+            className="inline-flex items-center gap-1.5 rounded-full bg-khoatom-blue px-3 py-2 text-xs font-bold text-white hover:bg-khoatom-navy sm:px-4 sm:text-sm"
           >
             <Phone className="h-4 w-4" />
-            <span className="hidden sm:inline">{settings.ctaText}</span>
+            <span className="hidden xl:inline">{settings.ctaText}</span>
           </a>
           <button
             type="button"
-            className="rounded-lg p-2 hover:bg-gray-100 lg:hidden"
+            className="khoatom-mobile-menu-btn rounded-lg p-2 hover:bg-gray-100 lg:hidden"
             aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
             onClick={() => setMenuOpen((o) => !o)}
           >
@@ -214,7 +273,11 @@ export function Header({
       </div>
 
       {menuOpen && (
-        <nav className="border-t bg-white px-4 py-3 lg:hidden">
+        <nav className="khoatom-mobile-drawer border-t bg-white px-4 py-3 lg:hidden">
+          <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2 text-xs font-semibold text-slate-500">
+            <span>Chế độ hiển thị (Web PWA):</span>
+            <ViewModeSwitch />
+          </div>
           {displayNav.map((item) => (
             <NavItemLink
               key={item.id}

@@ -1,22 +1,36 @@
 /** Chuẩn hóa link menu (sửa dữ liệu cũ trong DB). */
 export function resolveNavHref(label: string, href: string): string {
+  const lower = label.trim().toLowerCase();
   if (label === "Trang chủ") return "/";
   if (label === "Dịch vụ") return "/dich-vu";
   if (href === "/#dich-vu" || href.includes("#dich-vu") || href === "/thong-so") return "/dich-vu";
   if (label === "Báo giá") return "/bao-gia";
   if (href === "/bao-gia" || href.endsWith("/bao-gia")) return "/bao-gia";
-  if (label === "Áp mái" || href === "/ap-mai" || href.endsWith("/ap-mai")) return "/ap-mai";
+  if (
+    label === "Dự án" ||
+    label === "Áp mái" ||
+    lower.includes("áp mái") ||
+    href === "/du-an" ||
+    href === "/#du-an" ||
+    href === "/ap-mai" ||
+    href.endsWith("/ap-mai")
+  ) {
+    return "/du-an";
+  }
   if (
     label === "Tự tay thiết kế" ||
-    label.toLowerCase().includes("tự tay thiết kế") ||
+    lower.includes("tự tay thiết kế") ||
     href === "/tu-tay-thiet-ke" ||
     href.endsWith("/tu-tay-thiet-ke")
   ) {
     return "/tu-tay-thiet-ke";
   }
   if (
+    label === "Đối tác chiến lược" ||
     label === "HSNL TDC" ||
-    label.toLowerCase().includes("năng lực tdc") ||
+    lower.includes("đối tác chiến lược") ||
+    lower.includes("năng lực tdc") ||
+    lower.includes("hsnl tdc") ||
     href === "/ho-so-nang-luc-tdc" ||
     href.endsWith("/ho-so-nang-luc-tdc")
   ) {
@@ -24,13 +38,12 @@ export function resolveNavHref(label: string, href: string): string {
   }
   if (
     label === "Hồ sơ năng lực" ||
-    label.toLowerCase() === "hsnl" ||
+    lower === "hsnl" ||
     href === "/ho-so-nang-luc" ||
     href.endsWith("/ho-so-nang-luc")
   ) {
     return "/ho-so-nang-luc";
   }
-  if (label === "Dự án") return "/#du-an";
   if (label === "Bảo trì") return "/#bao-tri";
   if (label === "Giới thiệu") return "/#gioi-thieu";
   if (label === "Liên hệ") return "/#lien-he";

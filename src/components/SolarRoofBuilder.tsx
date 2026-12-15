@@ -39,10 +39,13 @@ import {
   autoFillRoofPanels,
   BATTERY_CATALOG,
   calculateDesignEconomics,
+  clampEquipment3D,
   clampOutsideHouse,
   DIRECTION_META,
   getDefaultEquipmentPositions,
   getEquipmentExteriorMargin,
+  getEquipmentHeightRange,
+  getFloorElevationZ,
   GROUND_TREE_PRESETS,
   INVERTER_CATALOG,
   OBSTACLE_CATALOG,
@@ -384,14 +387,14 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
     );
   }, [timeline24h, simHour, gridOutage]);
 
-  // Auto-keep all exterior equipment & ground trees strictly outside house walls when house dimensions change
+  // Auto-keep all exterior equipment & ground trees strictly outside house walls & within floor height when house dimensions change
   useEffect(() => {
     setEquipmentPos((prev) => ({
-      battery: clampOutsideHouse(prev.battery.x, prev.battery.y, roof, getEquipmentExteriorMargin("battery")),
-      inverter: clampOutsideHouse(prev.inverter.x, prev.inverter.y, roof, getEquipmentExteriorMargin("inverter")),
-      loadBox: clampOutsideHouse(prev.loadBox.x, prev.loadBox.y, roof, getEquipmentExteriorMargin("loadBox")),
-      meter: clampOutsideHouse(prev.meter.x, prev.meter.y, roof, getEquipmentExteriorMargin("meter")),
-      evnPole: clampOutsideHouse(prev.evnPole.x, prev.evnPole.y, roof, getEquipmentExteriorMargin("evnPole")),
+      battery: clampEquipment3D("battery", prev.battery.x, prev.battery.y, prev.battery.z, roof),
+      inverter: clampEquipment3D("inverter", prev.inverter.x, prev.inverter.y, prev.inverter.z, roof),
+      loadBox: clampEquipment3D("loadBox", prev.loadBox.x, prev.loadBox.y, prev.loadBox.z, roof),
+      meter: clampEquipment3D("meter", prev.meter.x, prev.meter.y, prev.meter.z, roof),
+      evnPole: clampEquipment3D("evnPole", prev.evnPole.x, prev.evnPole.y, 0, roof),
     }));
     setGroundTrees((prev) =>
       prev.map((t) => {
@@ -569,6 +572,38 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
   function handleResetEquipmentPositions() {
     setEquipmentPos(getDefaultEquipmentPositions(roof));
     if (selected?.kind === "equipment") setSelected(null);
+  }
+
+  function handleSnapEquipmentWall(key: EquipmentKey, wall: "right" | "front" | "left" | "back") {
+    const m = getEquipmentExteriorMargin(key);
+    const hl = roof.lengthM / 2;
+    const hw = roof.widthM / 2;
+    const cur = equipmentPos[key];
+    const offset = key === "battery" ? -1.4 : key === "loadBox" ? 1.4 : key === "meter" ? 2.2 : 0;
+    let nx = cur.x;
+    let ny = cur.y;
+    if (wall === "right") {
+      nx = hl + m;
+      ny = Math.max(-hw + 0.5, Math.min(hw - 0.5, offset));
+    } else if (wall === "left") {
+      nx = -(hl + m);
+      ny = Math.max(-hw + 0.5, Math.min(hw - 0.5, offset));
+    } else if (wall === "front") {
+      nx = Math.max(-hl + 0.6, Math.min(hl - 0.6, offset));
+      ny = hw + m;
+    } else {
+      nx = Math.max(-hl + 0.6, Math.min(hl - 0.6, offset));
+      ny = -(hw + m);
+    }
+    const clamped = clampEquipment3D(key, nx, ny, cur.z, roof);
+    setEquipmentPos((prev) => ({ ...prev, [key]: clamped }));
+  }
+
+  function handleSetEquipmentElevation(key: EquipmentKey, nextZ: number) {
+    setEquipmentPos((prev) => {
+      const cur = prev[key];
+      return { ...prev, [key]: clampEquipment3D(key, cur.x, cur.y, nextZ, roof) };
+    });
   }
 
   function handleRotatePanel() {
@@ -1561,7 +1596,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                 )}
                 {selected?.kind === "equipment" && (
                   <span className="ml-2 rounded-md bg-blue-50 px-2 py-0.5 font-bold text-khoatom-blue">
-                    Đang chọn: {EQUIPMENT_LABELS[selected.key]} — Kéo chuột để di dời vị trí
+                    Đang chọn: {EQUIPMENT_LABELS[selected.key]} (Cao {equipmentPos[selected.key].z.toFixed(1)}m) — Kéo trực tiếp lên/xuống trên tường 3D
                   </span>
                 )}
                 {selected?.kind === "ground_tree" && (
@@ -1570,8 +1605,79 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                   </span>
                 )}
               </span>
-              <span className="hidden sm:inline">Kéo trực tiếp Pin, Cây, Trụ EVN, Công tơ, Inverter &amp; Pin lưu trữ</span>
+              <span className="hidden sm:inline">Kéo trực tiếp Pin, Cây, Trụ EVN, Công tơ, Inverter &amp; Pin lưu trữ lên cao nhiều tầng</span>
             </div>
+
+            {/* Flexible 3D Multi-Floor Equipment Positioner (appears when any equipment is selected) */}
+            {selected?.kind === "equipment" && selected.key !== "evnPole" && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-extrabold text-khoatom-blue">
+                    {EQUIPMENT_LABELS[selected.key]}:
+                  </span>
+                  {roof.roofType !== "san" &&
+                    Array.from({ length: roof.floors }, (_, i) => i + 1).map((fl) => {
+                      const targetZ = getFloorElevationZ(fl, selected.key, roof);
+                      const isCurFloor = Math.floor(equipmentPos[selected.key].z / 2.95) + 1 === fl;
+                      return (
+                        <button
+                          key={fl}
+                          type="button"
+                          onClick={() => handleSetEquipmentElevation(selected.key, targetZ)}
+                          className={`rounded-lg px-2 py-1 text-[11px] font-bold transition ${
+                            isCurFloor
+                              ? "bg-khoatom-blue text-white shadow-xs"
+                              : "border border-blue-200 bg-white text-slate-700 hover:bg-blue-100"
+                          }`}
+                        >
+                          Tầng {fl}
+                        </button>
+                      );
+                    })}
+                  <div className="ml-1 inline-flex items-center gap-1.5">
+                    <label htmlFor="eq-height-z" className="text-[11px] font-bold text-slate-600">
+                      Cao:
+                    </label>
+                    <input
+                      id="eq-height-z"
+                      type="range"
+                      min={getEquipmentHeightRange(selected.key, roof).minZ}
+                      max={getEquipmentHeightRange(selected.key, roof).maxZ}
+                      step={0.15}
+                      value={equipmentPos[selected.key].z}
+                      onChange={(e) => handleSetEquipmentElevation(selected.key, Number(e.target.value))}
+                      className="w-24 accent-khoatom-blue"
+                    />
+                    <span className="font-extrabold text-khoatom-blue tabular-nums">
+                      {equipmentPos[selected.key].z.toFixed(1)}m
+                    </span>
+                  </div>
+                </div>
+
+                {roof.roofType !== "san" && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="text-[11px] font-semibold text-slate-500">Chuyển mặt tường:</span>
+                    {(
+                      [
+                        { id: "right", label: "Phải" },
+                        { id: "front", label: "Trước" },
+                        { id: "left", label: "Trái" },
+                        { id: "back", label: "Sau" },
+                      ] as const
+                    ).map((w) => (
+                      <button
+                        key={w.id}
+                        type="button"
+                        onClick={() => handleSnapEquipmentWall(selected.key, w.id)}
+                        className="rounded-lg border border-blue-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-blue-100 hover:text-khoatom-blue"
+                      >
+                        {w.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* 3D Interactive Canvas */}
@@ -1601,8 +1707,8 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
             onMoveGroundTree={(id, x, y) =>
               setGroundTrees((prev) => prev.map((t) => (t.id === id ? { ...t, x, y } : t)))
             }
-            onMoveEquipment={(key, x, y) =>
-              setEquipmentPos((prev) => ({ ...prev, [key]: { x, y } }))
+            onMoveEquipment={(key, x, y, z) =>
+              setEquipmentPos((prev) => ({ ...prev, [key]: { x, y, z } }))
             }
           />
 

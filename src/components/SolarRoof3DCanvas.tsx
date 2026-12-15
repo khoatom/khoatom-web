@@ -18,9 +18,11 @@ import {
   ZoomOut,
 } from "lucide-react";
 import {
+  clampEquipment3D,
   clampOutsideHouse,
   DIRECTION_META,
   getEquipmentExteriorMargin,
+  getEquipmentHeightRange,
   getPanelFootprint,
   getRoofSurfaceDeltaZ,
   getSunShadowVector,
@@ -223,6 +225,50 @@ function routeExteriorPoints(a: Vec3, b: Vec3, roof: RoofConfig): Vec3[] {
   }
   const midZ = (a.z + b.z) / 2;
   return [a, { x: bestCorner[0], y: bestCorner[1], z: midZ }, b];
+}
+
+function raycastToVerticalWall(
+  screenX: number,
+  screenY: number,
+  cam: CameraBasis,
+  roof: RoofConfig,
+  margin: number,
+): Vec3 | null {
+  if (roof.roofType === "san") return null;
+  const rayDir = normalize(
+    add(
+      add(scale(cam.forward, cam.focal), scale(cam.right, screenX - cam.cx)),
+      scale(cam.up, -(screenY - cam.cy)),
+    ),
+  );
+  const hl = roof.lengthM / 2 + margin;
+  const hw = roof.widthM / 2 + margin;
+  const maxH = getEaveZ(roof);
+
+  type WallPlane = { normal: Vec3; p0: Vec3; checkBounds: (h: Vec3) => boolean };
+  const planes: WallPlane[] = [
+    { normal: { x: 1, y: 0, z: 0 }, p0: { x: hl, y: 0, z: 0 }, checkBounds: (h) => Math.abs(h.y) <= hw + 0.15 },
+    { normal: { x: -1, y: 0, z: 0 }, p0: { x: -hl, y: 0, z: 0 }, checkBounds: (h) => Math.abs(h.y) <= hw + 0.15 },
+    { normal: { x: 0, y: 1, z: 0 }, p0: { x: 0, y: hw, z: 0 }, checkBounds: (h) => Math.abs(h.x) <= hl + 0.15 },
+    { normal: { x: 0, y: -1, z: 0 }, p0: { x: 0, y: -hw, z: 0 }, checkBounds: (h) => Math.abs(h.x) <= hl + 0.15 },
+  ];
+
+  let bestHit: Vec3 | null = null;
+  let bestT = Infinity;
+
+  for (const pl of planes) {
+    // Only consider exterior faces turned toward the camera
+    const denom = dot(rayDir, pl.normal);
+    if (denom >= -1e-4) continue;
+    const t = dot(sub(pl.p0, cam.camPos), pl.normal) / denom;
+    if (t <= 0 || t >= bestT) continue;
+    const hit = add(cam.camPos, scale(rayDir, t));
+    if (hit.z >= 0.02 && hit.z <= maxH - 0.1 && pl.checkBounds(hit)) {
+      bestT = t;
+      bestHit = hit;
+    }
+  }
+  return bestHit;
 }
 
 function raycastToHorizontalPlane(
@@ -447,7 +493,7 @@ export const SolarRoof3DCanvas = forwardRef<
     onMovePanel: (id: string, x: number, y: number) => void;
     onMoveObstacle: (id: string, x: number, y: number) => void;
     onMoveGroundTree: (id: string, x: number, y: number) => void;
-    onMoveEquipment: (key: EquipmentKey, x: number, y: number) => void;
+    onMoveEquipment: (key: EquipmentKey, x: number, y: number, z: number) => void;
   }
 >(function SolarRoof3DCanvas(
   {
@@ -1513,22 +1559,22 @@ export const SolarRoof3DCanvas = forwardRef<
         });
       }
 
-      // C. Exterior-Clamped Equipment Units (NO support posts for Inverter, Battery, or Load Box!)
-      //    EVN Utility Pole height = 6.0m (exact height of a 2-story house!)
-      const clampedBat = clampOutsideHouse(equipmentPos.battery.x, equipmentPos.battery.y, roof, getEquipmentExteriorMargin("battery"));
-      const clampedInv = clampOutsideHouse(equipmentPos.inverter.x, equipmentPos.inverter.y, roof, getEquipmentExteriorMargin("inverter"));
-      const clampedLoad = clampOutsideHouse(equipmentPos.loadBox.x, equipmentPos.loadBox.y, roof, getEquipmentExteriorMargin("loadBox"));
-      const clampedMeter = clampOutsideHouse(equipmentPos.meter.x, equipmentPos.meter.y, roof, getEquipmentExteriorMargin("meter"));
-      const clampedEvn = clampOutsideHouse(equipmentPos.evnPole.x, equipmentPos.evnPole.y, roof, getEquipmentExteriorMargin("evnPole"));
+      // C. Exterior-Clamped 3D Equipment Units (full X/Y/Z placement across all floors!)
+      //    NO support posts for Inverter, Battery, or Load Box; EVN Utility Pole height = 6.0m (2-story house)
+      const clampedBat = clampEquipment3D("battery", equipmentPos.battery.x, equipmentPos.battery.y, equipmentPos.battery.z, roof);
+      const clampedInv = clampEquipment3D("inverter", equipmentPos.inverter.x, equipmentPos.inverter.y, equipmentPos.inverter.z, roof);
+      const clampedLoad = clampEquipment3D("loadBox", equipmentPos.loadBox.x, equipmentPos.loadBox.y, equipmentPos.loadBox.z, roof);
+      const clampedMeter = clampEquipment3D("meter", equipmentPos.meter.x, equipmentPos.meter.y, equipmentPos.meter.z, roof);
+      const clampedEvn = clampEquipment3D("evnPole", equipmentPos.evnPole.x, equipmentPos.evnPole.y, 0, roof);
 
       const batScaleH = battery.kwh > 0 ? Math.max(0.68, Math.min(1.65, battery.heightMm / 1000)) : 0;
       const batScaleW = battery.kwh > 0 ? Math.max(0.5, Math.min(0.7, battery.widthMm / 1000)) : 0;
 
-      const batCenter: Vec3 = { x: clampedBat.x, y: clampedBat.y, z: 0.03 }; // Floor-standing directly on concrete plinth (NO post!)
-      const invCenter: Vec3 = { x: clampedInv.x, y: clampedInv.y, z: 1.35 }; // Wall-mounted directly (NO post!)
-      const loadCenter: Vec3 = { x: clampedLoad.x, y: clampedLoad.y, z: 1.15 }; // Wall-mounted directly (NO post!)
+      const batCenter: Vec3 = { x: clampedBat.x, y: clampedBat.y, z: clampedBat.z };
+      const invCenter: Vec3 = { x: clampedInv.x, y: clampedInv.y, z: clampedInv.z };
+      const loadCenter: Vec3 = { x: clampedLoad.x, y: clampedLoad.y, z: clampedLoad.z };
       const meterBase: Vec3 = { x: clampedMeter.x, y: clampedMeter.y, z: 0 };
-      const meterBox: Vec3 = { x: clampedMeter.x, y: clampedMeter.y, z: 1.3 };
+      const meterBox: Vec3 = { x: clampedMeter.x, y: clampedMeter.y, z: clampedMeter.z };
       const evnBase: Vec3 = { x: clampedEvn.x, y: clampedEvn.y, z: 0 };
       const evnPoleHeight = 6.0; // Exact height of a 2-story house (2 × 3.0m)
 
@@ -1964,17 +2010,17 @@ export const SolarRoof3DCanvas = forwardRef<
       const isSteelFrame = roof.mountStyle === "steel_frame" || roof.roofType === "san";
       const panelLiftZ = roof.roofType === "san" ? 0.14 : isSteelFrame ? 0.72 : 0.14;
 
-      // 1. Visible (non-occluded) Equipment Stations
+      // 1. Visible (non-occluded) Equipment Stations using true 3D z elevation
       const eqTargets: { key: EquipmentKey; world: Vec3; radiusPx: number }[] = [
-        { key: "inverter", world: { x: equipmentPos.inverter.x, y: equipmentPos.inverter.y, z: 1.72 }, radiusPx: 28 },
-        { key: "loadBox", world: { x: equipmentPos.loadBox.x, y: equipmentPos.loadBox.y, z: 1.45 }, radiusPx: 26 },
-        { key: "meter", world: { x: equipmentPos.meter.x, y: equipmentPos.meter.y, z: 1.55 }, radiusPx: 26 },
+        { key: "inverter", world: { x: equipmentPos.inverter.x, y: equipmentPos.inverter.y, z: equipmentPos.inverter.z + 0.37 }, radiusPx: 28 },
+        { key: "loadBox", world: { x: equipmentPos.loadBox.x, y: equipmentPos.loadBox.y, z: equipmentPos.loadBox.z + 0.3 }, radiusPx: 26 },
+        { key: "meter", world: { x: equipmentPos.meter.x, y: equipmentPos.meter.y, z: equipmentPos.meter.z + 0.25 }, radiusPx: 26 },
         { key: "evnPole", world: { x: equipmentPos.evnPole.x, y: equipmentPos.evnPole.y, z: 3.6 }, radiusPx: 34 },
       ];
       if (battery.kwh > 0) {
         eqTargets.push({
           key: "battery",
-          world: { x: equipmentPos.battery.x, y: equipmentPos.battery.y, z: 0.75 },
+          world: { x: equipmentPos.battery.x, y: equipmentPos.battery.y, z: equipmentPos.battery.z + 0.6 },
           radiusPx: 28,
         });
       }
@@ -1982,7 +2028,7 @@ export const SolarRoof3DCanvas = forwardRef<
         if (eq.key !== "evnPole" && isPointOccludedByHouse(cam.camPos, eq.world, roof)) continue;
         const sp = projectPoint(eq.world, cam);
         if (Math.hypot(sx - sp.x, sy - sp.y) <= eq.radiusPx) {
-          const groundHit = raycastToHorizontalPlane(sx, sy, cam, eq.key === "evnPole" ? 0 : 0.8);
+          const groundHit = raycastToHorizontalPlane(sx, sy, cam, eq.key === "evnPole" ? 0 : Math.max(0.4, equipmentPos[eq.key].z));
           if (groundHit) {
             return {
               kind: "equipment" as const,
@@ -2127,13 +2173,31 @@ export const SolarRoof3DCanvas = forwardRef<
     const hw = roof.widthM / 2;
 
     if (drag.mode === "equipment") {
-      const hit = raycastToHorizontalPlane(sx, sy, cam, drag.key === "evnPole" ? 0 : 0.8);
+      const margin = getEquipmentExteriorMargin(drag.key);
+      // For wall-mountable equipment (Inverter, Battery, Load Box, Meter): allow direct 3D vertical wall sliding across all floors!
+      if (drag.key !== "evnPole" && roof.roofType !== "san") {
+        const wallHit = raycastToVerticalWall(sx, sy, cam, roof, margin);
+        if (wallHit) {
+          const { minZ, maxZ } = getEquipmentHeightRange(drag.key, roof);
+          const nextZ = snapValue(Math.max(minZ, Math.min(maxZ, wallHit.z - 0.3)), 0.15);
+          const clamped = clampEquipment3D(
+            drag.key,
+            snapValue(wallHit.x, 0.15),
+            snapValue(wallHit.y, 0.15),
+            nextZ,
+            roof,
+          );
+          onMoveEquipment(drag.key, clamped.x, clamped.y, clamped.z);
+          return;
+        }
+      }
+      const curZ = equipmentPos[drag.key].z;
+      const hit = raycastToHorizontalPlane(sx, sy, cam, drag.key === "evnPole" ? 0 : Math.max(0.4, curZ));
       if (!hit) return;
       const rawX = snapValue(Math.max(-hl - 5.5, Math.min(hl + 7.2, hit.x + drag.offsetX)), 0.2);
       const rawY = snapValue(Math.max(-hw - 4.4, Math.min(hw + 4.4, hit.y + drag.offsetY)), 0.2);
-      // Strictly LOCK inside of house!
-      const clamped = clampOutsideHouse(rawX, rawY, roof, getEquipmentExteriorMargin(drag.key));
-      onMoveEquipment(drag.key, clamped.x, clamped.y);
+      const clamped = clampEquipment3D(drag.key, rawX, rawY, drag.key === "evnPole" ? 0 : Math.min(curZ, 1.35), roof);
+      onMoveEquipment(drag.key, clamped.x, clamped.y, clamped.z);
       return;
     }
 

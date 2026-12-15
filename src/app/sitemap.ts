@@ -31,10 +31,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.93,
     },
     {
-      url: `${SITE_URL}/ap-mai`,
+      url: `${SITE_URL}/du-an`,
       lastModified,
       changeFrequency: "weekly",
-      priority: 0.92,
+      priority: 0.95,
     },
     {
       url: `${SITE_URL}/tu-tay-thiet-ke`,

@@ -28,7 +28,8 @@ export type PlacedGroundTree = {
   label: string;
 };
 
-export type EquipmentPositions = Record<EquipmentKey, { x: number; y: number }>;
+export type EquipmentPosition3D = { x: number; y: number; z: number };
+export type EquipmentPositions = Record<EquipmentKey, EquipmentPosition3D>;
 
 export const GROUND_TREE_PRESETS: Record<
   GroundTreeSize,
@@ -89,17 +90,47 @@ export function getEquipmentExteriorMargin(key: EquipmentKey): number {
   return 0.2; // inverter & loadBox mount flush on exterior wall
 }
 
+export function getEquipmentHeightRange(key: EquipmentKey, roof: RoofConfig): { minZ: number; maxZ: number } {
+  if (key === "evnPole") return { minZ: 0, maxZ: 0 };
+  const eaveZ = roof.roofType === "san" ? 3.05 : Math.max(2.95, roof.floors * 2.95);
+  if (key === "battery") {
+    return { minZ: 0.03, maxZ: Math.max(0.03, Number((eaveZ - 1.35).toFixed(2))) };
+  }
+  return { minZ: 0.4, maxZ: Math.max(1.2, Number((eaveZ - 0.95).toFixed(2))) };
+}
+
+export function clampEquipment3D(
+  key: EquipmentKey,
+  x: number,
+  y: number,
+  z: number,
+  roof: RoofConfig,
+): EquipmentPosition3D {
+  const xy = clampOutsideHouse(x, y, roof, getEquipmentExteriorMargin(key));
+  const { minZ, maxZ } = getEquipmentHeightRange(key, roof);
+  const clampedZ = Number(Math.max(minZ, Math.min(maxZ, z)).toFixed(2));
+  return { x: xy.x, y: xy.y, z: clampedZ };
+}
+
+export function getFloorElevationZ(floorNumber: number, key: EquipmentKey, roof: RoofConfig): number {
+  const fl = Math.max(1, Math.min(roof.floors, floorNumber));
+  const floorBase = (fl - 1) * 2.95;
+  const offset = key === "battery" ? 0.03 : key === "inverter" ? 1.35 : key === "meter" ? 1.3 : 1.15;
+  const { minZ, maxZ } = getEquipmentHeightRange(key, roof);
+  return Number(Math.max(minZ, Math.min(maxZ, floorBase + offset)).toFixed(2));
+}
+
 export function getDefaultEquipmentPositions(roof: RoofConfig): EquipmentPositions {
   const hl = roof.lengthM / 2;
   const hw = roof.widthM / 2;
   const wallX = hl + 0.2;
   const spreadY = Math.max(hw * 0.72, 2.2);
   return {
-    battery: { x: Number((hl + 0.24).toFixed(2)), y: Number((-spreadY).toFixed(2)) },
-    inverter: { x: Number(wallX.toFixed(2)), y: -0.1 },
-    loadBox: { x: Number(wallX.toFixed(2)), y: Number(spreadY.toFixed(2)) },
-    meter: { x: Number((hl + 2.85).toFixed(2)), y: Number((spreadY * 0.45).toFixed(2)) },
-    evnPole: { x: Number((hl + 5.35).toFixed(2)), y: Number((spreadY * 0.88).toFixed(2)) },
+    battery: { x: Number((hl + 0.24).toFixed(2)), y: Number((-spreadY).toFixed(2)), z: 0.03 },
+    inverter: { x: Number(wallX.toFixed(2)), y: -0.1, z: 1.35 },
+    loadBox: { x: Number(wallX.toFixed(2)), y: Number(spreadY.toFixed(2)), z: 1.15 },
+    meter: { x: Number((hl + 2.85).toFixed(2)), y: Number((spreadY * 0.45).toFixed(2)), z: 1.3 },
+    evnPole: { x: Number((hl + 5.35).toFixed(2)), y: Number((spreadY * 0.88).toFixed(2)), z: 0 },
   };
 }
 

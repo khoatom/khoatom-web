@@ -82,13 +82,34 @@ export function Footer({ settings, navItems }: { settings: SiteSettings; navItem
         </div>
 
         <div>
-          <h4 className="mb-3 font-bold">Điều hướng &amp; Dịch vụ</h4>
+          <h4 className="mb-3 font-bold">Điều hướng &amp; Dự án</h4>
           <ul className="space-y-1.5 text-sm text-blue-100">
-            {navItems.map((n) => (
-              <li key={n.id}>
-                <SiteNavLink label={n.label} href={n.href} className="hover:text-white" />
-              </li>
-            ))}
+            {navItems
+              .filter((n) => {
+                const lower = n.label.trim().toLowerCase();
+                return (
+                  lower !== "dịch vụ" &&
+                  lower !== "áp mái" &&
+                  n.href !== "/dich-vu" &&
+                  n.href !== "/#dich-vu" &&
+                  n.href !== "/ap-mai" &&
+                  n.href !== "/ho-so-nang-luc" &&
+                  n.href !== "/ho-so-nang-luc-tdc" &&
+                  n.href !== "/tu-tay-thiet-ke"
+                );
+              })
+              .map((n) => {
+                const isProject = n.label.trim().toLowerCase() === "dự án" || n.href === "/#du-an";
+                return (
+                  <li key={n.id}>
+                    <SiteNavLink
+                      label={isProject ? "Dự án & Áp mái" : n.label}
+                      href={isProject ? "/du-an" : n.href}
+                      className="hover:text-white"
+                    />
+                  </li>
+                );
+              })}
             <li>
               <Link href="/tu-tay-thiet-ke" className="font-semibold text-emerald-300 hover:text-white">
                 Tự tay thiết kế mái Solar 3D
@@ -101,7 +122,7 @@ export function Footer({ settings, navItems }: { settings: SiteSettings; navItem
             </li>
             <li>
               <Link href="/ho-so-nang-luc-tdc" className="font-semibold text-amber-200 hover:text-white">
-                Hồ sơ năng lực Thành viên TDC
+                Đối tác chiến lược (TDC)
               </Link>
             </li>
             <li>

@@ -243,11 +243,11 @@ export function ProjectsShowcase({
 
         <div className="mt-8 text-center">
           <Link
-            href="/ap-mai#video-thuc-te"
+            href="/du-an#video-thuc-te"
             className="inline-flex items-center gap-2 rounded-xl border border-khoatom-blue/25 bg-blue-50/70 px-5 py-2.5 text-sm font-bold text-khoatom-blue transition hover:bg-khoatom-blue hover:text-white"
           >
             <Film className="h-4 w-4" aria-hidden />
-            Xem trọn bộ Thư viện Video thi công thực tế KHOATOM
+            Xem trọn bộ Dự án &amp; Video thi công thực tế KHOATOM
             <ArrowUpRight className="h-4 w-4" aria-hidden />
           </Link>
         </div>

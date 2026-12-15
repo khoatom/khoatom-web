@@ -10,7 +10,7 @@ import { canonical, SITE_URL } from "@/lib/seo";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Hồ sơ năng lực (HSNL) Công ty TNHH Xây dựng Năng lượng Thương mại TDC — 4 Ngôn ngữ",
+  title: "Đối tác chiến lược — Công ty TNHH Xây dựng Năng lượng Thương mại TDC (4 Ngôn ngữ)",
   description:
     "Hồ sơ năng lực 4 ngôn ngữ (Việt – Anh – Trung – Nga) của Công ty TNHH Xây dựng Năng lượng Thương mại TDC (TDC TEC CO.,LTD, MST: 4500629058) — 60+ nhân sự, đội máy cơ giới KOMATSU / Leica / 470 kVA, 300+ MWp dự án Solar & 20+ ha đồng muối công nghiệp.",
   alternates: { canonical: canonical("/ho-so-nang-luc-tdc") },
@@ -71,7 +71,7 @@ export default async function TdcCompanyProfilePage() {
 
       {s && (
         <div className="print:hidden">
-          <Header settings={s} navItems={data?.navItems ?? []} activeNavLabel="HSNL TDC" />
+          <Header settings={s} navItems={data?.navItems ?? []} activeNavLabel="Đối tác chiến lược" />
         </div>
       )}
 

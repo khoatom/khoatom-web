@@ -235,6 +235,49 @@ html.has-wind-cursor [role="tab"] {
   }
 }
 
+html.view-mode-mobile body {
+  padding-bottom: 68px;
+}
+
+@media (min-width: 1024px) {
+  html.view-mode-mobile {
+    background: #e2e8f0;
+  }
+
+  html.view-mode-mobile body {
+    max-width: 430px;
+    margin-inline: auto;
+    min-height: 100vh;
+    box-shadow: 0 0 40px rgba(15, 23, 42, 0.22);
+    border-inline: 1px solid #cbd5e1;
+    overflow-x: hidden;
+  }
+
+  html.view-mode-mobile .khoatom-desktop-nav {
+    display: none !important;
+  }
+
+  html.view-mode-mobile .khoatom-mobile-menu-btn {
+    display: inline-flex !important;
+  }
+
+  html.view-mode-mobile .khoatom-mobile-drawer {
+    display: block !important;
+  }
+
+  html.view-mode-mobile main .grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  html.view-mode-mobile main .grid > * {
+    grid-column: auto !important;
+  }
+
+  html.view-mode-mobile footer .grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
 @media print {
   @page {
     size: A4 portrait;

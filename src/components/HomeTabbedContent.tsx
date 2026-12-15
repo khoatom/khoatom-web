@@ -2,22 +2,20 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Building2, FileCheck2, FolderKanban, HelpCircle, Layers, PhoneCall, Sun } from "lucide-react";
+import { ArrowUpRight, Building2, FileCheck2, FolderKanban, HelpCircle, Layers, PhoneCall } from "lucide-react";
 
-export type HomeTabKey = "linh-vuc" | "ap-mai" | "du-an" | "bao-tri" | "lien-he";
+export type HomeTabKey = "linh-vuc" | "du-an" | "bao-tri" | "lien-he";
 
 const TABS: { key: HomeTabKey; label: string; shortLabel: string; icon: typeof Layers }[] = [
-  { key: "linh-vuc", label: "Lĩnh vực & Dịch vụ", shortLabel: "Lĩnh vực", icon: Layers },
-  { key: "ap-mai", label: "Hệ thống Áp mái & Lumentree", shortLabel: "Áp mái", icon: Sun },
-  { key: "du-an", label: "Dự án tiêu biểu", shortLabel: "Dự án", icon: FolderKanban },
+  { key: "linh-vuc", label: "Lĩnh vực & Giải pháp", shortLabel: "Lĩnh vực", icon: Layers },
+  { key: "du-an", label: "Dự án & Áp mái", shortLabel: "Dự án", icon: FolderKanban },
   { key: "bao-tri", label: "Quy trình & Hỏi đáp (FAQ)", shortLabel: "Quy trình & FAQ", icon: HelpCircle },
   { key: "lien-he", label: "Giới thiệu & Liên hệ", shortLabel: "Liên hệ", icon: PhoneCall },
 ];
 
 function resolveTabFromHash(hash: string): HomeTabKey | null {
   const clean = hash.replace(/^#/, "").toLowerCase();
-  if (clean === "du-an") return "du-an";
-  if (clean === "ap-mai" || clean === "ap-mai-lumentree") return "ap-mai";
+  if (clean === "du-an" || clean === "ap-mai" || clean === "ap-mai-lumentree") return "du-an";
   if (clean === "bao-tri" || clean === "cau-hoi-thuong-gap") return "bao-tri";
   if (clean === "lien-he" || clean === "gioi-thieu") return "lien-he";
   if (clean === "linh-vuc" || clean === "dich-vu-tom-tat") return "linh-vuc";
@@ -26,13 +24,11 @@ function resolveTabFromHash(hash: string): HomeTabKey | null {
 
 export function HomeTabbedContent({
   sectorsTab,
-  rooftopTab,
   projectsTab,
   processFaqTab,
   aboutContactTab,
 }: {
   sectorsTab: ReactNode;
-  rooftopTab: ReactNode;
   projectsTab: ReactNode;
   processFaqTab: ReactNode;
   aboutContactTab: ReactNode;
@@ -76,8 +72,8 @@ export function HomeTabbedContent({
             </span>
             <h2 className="section-title">Hồ sơ năng lực, Dự án &amp; Thông tin KHOATOM</h2>
             <p className="section-subtitle">
-              Chọn từng tab bên dưới để xem chi tiết lĩnh vực hoạt động, công trình áp mái Lumentree, dự án thực tế
-              hoặc liên hệ kỹ sư KHOATOM.
+              Chọn từng tab bên dưới để xem chi tiết lĩnh vực hoạt động, dự án &amp; hệ thống áp mái Lumentree, quy
+              trình bảo trì hoặc liên hệ kỹ sư KHOATOM.
             </p>
           </div>
 
@@ -111,7 +107,7 @@ export function HomeTabbedContent({
               className="inline-flex items-center gap-2 rounded-2xl border-2 border-khoatom-red/30 bg-red-50/80 px-4 py-2.5 text-xs font-extrabold text-khoatom-red transition hover:border-khoatom-red hover:bg-khoatom-red hover:text-white sm:px-5 sm:py-3 sm:text-sm"
             >
               <FileCheck2 className="h-4 w-4" aria-hidden />
-              <span>HSNL KHOATOM</span>
+              <span>Hồ sơ năng lực</span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
             <Link
@@ -119,7 +115,7 @@ export function HomeTabbedContent({
               className="inline-flex items-center gap-2 rounded-2xl border-2 border-amber-500/35 bg-amber-50/90 px-4 py-2.5 text-xs font-extrabold text-amber-900 transition hover:border-amber-600 hover:bg-amber-600 hover:text-white sm:px-5 sm:py-3 sm:text-sm"
             >
               <FileCheck2 className="h-4 w-4" aria-hidden />
-              <span>HSNL TDC</span>
+              <span>Đối tác chiến lược</span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </div>
@@ -129,7 +125,6 @@ export function HomeTabbedContent({
       {/* Chỉ hiển thị nội dung của tab đang chọn để rút ngắn thanh cuộn */}
       <div role="tabpanel" className="min-h-[420px]">
         {activeTab === "linh-vuc" && sectorsTab}
-        {activeTab === "ap-mai" && rooftopTab}
         {activeTab === "du-an" && projectsTab}
         {activeTab === "bao-tri" && processFaqTab}
         {activeTab === "lien-he" && aboutContactTab}

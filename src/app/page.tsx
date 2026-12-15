@@ -97,7 +97,7 @@ function resolveServiceHref(title: string): string {
     return "/lap-dat-dien-mat-troi-khanh-hoa";
   }
   if (t.includes("giám sát") || t.includes("scada")) {
-    return "/ap-mai";
+    return "/du-an#ap-mai-lumentree";
   }
   return "/dich-vu";
 }
@@ -224,8 +224,8 @@ function EmptyDataView({ dbError }: { dbError?: boolean }) {
         <Link href="/" className="rounded-lg bg-khoatom-blue px-5 py-2 text-sm font-bold text-white">
           Tải lại trang chủ
         </Link>
-        <Link href="/dich-vu" className="rounded-lg border px-5 py-2 text-sm font-semibold text-khoatom-blue">
-          Dịch vụ
+        <Link href="/du-an" className="rounded-lg border px-5 py-2 text-sm font-semibold text-khoatom-blue">
+          Dự án
         </Link>
         <Link href="/bao-gia" className="rounded-lg border px-5 py-2 text-sm font-semibold text-khoatom-blue">
           Báo giá
@@ -268,7 +268,7 @@ export default async function HomePage() {
   const heroImageSrc =
     s.heroImage && s.heroImage !== "/khoatom-future-hero.png" ? s.heroImage : "/hero.png";
 
-  // Nội dung 5 Tab gọn nhẹ — chỉ hiển thị đúng tab khách hàng đang chọn
+  // Nội dung 4 Tab gọn nhẹ — gộp Dự án & Áp mái thành 1 tab thống nhất
   const sectorsTab = (
     <>
       <EnergySectorsSection />
@@ -335,10 +335,11 @@ export default async function HomePage() {
     </>
   );
 
-  const rooftopTab = <RooftopLumentreeShowcase compact />;
-
   const projectsTab = (
-    <ProjectsShowcase projects={data.projects} brandName={s.brandName} phone={s.phone1} />
+    <>
+      <ProjectsShowcase projects={data.projects} brandName={s.brandName} phone={s.phone1} />
+      <RooftopLumentreeShowcase compact />
+    </>
   );
 
   const processFaqTab = (
@@ -574,7 +575,7 @@ export default async function HomePage() {
                     className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/70 to-transparent"
                   />
                   <Link
-                    href="/ap-mai"
+                    href="/du-an#ap-mai-lumentree"
                     className="animate-float-gentle absolute top-3 right-3 inline-flex items-center gap-2 rounded-full border border-white/25 bg-slate-950/75 px-3 py-1.5 text-[11px] font-bold text-white shadow-lg backdrop-blur transition hover:bg-emerald-700"
                   >
                     <span className="relative flex h-2 w-2">
@@ -730,10 +731,9 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* 4. PHÂN LOẠI NỘI DUNG THEO 5 TAB GỌN NHẸ (CHỈ HIỂN THỊ TAB ĐANG CHỌN) */}
+        {/* 4. PHÂN LOẠI NỘI DUNG THEO 4 TAB GỌN NHẸ (CHỈ HIỂN THỊ TAB ĐANG CHỌN) */}
         <HomeTabbedContent
           sectorsTab={sectorsTab}
-          rooftopTab={rooftopTab}
           projectsTab={projectsTab}
           processFaqTab={processFaqTab}
           aboutContactTab={aboutContactTab}
