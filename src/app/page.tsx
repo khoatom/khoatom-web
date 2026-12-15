@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
-  Award,
   BatteryCharging,
   Building2,
   Calculator,
@@ -15,7 +14,6 @@ import {
   Gauge,
   Hammer,
   Home,
-  MapPin,
   Monitor,
   Phone,
   Settings,
@@ -32,6 +30,7 @@ import { Footer } from "@/components/Footer";
 import { ContactBox } from "@/components/ContactBox";
 import { GoogleMapEmbed } from "@/components/GoogleMapEmbed";
 import { AnimatedHeroBackground } from "@/components/AnimatedHeroBackground";
+import { HeroSolarShowcase } from "@/components/HeroSolarShowcase";
 import { BenefitsSection } from "@/components/BenefitsSection";
 import { EnergySectorsSection } from "@/components/EnergySectorsSection";
 import { PartnerLogosStrip } from "@/components/PartnerLogosStrip";
@@ -265,9 +264,6 @@ export default async function HomePage() {
     s.heroTitleBlue.trim().toUpperCase() === s.brandName.trim().toUpperCase()
       ? ""
       : toReadableHeading(s.heroTitleRed);
-
-  const heroImageSrc =
-    s.heroImage && s.heroImage !== "/khoatom-future-hero.png" ? s.heroImage : "/hero.png";
 
   // Nội dung 4 Tab gọn nhẹ — gộp Dự án & Áp mái thành 1 tab thống nhất
   const sectorsTab = (
@@ -563,40 +559,7 @@ export default async function HomePage() {
               </div>
 
               <div className="lg:col-span-5">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-xl shadow-slate-900/10">
-                  <Image
-                    src={heroImageSrc}
-                    alt="Hệ thống điện mặt trời áp mái do KHOATOM thiết kế và thi công tại Khánh Hòa"
-                    fill
-                    priority
-                    sizes="(max-width: 1024px) 100vw, 44vw"
-                    className="animate-ken-burns object-cover"
-                  />
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/70 to-transparent"
-                  />
-                  <Link
-                    href="/du-an#ap-mai-lumentree"
-                    className="animate-float-gentle absolute top-3 right-3 inline-flex items-center gap-2 rounded-full border border-white/25 bg-slate-950/75 px-3 py-1.5 text-[11px] font-bold text-white shadow-lg backdrop-blur transition hover:bg-emerald-700"
-                  >
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-pulse-beacon absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-                    </span>
-                    Giám sát Lumentree 24/7
-                  </Link>
-                  <div className="absolute right-3 bottom-3 left-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-white">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/75 px-3 py-1 backdrop-blur">
-                      <MapPin className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
-                      Khảo sát miễn phí tại Khánh Hòa
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-khoatom-green/90 px-3 py-1 backdrop-blur">
-                      <Award className="h-3.5 w-3.5" aria-hidden />
-                      BH lắp đặt 2 năm · Thiết bị theo NSX
-                    </span>
-                  </div>
-                </div>
+                <HeroSolarShowcase />
               </div>
             </div>
 
