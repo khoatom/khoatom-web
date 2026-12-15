@@ -84,6 +84,9 @@ export function Footer({ settings, navItems }: { settings: SiteSettings; navItem
                   n.href !== "/" &&
                   lower !== "dịch vụ" &&
                   lower !== "áp mái" &&
+                  lower !== "giới thiệu" &&
+                  n.href !== "/#gioi-thieu" &&
+                  n.href !== "/gioi-thieu" &&
                   n.href !== "/dich-vu" &&
                   n.href !== "/#dich-vu" &&
                   n.href !== "/ap-mai" &&

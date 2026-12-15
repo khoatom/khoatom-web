@@ -36,6 +36,7 @@ import { BenefitsSection } from "@/components/BenefitsSection";
 import { EnergySectorsSection } from "@/components/EnergySectorsSection";
 import { PartnerLogosStrip } from "@/components/PartnerLogosStrip";
 import { ProcessSection } from "@/components/ProcessSection";
+import { MaintenanceTroubleshootingGuide } from "@/components/MaintenanceTroubleshootingGuide";
 import { ProjectsShowcase } from "@/components/ProjectsShowcase";
 import { QuickEstimator } from "@/components/QuickEstimator";
 import { RooftopLumentreeShowcase } from "@/components/RooftopLumentreeShowcase";
@@ -345,6 +346,7 @@ export default async function HomePage() {
   const processFaqTab = (
     <>
       <ProcessSection steps={data.processSteps} />
+      <MaintenanceTroubleshootingGuide />
       <section aria-labelledby="faq-heading" className="border-t border-slate-100 bg-slate-50/70 py-14 lg:py-16">
         <div className="mx-auto max-w-4xl px-4">
           <div className="mb-8 text-center">

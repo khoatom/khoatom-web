@@ -58,7 +58,7 @@ function NavItemLink({
 }
 
 function buildDisplayNav(navItems: NavItem[]): NavItem[] {
-  // 1. Sort DB nav items, remove "Trang chủ" (logo KHOATOM acts as Home), "Dịch vụ", and separate "Áp mái"
+  // 1. Sort DB nav items, remove "Trang chủ" (logo KHOATOM acts as Home), "Dịch vụ", "Áp mái" (merged), and "Giới thiệu" (merged with "Liên hệ")
   const filtered = [...navItems]
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .filter((item) => {
@@ -66,6 +66,7 @@ function buildDisplayNav(navItems: NavItem[]): NavItem[] {
       if (lower === "trang chủ" || item.href === "/") return false;
       if (lower === "dịch vụ" || item.href === "/dich-vu" || item.href === "/#dich-vu") return false;
       if (lower === "áp mái" || item.href === "/ap-mai") return false;
+      if (lower === "giới thiệu" || item.href === "/#gioi-thieu" || item.href === "/gioi-thieu") return false;
       return true;
     })
     .map((item) => {

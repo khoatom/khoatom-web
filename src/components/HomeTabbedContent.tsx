@@ -9,8 +9,8 @@ export type HomeTabKey = "linh-vuc" | "du-an" | "bao-tri" | "lien-he";
 const TABS: { key: HomeTabKey; label: string; shortLabel: string; icon: typeof Layers }[] = [
   { key: "linh-vuc", label: "Lĩnh vực & Giải pháp", shortLabel: "Lĩnh vực", icon: Layers },
   { key: "du-an", label: "Dự án & Áp mái", shortLabel: "Dự án", icon: FolderKanban },
-  { key: "bao-tri", label: "Quy trình & Hỏi đáp (FAQ)", shortLabel: "Quy trình & FAQ", icon: HelpCircle },
-  { key: "lien-he", label: "Giới thiệu & Liên hệ", shortLabel: "Liên hệ", icon: PhoneCall },
+  { key: "bao-tri", label: "Bảo trì, Mã lỗi & Quy trình", shortLabel: "Bảo trì & Quy trình", icon: HelpCircle },
+  { key: "lien-he", label: "Liên hệ & Hỗ trợ Zalo", shortLabel: "Liên hệ", icon: PhoneCall },
 ];
 
 function resolveTabFromHash(hash: string): HomeTabKey | null {
