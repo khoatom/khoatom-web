@@ -4,17 +4,12 @@ import { MapPin, MessageCircle, Phone, ShieldCheck } from "lucide-react";
 import type { NavItem, SiteSettings } from "@prisma/client";
 import { SiteNavLink } from "@/components/SiteNavLink";
 import { GOOGLE_MAPS_URL } from "@/lib/maps";
+import { KHOATOM_SUPPORT_ADVISORS } from "@/lib/support-contacts";
 
 const COMPANY_TAX_CODE = "4500670190";
 
-function cleanDigits(phone: string) {
-  return phone.replace(/[^\d]/g, "");
-}
-
 export function Footer({ settings, navItems }: { settings: SiteSettings; navItems: NavItem[] }) {
   const year = new Date().getFullYear();
-  const phone1Clean = cleanDigits(settings.phone1);
-  const phone2Clean = cleanDigits(settings.phone2);
 
   return (
     <footer className="bg-khoatom-navy text-white print:hidden">
@@ -36,48 +31,45 @@ export function Footer({ settings, navItems }: { settings: SiteSettings; navItem
             MST: {COMPANY_TAX_CODE}
           </p>
           <p className="mt-3 text-xs leading-relaxed text-blue-100">
-            Hoàn thiện công trình xây dựng, hệ thống điện • Thi công, lắp đặt, bảo trì điện mặt trời &amp; SCADA • Cung ứng lao động, vận tải, vệ sinh công nghiệp.
+            Hoàn thiện công trình xây dựng, hệ thống điện • Thi công, lắp đặt, bảo trì điện mặt trời &amp; SCADA • Cung
+            ứng lao động, vận tải, vệ sinh công nghiệp.
           </p>
         </div>
 
         <div>
-          <h4 className="mb-3 font-bold">Thông tin liên hệ</h4>
-          <ul className="space-y-2 text-sm text-blue-100">
-            <li>{settings.address}</li>
-            <li>
-              Hotline:{" "}
-              <a href={`tel:${phone1Clean}`} className="font-semibold text-white hover:underline">
-                {settings.phone1}
-              </a>
-            </li>
-            <li>
-              Zalo:{" "}
-              <a
-                href={`https://zalo.me/${phone2Clean}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-white hover:underline"
-              >
-                {settings.phone2}
-              </a>
-            </li>
-            <li>
+          <h4 className="mb-3 font-bold">Hỗ trợ kỹ thuật &amp; Tư vấn Online</h4>
+          <ul className="space-y-2 text-xs text-blue-100 sm:text-sm">
+            {KHOATOM_SUPPORT_ADVISORS.map((advisor) => (
+              <li key={advisor.id} className="rounded-lg bg-white/5 px-2.5 py-1.5">
+                <p className="text-xs font-bold text-white">{advisor.name}</p>
+                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs">
+                  <a
+                    href={`tel:${advisor.phoneDigits}`}
+                    className="inline-flex items-center gap-1 font-semibold text-emerald-300 hover:underline"
+                  >
+                    <Phone className="h-3 w-3" aria-hidden />
+                    {advisor.phoneDisplay}
+                  </a>
+                  <span className="text-white/30">•</span>
+                  <a
+                    href={advisor.zaloUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-sky-300 hover:text-white hover:underline"
+                  >
+                    <MessageCircle className="h-3 w-3" aria-hidden />
+                    Zalo
+                  </a>
+                </div>
+              </li>
+            ))}
+            <li className="pt-1 text-xs">{settings.address}</li>
+            <li className="text-xs">
               <a href={`mailto:${settings.email}`} className="hover:text-white hover:underline">
                 {settings.email}
               </a>
             </li>
             <li className="text-xs text-blue-200">{settings.hours}</li>
-            <li>
-              <a
-                href={GOOGLE_MAPS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-cyan-200 hover:text-white hover:underline"
-              >
-                <MapPin className="h-3.5 w-3.5" />
-                Chỉ đường Google Maps ({settings.address})
-              </a>
-            </li>
           </ul>
         </div>
 
@@ -139,34 +131,43 @@ export function Footer({ settings, navItems }: { settings: SiteSettings; navItem
         </div>
 
         <div>
-          <h4 className="mb-3 font-bold">Kết nối nhanh</h4>
+          <h4 className="mb-3 font-bold">Quét mã QR Zalo Online</h4>
           <p className="mb-3 text-xs text-blue-200">
-            Liên hệ trực tiếp đội ngũ kỹ thuật KHOATOM để khảo sát và nhận báo giá miễn phí.
+            Quét trực tiếp mã QR Zalo hoặc chạm vào từng thẻ để nhắn tin kỹ thuật &amp; nhận báo giá miễn phí.
           </p>
-          <div className="flex flex-col gap-2.5">
-            <a
-              href={`https://zalo.me/${phone2Clean}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0068FF] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-blue-600"
-            >
-              <MessageCircle className="h-4 w-4" />
-              Nhắn Zalo tư vấn ngay
-            </a>
-            <a
-              href={`tel:${phone1Clean}`}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-khoatom-green px-4 py-2.5 text-xs font-bold text-white transition hover:bg-green-600"
-            >
-              <Phone className="h-4 w-4" />
-              Gọi Hotline {settings.phone1}
-            </a>
+          <div className="grid grid-cols-3 gap-2">
+            {KHOATOM_SUPPORT_ADVISORS.map((advisor) => (
+              <a
+                key={advisor.id}
+                href={advisor.zaloUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Chat Zalo ${advisor.name} (${advisor.phoneDisplay})`}
+                className="flex flex-col items-center rounded-xl bg-white p-1.5 text-center text-slate-900 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <Image
+                  src={advisor.qrImage}
+                  alt={`QR Zalo ${advisor.name}`}
+                  width={84}
+                  height={84}
+                  unoptimized
+                  className="h-16 w-16 object-contain"
+                />
+                <span className="mt-1 line-clamp-1 text-[10px] font-black text-khoatom-blue">
+                  {advisor.shortName}
+                </span>
+                <span className="text-[9px] font-semibold text-slate-500">{advisor.phoneDisplay.slice(-7)}</span>
+              </a>
+            ))}
+          </div>
+          <div className="mt-3 flex flex-col gap-2">
             <a
               href={GOOGLE_MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
             >
-              <MapPin className="h-4 w-4" />
+              <MapPin className="h-4 w-4" aria-hidden />
               Xem trụ sở trên Google Maps
             </a>
           </div>

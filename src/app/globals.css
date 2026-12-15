@@ -273,7 +273,7 @@ html.view-mode-mobile body {
     grid-column: auto !important;
   }
 
-  html.view-mode-mobile footer .grid {
+  html.view-mode-mobile footer > .grid {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
