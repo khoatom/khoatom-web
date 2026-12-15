@@ -1,39 +1,43 @@
-import { Cpu, Handshake, Sun } from "lucide-react";
+"use client";
 
-type BrandItem = {
-  name: string;
-  tagline: string;
-  accent: string;
-  badgeBg: string;
-  symbol: string;
-};
+import { useState } from "react";
+import {
+  Cpu,
+  ExternalLink,
+  Globe,
+  Handshake,
+  Languages,
+  ShieldCheck,
+  Sun,
+  X,
+} from "lucide-react";
+import {
+  buildVietnameseUrl,
+  INVERTER_BRANDS,
+  PANEL_BRANDS,
+  type BrandDirectoryItem,
+} from "@/lib/brand-links";
 
-const INVERTER_BRANDS: BrandItem[] = [
-  { name: "Deye", tagline: "Hybrid & On-grid", accent: "#0b4ea2", badgeBg: "#eff6ff", symbol: "DE" },
-  { name: "Solis", tagline: "String & Hybrid", accent: "#ea580c", badgeBg: "#fff7ed", symbol: "SL" },
-  { name: "SUNGROW", tagline: "Clean Power", accent: "#f97316", badgeBg: "#fff7ed", symbol: "SG" },
-  { name: "HUAWEI", tagline: "FusionSolar", accent: "#dc2626", badgeBg: "#fef2f2", symbol: "HW" },
-  { name: "Luxpower", tagline: "Smart Hybrid", accent: "#1d4ed8", badgeBg: "#eff6ff", symbol: "LP" },
-  { name: "Growatt", tagline: "Smart Energy", accent: "#16a34a", badgeBg: "#f0fdf4", symbol: "GW" },
-  { name: "SolaX Power", tagline: "X-Hybrid", accent: "#d97706", badgeBg: "#fffbeb", symbol: "SX" },
-  { name: "Lumentree", tagline: "Hybrid Monitor", accent: "#059669", badgeBg: "#ecfdf5", symbol: "LT" },
-  { name: "GOODWE", tagline: "Smart Inverter", accent: "#b91c1c", badgeBg: "#fef2f2", symbol: "GD" },
-  { name: "SOFAR", tagline: "Solar & ESS", accent: "#0369a1", badgeBg: "#f0f9ff", symbol: "SF" },
-];
-
-const PANEL_BRANDS: BrandItem[] = [
-  { name: "AIKO", tagline: "ABC N-Type", accent: "#1e3a8a", badgeBg: "#eff6ff", symbol: "AK" },
-  { name: "Trina Solar", tagline: "Vertex N", accent: "#003da5", badgeBg: "#eff6ff", symbol: "TR" },
-  { name: "SHARP", tagline: "Japan Quality", accent: "#e31e24", badgeBg: "#fef2f2", symbol: "SH" },
-  { name: "LONGi", tagline: "Hi-MO X6 / 7", accent: "#b91c1c", badgeBg: "#fef2f2", symbol: "LG" },
-  { name: "CanadianSolar", tagline: "TOPBiHiKu", accent: "#dc2626", badgeBg: "#fef2f2", symbol: "CS" },
-  { name: "JA SOLAR", tagline: "DeepBlue 4.0", accent: "#0284c7", badgeBg: "#f0f9ff", symbol: "JA" },
-  { name: "JinkoSolar", tagline: "Tiger Neo", accent: "#15803d", badgeBg: "#f0fdf4", symbol: "JK" },
-];
-
-function BrandChip({ brand }: { brand: BrandItem }) {
+function BrandChip({
+  brand,
+  selected,
+  onSelect,
+}: {
+  brand: BrandDirectoryItem;
+  selected: boolean;
+  onSelect: (b: BrandDirectoryItem) => void;
+}) {
   return (
-    <div className="mx-2 flex shrink-0 items-center gap-3 rounded-2xl border border-slate-200/90 bg-white px-4 py-2.5 shadow-xs transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
+    <button
+      type="button"
+      onClick={() => onSelect(brand)}
+      title={`Nhấn để xem trang chủ chính hãng ${brand.name} (${brand.languageLabel})`}
+      className={`mx-2 flex shrink-0 cursor-pointer items-center gap-3 rounded-2xl border bg-white px-4 py-2.5 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-md ${
+        selected
+          ? "border-khoatom-blue ring-2 ring-khoatom-blue/25 shadow-md"
+          : "border-slate-200/90"
+      }`}
+    >
       <span
         className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-black tracking-tight"
         style={{ backgroundColor: brand.badgeBg, color: brand.accent }}
@@ -43,20 +47,26 @@ function BrandChip({ brand }: { brand: BrandItem }) {
       </span>
       <div className="leading-tight">
         <p
-          className="text-sm font-black tracking-wide sm:text-base"
+          className="flex items-center gap-1.5 text-sm font-black tracking-wide sm:text-base"
           style={{ color: brand.accent }}
         >
-          {brand.name}
+          <span>{brand.name}</span>
+          <ExternalLink className="h-3 w-3 opacity-60" aria-hidden />
         </p>
         <p className="text-[10px] font-semibold text-slate-500">{brand.tagline}</p>
       </div>
-    </div>
+    </button>
   );
 }
 
 export function PartnerLogosStrip() {
+  const [selectedBrand, setSelectedBrand] = useState<BrandDirectoryItem | null>(null);
   const invertersLoop = [...INVERTER_BRANDS, ...INVERTER_BRANDS];
   const panelsLoop = [...PANEL_BRANDS, ...PANEL_BRANDS];
+
+  const handleSelect = (brand: BrandDirectoryItem) => {
+    setSelectedBrand((prev) => (prev?.id === brand.id ? null : brand));
+  };
 
   return (
     <section
@@ -73,6 +83,10 @@ export function PartnerLogosStrip() {
             <h2 id="partners-heading" className="text-xl font-black tracking-tight text-slate-900 sm:text-2xl">
               Hệ sinh thái Inverter &amp; Tấm pin Mặt trời Tier 1
             </h2>
+            <p className="mt-1 flex items-center justify-center gap-1.5 text-xs text-slate-500 md:justify-start">
+              <Languages className="h-3.5 w-3.5 text-khoatom-blue" aria-hidden />
+              Nhấn vào từng hãng để xem trang chủ chính hãng (tự động dịch Tiếng Việt nếu web nước ngoài).
+            </p>
           </div>
           <a
             href="https://vietnamsolar.vn/"
@@ -97,7 +111,12 @@ export function PartnerLogosStrip() {
           <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-white to-transparent sm:w-24" />
           <div className="animate-marquee-left">
             {invertersLoop.map((b, idx) => (
-              <BrandChip key={`${b.name}-${idx}`} brand={b} />
+              <BrandChip
+                key={`${b.id}-${idx}`}
+                brand={b}
+                selected={selectedBrand?.id === b.id}
+                onSelect={handleSelect}
+              />
             ))}
           </div>
         </div>
@@ -114,11 +133,102 @@ export function PartnerLogosStrip() {
           <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-white to-transparent sm:w-24" />
           <div className="animate-marquee-right">
             {panelsLoop.map((b, idx) => (
-              <BrandChip key={`${b.name}-${idx}`} brand={b} />
+              <BrandChip
+                key={`${b.id}-${idx}`}
+                brand={b}
+                selected={selectedBrand?.id === b.id}
+                onSelect={handleSelect}
+              />
             ))}
           </div>
         </div>
       </div>
+
+      {/* Thẻ hiển thị link trang chủ chính hãng + tự động dịch Tiếng Việt khi chọn 1 hãng */}
+      {selectedBrand && (
+        <div className="mx-auto mt-6 max-w-4xl px-4">
+          <div className="relative rounded-2xl border-2 border-blue-200 bg-white p-5 shadow-lg shadow-blue-950/5">
+            <button
+              type="button"
+              onClick={() => setSelectedBrand(null)}
+              aria-label="Đóng thông tin hãng"
+              className="absolute top-3 right-3 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+              <span
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-sm font-black shadow-xs"
+                style={{ backgroundColor: selectedBrand.badgeBg, color: selectedBrand.accent }}
+              >
+                {selectedBrand.symbol}
+              </span>
+
+              <div className="min-w-0 flex-1 pr-6">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-lg font-black" style={{ color: selectedBrand.accent }}>
+                    {selectedBrand.name}
+                  </h3>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+                    {selectedBrand.category === "inverter" ? "Biến tần (Inverter)" : "Tấm pin Tier 1"}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      selectedBrand.isNativeVi
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-blue-50 text-khoatom-blue"
+                    }`}
+                  >
+                    <Languages className="h-3 w-3" aria-hidden />
+                    {selectedBrand.languageLabel}
+                  </span>
+                </div>
+
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                  {selectedBrand.highlight}
+                </p>
+
+                <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-khoatom-green" aria-hidden />
+                  <span>{selectedBrand.warrantyNote}</span>
+                </p>
+
+                <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                  <a
+                    href={buildVietnameseUrl(selectedBrand.officialUrl, selectedBrand.isNativeVi)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-khoatom-blue px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:bg-khoatom-navy sm:text-sm"
+                  >
+                    <Globe className="h-4 w-4" aria-hidden />
+                    {selectedBrand.isNativeVi
+                      ? `Mở trang chủ ${selectedBrand.name} (Tiếng Việt)`
+                      : `Mở trang chủ ${selectedBrand.name} (Tự dịch Tiếng Việt)`}
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                  </a>
+
+                  {!selectedBrand.isNativeVi && (
+                    <a
+                      href={selectedBrand.officialUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-khoatom-blue hover:text-khoatom-blue"
+                    >
+                      Trang gốc (EN)
+                      <ExternalLink className="h-3 w-3" aria-hidden />
+                    </a>
+                  )}
+
+                  <span className="truncate text-[11px] font-medium text-slate-400">
+                    {selectedBrand.officialUrl}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

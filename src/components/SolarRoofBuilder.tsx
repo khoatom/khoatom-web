@@ -11,6 +11,7 @@ import {
   Compass,
   CopyPlus,
   Cpu,
+  ExternalLink,
   FileDown,
   Home,
   Layers,
@@ -34,6 +35,10 @@ import {
   Zap,
   ZapOff,
 } from "lucide-react";
+import {
+  buildVietnameseUrl,
+  resolveBrandDirectoryItem,
+} from "@/lib/brand-links";
 import {
   analyzeRoofLayout,
   autoFillRoofPanels,
@@ -734,7 +739,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
     </tbody>
   </table>
   <p style="margin-top:12px;font-size:11.5px;color:#475569;">
-    * Lợi nhuận ròng 25 năm ước tính: <strong>${formatVnd(economics.profit25YearsVnd)}</strong> • Giảm phát thải <strong>${economics.co2TonsPerYear} tấn CO₂/năm</strong> (tương đương ${economics.treesEquivalent} cây xanh). Báo giá chính xác sẽ được kỹ sư KHOATOM khảo sát đo thực tế miễn phí tại công trình.
+    * Lợi nhuận ròng 25 năm ước tính: <strong>${formatVnd(economics.profit25YearsVnd)}</strong> • Giảm phát thải <strong>${economics.co2TonsPerYear} tấn CO₂/năm</strong> (tương đương ${economics.treesEquivalent} cây xanh). KHOATOM <strong>bảo hành/bảo trì lắp đặt 02 năm</strong>, <strong>hỗ trợ bảo hành thiết bị theo chính sách Nhà sản xuất</strong> và nhận <strong>kiểm tra, khắc phục sửa chữa theo yêu cầu</strong>. Báo giá chính xác được lập sau khi kỹ sư khảo sát thực tế miễn phí.
   </p>
 </body>
 </html>`);
@@ -1250,6 +1255,21 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                       );
                     })}
                   </div>
+                  {(() => {
+                    const bInfo = resolveBrandDirectoryItem(panelModel.brand);
+                    if (!bInfo) return null;
+                    return (
+                      <a
+                        href={buildVietnameseUrl(bInfo.officialUrl, bInfo.isNativeVi)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-khoatom-blue hover:underline"
+                      >
+                        <ExternalLink className="h-3 w-3" aria-hidden />
+                        Trang chủ {bInfo.name} ({bInfo.isNativeVi ? "Tiếng Việt" : "Tự dịch Tiếng Việt"})
+                      </a>
+                    );
+                  })()}
                 </div>
 
                 <div>
@@ -1287,6 +1307,21 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                       );
                     })}
                   </div>
+                  {(() => {
+                    const bInfo = resolveBrandDirectoryItem(batteryModel.brand);
+                    if (!bInfo || batteryModel.kwh <= 0) return null;
+                    return (
+                      <a
+                        href={buildVietnameseUrl(bInfo.officialUrl, bInfo.isNativeVi)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-orange-700 hover:underline"
+                      >
+                        <ExternalLink className="h-3 w-3" aria-hidden />
+                        Trang chủ {bInfo.name} ({bInfo.isNativeVi ? "Tiếng Việt" : "Tự dịch Tiếng Việt"})
+                      </a>
+                    );
+                  })()}
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
@@ -1318,6 +1353,21 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                     ))}
                   </select>
                   <p className="mt-1.5 text-[11px] text-slate-500">{inverterModel.note}</p>
+                  {(() => {
+                    const bInfo = resolveBrandDirectoryItem(inverterModel.brand);
+                    if (!bInfo) return null;
+                    return (
+                      <a
+                        href={buildVietnameseUrl(bInfo.officialUrl, bInfo.isNativeVi)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-khoatom-blue hover:underline"
+                      >
+                        <ExternalLink className="h-3 w-3" aria-hidden />
+                        Trang chủ {bInfo.name} ({bInfo.isNativeVi ? "Tiếng Việt" : "Tự dịch Tiếng Việt"})
+                      </a>
+                    );
+                  })()}
                 </div>
 
                 <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
@@ -1927,6 +1977,14 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
               </tfoot>
             </table>
           </div>
+
+          <p className="mt-3 flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-700">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-khoatom-blue" aria-hidden />
+            <span>
+              <strong>Chính sách KHOATOM:</strong> Bảo hành/bảo trì lắp đặt <strong>02 năm</strong> · Hỗ trợ bảo hành
+              thiết bị chính hãng theo <strong>Nhà sản xuất</strong> · Kiểm tra, khắc phục &amp; sửa chữa theo yêu cầu.
+            </span>
+          </p>
 
           {economics.projection10Years.length > 0 && (
             <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50/70 p-4">

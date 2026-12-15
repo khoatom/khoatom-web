@@ -202,7 +202,7 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
   </table>
 
   <div class="note">
-    <strong>Ghi chú:</strong> Mức đầu tư trên là ước tính trọn gói tham khảo và có thể thay đổi theo hãng thiết bị (Inverter, Pin lưu trữ), điều kiện mái và chính sách bảo hành 5–10 năm tại từng thời điểm. KHOATOM <strong>khảo sát mái &amp; lập bản vẽ 3D miễn phí</strong>.
+    <strong>Ghi chú &amp; Hậu mãi:</strong> Mức đầu tư trên là ước tính trọn gói tham khảo, có thể điều chỉnh theo hãng thiết bị và điều kiện mái thực tế. KHOATOM <strong>khảo sát mái miễn phí</strong>, <strong>bảo hành/bảo trì lắp đặt 02 năm</strong>, <strong>hỗ trợ bảo hành thiết bị theo chính sách Nhà sản xuất</strong> và nhận <strong>kiểm tra, khắc phục sửa chữa theo yêu cầu</strong>.
   </div>
 
   <div class="ft">
@@ -554,8 +554,8 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
                 )}
 
                 <p className="text-[11px] leading-relaxed text-gray-500">
-                  {result.phaseNote}. Báo giá thực tế được lập chi tiết sau khi khảo sát mái, chọn hãng Inverter/Pin
-                  và thời hạn bảo hành (5–10 năm).{" "}
+                  {result.phaseNote}. KHOATOM bảo hành/bảo trì lắp đặt <strong>02 năm</strong>, hỗ trợ bảo hành thiết bị
+                  theo chính sách Nhà sản xuất và kiểm tra khắc phục sửa chữa theo yêu cầu.{" "}
                   <a href="#mo-phong-24h" className="font-bold text-khoatom-blue underline">
                     Xem biểu đồ hoạt động 24h &amp; chống cúp điện ↓
                   </a>

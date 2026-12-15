@@ -219,7 +219,7 @@ export function SpecsInstallationPage({
     { icon: Activity, label: "Hiệu suất", value: "> 85%" },
     { icon: Wrench, label: "Bảo trì", value: "24/7" },
     { icon: Sun, label: "Giám sát", value: "Online" },
-    { icon: Shield, label: "Bảo hành", value: "5–10 năm" },
+    { icon: Shield, label: "BH lắp đặt / NSX", value: "02 năm / NSX" },
   ];
 
   const commitments = [
@@ -241,7 +241,7 @@ export function SpecsInstallationPage({
     {
       icon: Headphones,
       title: "ĐỒNG HÀNH DÀI LÂU",
-      desc: "Bảo hành thiết bị 5–10 năm, hỗ trợ trọn đời.",
+      desc: "Bảo hành/bảo trì lắp đặt 02 năm, hỗ trợ bảo hành theo Nhà sản xuất & sửa chữa theo yêu cầu.",
     },
   ];
 

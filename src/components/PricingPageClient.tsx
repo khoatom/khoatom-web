@@ -18,7 +18,11 @@ import { cn } from "@/lib/utils";
 type PartnerTab = "ongrid" | "hybrid" | "battery" | "enterprise" | "evn";
 
 function normalizeFeatureText(line: string) {
-  return line.replace(/(lưu\s*trữ\s*\d+(?:[.,]\d+)?\s*)kWp/gi, "$1kWh");
+  let out = line.replace(/(lưu\s*trữ\s*\d+(?:[.,]\d+)?\s*)kWp/gi, "$1kWh");
+  if (/bảo hành\s+\d+/i.test(out) && !/nsx|nhà sản xuất|lắp đặt/i.test(out)) {
+    out = `${out} (theo NSX)`;
+  }
+  return out;
 }
 
 function defaultPackageImage(index: number): string {
@@ -100,7 +104,8 @@ export function PricingPageClient({
           Các gói lắp đặt điện mặt trời trọn gói KHOATOM
         </h2>
         <p className="mt-1 text-sm text-gray-500">
-          Đã bao gồm khảo sát, thiết kế, vật tư chính hãng CO/CQ, thi công hoàn thiện và giám sát online 24/7.
+          Đã bao gồm khảo sát, thiết kế, vật tư chính hãng CO/CQ, bảo hành/bảo trì lắp đặt 02 năm và hỗ trợ bảo hành
+          thiết bị theo Nhà sản xuất.
         </p>
       </div>
 
@@ -153,6 +158,37 @@ export function PricingPageClient({
             </div>
           </div>
         ))}
+      </div>
+
+      {/* Cam kết chính sách bảo hành & bảo trì minh bạch của KHOATOM */}
+      <div className="mt-6 grid gap-3 rounded-2xl border border-blue-100 bg-blue-50/50 p-4 sm:grid-cols-3">
+        <div className="flex items-start gap-2.5">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-khoatom-blue" aria-hidden />
+          <div>
+            <p className="text-xs font-extrabold text-slate-900">Bảo hành &amp; bảo trì lắp đặt 02 năm</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
+              KHOATOM bảo hành trực tiếp hạng mục thi công, đấu nối tủ điện, khung giàn và bảo trì kỹ thuật 02 năm.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-start gap-2.5">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-khoatom-green" aria-hidden />
+          <div>
+            <p className="text-xs font-extrabold text-slate-900">Hỗ trợ bảo hành theo Nhà sản xuất</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
+              Thiết bị chính hãng CO/CQ (tấm pin, Inverter, pin Lithium) bảo hành theo hãng; KHOATOM hỗ trợ thủ tục &amp; đổi trả.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-start gap-2.5">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+          <div>
+            <p className="text-xs font-extrabold text-slate-900">Kiểm tra &amp; sửa chữa theo yêu cầu</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
+              Chủ động kiểm tra, vệ sinh tấm pin, khắc phục sự cố và nâng cấp hệ thống linh hoạt theo yêu cầu khách hàng.
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Bảng giá niêm yết 2026 theo đối tác Vietnam Solar + Biểu giá điện mới EVN QĐ 2892/QĐ-BCT */}
@@ -364,16 +400,26 @@ export function PricingPageClient({
               </tr>
             </thead>
             <tbody>
-              {comparisonRows.map((row, i) => (
-                <tr key={row.id} className={i % 2 ? "bg-gray-50" : "bg-white"}>
-                  <td className="p-3 font-medium">{row.category}</td>
-                  <td className="p-3 text-center">{normalizeFeatureText(row.col1)}</td>
-                  <td className="p-3 text-center">{normalizeFeatureText(row.col2)}</td>
-                  <td className={cn("p-3 text-center", row.category.toLowerCase().includes("giá") && "font-black text-khoatom-red")}>
-                    {normalizeFeatureText(row.col3)}
-                  </td>
-                </tr>
-              ))}
+              {comparisonRows.map((row, i) => {
+                const isWarrantyRow = row.category.toLowerCase().includes("bảo hành");
+                const formatCell = (val: string) => {
+                  const base = normalizeFeatureText(val);
+                  if (isWarrantyRow && !/nsx|nhà sản xuất|lắp đặt/i.test(base)) {
+                    return `${base} (NSX) · LĐ 2 năm`;
+                  }
+                  return base;
+                };
+                return (
+                  <tr key={row.id} className={i % 2 ? "bg-gray-50" : "bg-white"}>
+                    <td className="p-3 font-medium">{row.category}</td>
+                    <td className="p-3 text-center">{formatCell(row.col1)}</td>
+                    <td className="p-3 text-center">{formatCell(row.col2)}</td>
+                    <td className={cn("p-3 text-center", row.category.toLowerCase().includes("giá") && "font-black text-khoatom-red")}>
+                      {formatCell(row.col3)}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

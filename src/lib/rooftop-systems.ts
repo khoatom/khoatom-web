@@ -208,13 +208,13 @@ export const ENERGY_SECTORS: EnergySector[] = [
     summary:
       "Tư vấn, thiết kế và lắp đặt trọn gói hệ thống điện mặt trời áp mái hòa lưới, Hybrid có lưu trữ Lithium và bơm năng lượng mặt trời cho hộ gia đình, cơ sở kinh doanh và nhà xưởng 3 pha.",
     detailedOverview: [
-      "KHOATOM là đối tác triển khai chính thức thiết bị chính hãng từ các thương hiệu Inverter và tấm pin hàng đầu thế giới (Huawei, Solis, Sungrow, Deye, Lumentree, Growatt, AIKO, Trina, LONGi, Canadian, JA Solar), đồng hành cùng đối tác chiến lược Vietnam Solar mang đến mức giá minh bạch và chế độ bảo hành dài hạn.",
+      "KHOATOM là đối tác triển khai chính thức thiết bị chính hãng từ các thương hiệu Inverter và tấm pin hàng đầu thế giới (Huawei, Solis, Sungrow, Deye, Lumentree, Growatt, AIKO, Trina, LONGi, Canadian, JA Solar), đồng hành cùng đối tác phân phối Vietnam Solar — bảo hành/bảo trì lắp đặt 02 năm và hỗ trợ bảo hành thiết bị theo chính sách Nhà sản xuất.",
       "Mọi hệ thống áp mái sau khi nghiệm thu đều được tích hợp giám sát trực quan qua ứng dụng di động và nền tảng Lumentree.app, giúp chủ đầu tư theo dõi sản lượng PV, trạng thái nạp/xả pin Lithium và số tiền tiết kiệm theo biểu giá điện 5 bậc mới của EVN.",
     ],
     highlights: [
       "Giám sát trực quan từng giây trên nền tảng Lumentree / App di động",
       "Cấu hình Hybrid chống mất điện, cắt đỉnh giá điện giờ cao điểm EVN",
-      "Hoàn vốn nhanh 3 – 5 năm, bảo hành hiệu suất tấm pin 25+ năm",
+      "Hoàn vốn nhanh 3 – 5 năm, bảo hành/bảo trì lắp đặt 02 năm & hỗ trợ BH thiết bị theo NSX",
     ],
     scopeGroups: [
       {
@@ -234,11 +234,11 @@ export const ENERGY_SECTORS: EnergySector[] = [
         ],
       },
       {
-        title: "Giám sát thông minh & Bảo hành chính hãng",
+        title: "Giám sát thông minh & Hậu mãi minh bạch",
         items: [
           "Bàn giao tài khoản giám sát Lumentree.app / FusionSolar / SolisCloud ngay khi đóng điện",
-          "Bảo hành tấm pin hiệu suất 25 năm, Inverter 5–10 năm, pin Lithium 5–10 năm",
-          "Hỗ trợ kỹ thuật, quét nhiệt kiểm tra và vệ sinh định kỳ tận nơi tại Khánh Hòa",
+          "KHOATOM bảo hành/bảo trì lắp đặt 02 năm và hỗ trợ bảo hành thiết bị chính hãng theo Nhà sản xuất",
+          "Kiểm tra, vệ sinh tấm pin và khắc phục sửa chữa theo yêu cầu tận nơi tại Khánh Hòa – Ninh Thuận",
         ],
       },
     ],
@@ -250,13 +250,13 @@ export const ENERGY_SECTORS: EnergySector[] = [
     typicalMetrics: [
       { label: "Suất đầu tư hòa lưới", value: "10 – 16 triệu/kWp" },
       { label: "Thời gian hoàn vốn", value: "3.0 – 5.0 năm" },
-      { label: "Bảo hành hiệu suất", value: "25 năm tấm pin" },
+      { label: "BH & bảo trì lắp đặt", value: "02 năm (TB theo NSX)" },
       { label: "Giám sát từ xa", value: "Lumentree / Cloud 24/7" },
     ],
     imageUrl: "/images/sectors/sector-rooftop-hybrid.jpg",
     imageAlt: "Hệ thống điện mặt trời áp mái và biến tần Hybrid lưu trữ do KHOATOM thi công",
     badge: "Rooftop Solar & Storage",
-    href: "/ap-mai",
+    href: "/du-an",
   },
   {
     id: "scada-occ",

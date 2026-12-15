@@ -135,7 +135,7 @@ const heroTrustPillars = [
   { icon: Sun, title: "Năng lượng tái tạo", desc: "Tấm pin Tier 1 hiệu suất cao" },
   { icon: Shield, title: "An toàn tiêu chuẩn", desc: "Thiết kế đúng chuẩn IEC / TCVN" },
   { icon: Gauge, title: "Giám sát thông minh", desc: "Theo dõi sản lượng 24/7 online" },
-  { icon: Settings, title: "Vận hành hiệu quả", desc: "Bảo trì O&M chủ động tại chỗ" },
+  { icon: Settings, title: "Vận hành & hậu mãi", desc: "BH lắp đặt 2 năm · Sửa chữa theo yêu cầu" },
 ];
 
 const INSTALL_TYPES_SUMMARY = [
@@ -202,7 +202,7 @@ const HOME_FAQS = [
   {
     question: "Hệ thống lắp gần biển Khánh Hòa có bị ăn mòn muối không?",
     answer:
-      "KHOATOM sử dụng khung nhôm anod chống ăn mòn, bu-lông inox 304/316, tủ điện đạt chuẩn IP65 trở lên và thiết kế tiếp địa – chống sét lan truyền đúng TCVN. Ngoài ra, chúng tôi có dịch vụ vệ sinh tấm pin & bảo trì O&M định kỳ giúp duy trì sản lượng ổn định nhiều năm.",
+      "KHOATOM sử dụng khung nhôm anod chống ăn mòn, bu-lông inox 304/316, tủ điện đạt chuẩn IP65 trở lên và thiết kế tiếp địa – chống sét lan truyền đúng TCVN. KHOATOM bảo hành/bảo trì lắp đặt 02 năm, hỗ trợ bảo hành thiết bị chính hãng theo Nhà sản xuất và nhận kiểm tra, khắc phục sửa chữa theo yêu cầu.",
   },
   {
     question: "KHOATOM có hỗ trợ khảo sát mái và lập phương án miễn phí không?",
@@ -591,7 +591,7 @@ export default async function HomePage() {
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-full bg-khoatom-green/90 px-3 py-1 backdrop-blur">
                       <Award className="h-3.5 w-3.5" aria-hidden />
-                      Bảo hành 25 năm
+                      BH lắp đặt 2 năm · Thiết bị theo NSX
                     </span>
                   </div>
                 </div>

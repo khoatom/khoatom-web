@@ -23,11 +23,11 @@ export const metadata: Metadata = {
 };
 
 const trustItems = [
-  "Thiết bị chính hãng 100%",
-  "Thi công chuyên nghiệp",
-  "Hỗ trợ vay vốn",
+  "Thiết bị chính hãng CO/CQ 100%",
+  "Bảo hành / bảo trì lắp đặt 02 năm",
+  "Hỗ trợ bảo hành theo Nhà sản xuất",
+  "Kiểm tra, khắc phục & sửa chữa theo yêu cầu",
   "Giám sát online 24/7",
-  "Bảo trì miễn phí 2 năm",
 ];
 
 export default async function BaoGiaPage() {
@@ -64,7 +64,11 @@ export default async function BaoGiaPage() {
           </h1>
           <p className="mt-2 text-gray-600">{s.pricingHeroSubtitle}</p>
           <ul className="mt-6 flex flex-wrap gap-4">
-            {["Tiết kiệm đến 95% tiền điện", "Hoàn vốn 4–6 năm", "Bảo hành đến 25 năm"].map((t) => (
+            {[
+              "Tiết kiệm đến 95% tiền điện",
+              "Hoàn vốn 3–5 năm",
+              "Bảo hành/bảo trì lắp đặt 02 năm · Hỗ trợ BH theo NSX",
+            ].map((t) => (
               <li key={t} className="flex items-center gap-2 text-sm font-medium">
                 <CheckCircle className="h-4 w-4 text-khoatom-green" />
                 {t}

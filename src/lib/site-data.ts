@@ -62,7 +62,7 @@ export const benefits = [
   { value: "99.5%", label: "Vận hành ổn định" },
   { value: "24/7", label: "Bảo trì chuyên nghiệp" },
   { value: "> 85%", label: "Hiệu suất tối ưu" },
-  { value: "5 - 10 năm", label: "Bảo hành dài hạn" },
+  { value: "02 năm", label: "BH/bảo trì lắp đặt · Hỗ trợ BH NSX" },
 ];
 
 export const projects = [
@@ -102,7 +102,7 @@ export const pricingPackages = [
     kwp: "10 kWp",
     savings: "~2.400.000 đ/tháng",
     price: "165.000.000 đ",
-    features: ["20 tấm pin 550W", "Inverter Sungrow", "Lắp đặt chuyên nghiệp", "Bảo hành 5 năm"],
+    features: ["20 tấm pin 550W", "Inverter Sungrow", "BH/bảo trì lắp đặt 02 năm", "Hỗ trợ BH thiết bị theo NSX"],
     popular: true,
   },
   {
@@ -110,7 +110,7 @@ export const pricingPackages = [
     kwp: "20 kWp",
     savings: "~4.800.000 đ/tháng",
     price: "310.000.000 đ",
-    features: ["40 tấm pin 550W", "Hệ thống 3 pha", "Pin lưu trữ tùy chọn", "Bảo trì 2 năm miễn phí"],
+    features: ["40 tấm pin 550W", "Hệ thống 3 pha", "Pin lưu trữ tùy chọn", "BH/bảo trì lắp đặt 02 năm & sửa chữa theo yêu cầu"],
     popular: false,
   },
 ];
@@ -121,7 +121,7 @@ export const comparisonRows = [
   ["Inverter", "Huawei 5kW", "Sungrow 10kW", "Sungrow 20kW"],
   ["Khung giá", "Nhôm anodized", "Nhôm + thép", "Thép mạ kẽm"],
   ["Sản lượng/tháng", "~650 kWh", "~1.300 kWh", "~2.600 kWh"],
-  ["Bảo hành", "5 năm", "5 năm", "10 năm"],
+  ["Bảo hành & Bảo trì", "LĐ 2 năm · TB theo NSX", "LĐ 2 năm · TB theo NSX", "LĐ 2 năm · TB theo NSX"],
   ["Giá tham khảo", "85 triệu", "165 triệu", "310 triệu"],
 ];
 
@@ -184,13 +184,13 @@ export const specTable = [
   ["Khung giá", "Nhôm / thép mạ kẽm", "Chống ăn mòn"],
   ["Cáp DC/AC", "Tiêu chuẩn TCVN", "Đúng tiết diện"],
   ["Giám sát", "Web + Mobile app", "Cảnh báo realtime"],
-  ["Bảo hành", "5–10 năm thiết bị", "25 năm tấm pin"],
+  ["Bảo hành", "Lắp đặt 02 năm (KHOATOM)", "Thiết bị theo NSX (CO/CQ)"],
 ];
 
 export const trustItems = [
-  "Thiết bị chính hãng 100%",
-  "Thi công chuyên nghiệp",
-  "Hỗ trợ vay vốn",
+  "Thiết bị chính hãng CO/CQ 100%",
+  "Bảo hành / bảo trì lắp đặt 02 năm",
+  "Hỗ trợ bảo hành theo Nhà sản xuất",
+  "Kiểm tra & sửa chữa theo yêu cầu",
   "Giám sát online 24/7",
-  "Bảo trì miễn phí 2 năm",
 ];

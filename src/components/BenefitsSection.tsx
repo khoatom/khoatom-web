@@ -54,6 +54,11 @@ export function BenefitsSection({ benefits }: { benefits: Benefit[] }) {
                     {b.value}
                   </p>
                   <p className="mt-1 text-sm font-semibold leading-snug text-slate-700">{b.label}</p>
+                  {b.label.toLowerCase().includes("bảo hành") && (
+                    <p className="mt-1 text-[11px] font-medium text-slate-500">
+                      Lắp đặt 02 năm bởi KHOATOM · Thiết bị theo NSX
+                    </p>
+                  )}
                 </div>
               </div>
             );
