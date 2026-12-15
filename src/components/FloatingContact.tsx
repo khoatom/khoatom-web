@@ -2,14 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { Calculator, MessageCircle, Phone, QrCode, X } from "lucide-react";
+import { MessageCircle, Phone, QrCode, X } from "lucide-react";
 import type { SiteSettings } from "@prisma/client";
 import { KHOATOM_SUPPORT_ADVISORS } from "@/lib/support-contacts";
 
 export function FloatingContact({ settings }: { settings: SiteSettings }) {
   const [openQr, setOpenQr] = useState(false);
-  const p1 = settings.phone1.replace(/[^\d]/g, "");
 
   useEffect(() => {
     if (!openQr) return;
@@ -22,34 +20,16 @@ export function FloatingContact({ settings }: { settings: SiteSettings }) {
 
   return (
     <>
-      <div className="fixed right-3 bottom-20 z-40 flex flex-col items-end gap-2 print:hidden sm:right-4 sm:bottom-5">
-        <Link
-          href="/bao-gia#uoc-tinh-nhanh"
-          title="Ước tính chi phí điện mặt trời"
-          className="flex items-center gap-2 rounded-full bg-khoatom-blue px-3.5 py-2.5 text-xs font-bold text-white shadow-lg transition hover:scale-105 hover:bg-khoatom-navy"
-        >
-          <Calculator className="h-4 w-4" aria-hidden />
-          <span className="hidden sm:inline">Ước tính nhanh</span>
-        </Link>
-
+      <div className="fixed right-3 bottom-20 z-40 flex flex-col items-end print:hidden sm:right-4 sm:bottom-5">
         <button
           type="button"
           onClick={() => setOpenQr(true)}
-          title="Quét mã QR Zalo & Gọi đội ngũ hỗ trợ kỹ thuật KHOATOM"
-          className="flex cursor-pointer items-center gap-2 rounded-full bg-[#0068FF] px-3.5 py-2.5 text-xs font-bold text-white shadow-lg ring-2 ring-white/80 transition hover:scale-105 hover:bg-blue-600"
+          title={`Quét mã QR Zalo & Gọi đội ngũ hỗ trợ kỹ thuật ${settings.brandName}`}
+          className="flex cursor-pointer items-center gap-2 rounded-full bg-[#0068FF] px-4 py-3 text-xs font-extrabold text-white shadow-xl ring-2 ring-white/90 transition hover:scale-105 hover:bg-blue-700"
         >
-          <QrCode className="h-4 w-4" aria-hidden />
-          <span className="hidden sm:inline">Zalo QR • Hỗ trợ (3)</span>
+          <MessageCircle className="h-4 w-4" aria-hidden />
+          <span>Chat Zalo • QR</span>
         </button>
-
-        <a
-          href={`tel:${p1}`}
-          title={`Gọi Hotline ${settings.phone1}`}
-          className="flex items-center gap-2 rounded-full bg-khoatom-red px-3.5 py-2.5 text-xs font-bold text-white shadow-lg transition hover:scale-105 hover:bg-red-700"
-        >
-          <Phone className="h-4 w-4" aria-hidden />
-          <span className="hidden sm:inline">{settings.phone1}</span>
-        </a>
       </div>
 
       {openQr && (
@@ -79,7 +59,7 @@ export function FloatingContact({ settings }: { settings: SiteSettings }) {
                 Hỗ trợ kỹ thuật &amp; Tư vấn Online 24/7
               </span>
               <h3 id="zalo-qr-modal-title" className="mt-2 text-lg font-black text-slate-900 sm:text-xl">
-                Đội ngũ Kỹ sư Tư vấn &amp; Mã QR Zalo KHOATOM
+                Đội ngũ Kỹ sư Tư vấn &amp; Mã QR Zalo {settings.brandName}
               </h3>
               <p className="mt-1 text-xs text-slate-600">
                 Quét mã QR bằng ứng dụng Zalo hoặc nhấn trực tiếp để gọi / nhắn tin tư vấn thiết kế, báo giá &amp;

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, Phone, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import type { NavItem, SiteSettings } from "@prisma/client";
 import { getHashFromHref, resolveNavHref } from "@/lib/nav";
 import { SiteNavLink } from "@/components/SiteNavLink";
@@ -26,11 +26,9 @@ function NavItemLink({
 }) {
   const href = resolveNavHref(item.label, item.href);
   const hashId = getHashFromHref(href);
-  const isHome = item.label === "Trang chủ";
 
   const active =
     (activeNavLabel && item.label === activeNavLabel) ||
-    (isHome && pathname === "/" && !urlHash) ||
     ((item.label === "Dự án" || href === "/du-an") && (pathname === "/du-an" || pathname === "/ap-mai")) ||
     (item.label === "Báo giá" && pathname === "/bao-gia") ||
     ((item.label === "Tự tay thiết kế" || href === "/tu-tay-thiet-ke") && pathname === "/tu-tay-thiet-ke") ||
@@ -60,11 +58,12 @@ function NavItemLink({
 }
 
 function buildDisplayNav(navItems: NavItem[]): NavItem[] {
-  // 1. Sort DB nav items, remove "Dịch vụ" and separate "Áp mái" (merged into "Dự án")
+  // 1. Sort DB nav items, remove "Trang chủ" (logo KHOATOM acts as Home), "Dịch vụ", and separate "Áp mái"
   const filtered = [...navItems]
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .filter((item) => {
       const lower = item.label.trim().toLowerCase();
+      if (lower === "trang chủ" || item.href === "/") return false;
       if (lower === "dịch vụ" || item.href === "/dich-vu" || item.href === "/#dich-vu") return false;
       if (lower === "áp mái" || item.href === "/ap-mai") return false;
       return true;
@@ -95,19 +94,18 @@ function buildDisplayNav(navItems: NavItem[]): NavItem[] {
     base.push(item);
   }
 
-  // Ensure unified "Dự án" tab exists right after "Trang chủ"
+  // Ensure unified "Dự án" tab exists at the start of the nav list
   const withProjects: NavItem[] = seenHref.has("/du-an")
     ? base
     : [
-        ...base.slice(0, 1),
         {
           id: "nav-du-an-auto",
           label: "Dự án",
           href: "/du-an",
-          sortOrder: 1.5,
+          sortOrder: 1,
           active: true,
         },
-        ...base.slice(1),
+        ...base,
       ];
 
   // Ensure "Tự tay thiết kế" tab exists right after "Dự án"
@@ -217,6 +215,8 @@ export function Header({
         <Link
           href="/"
           prefetch
+          title="Về trang chủ KHOATOM"
+          aria-label="Về trang chủ KHOATOM"
           className="flex shrink-0 items-center gap-1.5 sm:gap-2"
           onClick={(e) => {
             if (pathname === "/") {
@@ -254,13 +254,6 @@ export function Header({
 
         <div className="flex items-center gap-1.5 sm:gap-2">
           <ViewModeSwitch />
-          <a
-            href={`tel:${settings.phone1.replace(/[^\d+]/g, "")}`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-khoatom-blue px-3 py-2 text-xs font-bold text-white hover:bg-khoatom-navy sm:px-4 sm:text-sm"
-          >
-            <Phone className="h-4 w-4" />
-            <span className="hidden xl:inline">{settings.ctaText}</span>
-          </a>
           <button
             type="button"
             className="khoatom-mobile-menu-btn rounded-lg p-2 hover:bg-gray-100 lg:hidden"

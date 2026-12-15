@@ -15,7 +15,7 @@ export function Footer({ settings, navItems }: { settings: SiteSettings; navItem
     <footer className="bg-khoatom-navy text-white print:hidden">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-4">
         <div>
-          <div className="mb-4 flex items-center gap-2.5">
+          <Link href="/" title="Về trang chủ KHOATOM" className="mb-4 inline-flex items-center gap-2.5">
             <Image
               src={settings.logoUrl}
               alt={settings.brandName}
@@ -24,7 +24,7 @@ export function Footer({ settings, navItems }: { settings: SiteSettings; navItem
               className="rounded-lg bg-white p-1"
             />
             <span className="text-xl font-black tracking-wide text-khoatom-red">{settings.brandName}</span>
-          </div>
+          </Link>
           <p className="text-sm font-bold leading-snug">{settings.companyName}</p>
           <p className="mt-1.5 inline-flex items-center gap-1.5 rounded bg-white/10 px-2.5 py-1 text-xs font-semibold text-blue-100">
             <ShieldCheck className="h-3.5 w-3.5 text-khoatom-green" />
@@ -80,6 +80,8 @@ export function Footer({ settings, navItems }: { settings: SiteSettings; navItem
               .filter((n) => {
                 const lower = n.label.trim().toLowerCase();
                 return (
+                  lower !== "trang chủ" &&
+                  n.href !== "/" &&
                   lower !== "dịch vụ" &&
                   lower !== "áp mái" &&
                   n.href !== "/dich-vu" &&

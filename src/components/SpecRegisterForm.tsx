@@ -41,7 +41,6 @@ export function SpecRegisterForm({ settings }: { settings: SiteSettings }) {
   }
 
   const p1 = settings.phone1.replace(/[^\d]/g, "");
-  const p2 = settings.phone2.replace(/[^\d]/g, "");
 
   return (
     <div className="overflow-hidden rounded-lg border-2 border-khoatom-blue/30 bg-white shadow-md">
@@ -109,12 +108,12 @@ export function SpecRegisterForm({ settings }: { settings: SiteSettings }) {
           {settings.phone1}
         </a>
         <a
-          href={`https://zalo.me/${p2}`}
+          href={`https://zalo.me/${p1}`}
           target="_blank"
           rel="noopener noreferrer"
           className="block text-sm font-bold text-[#0068FF] hover:underline"
         >
-          Zalo: {settings.phone2}
+          Zalo hỗ trợ: {settings.phone1}
         </a>
         <p className="text-sm text-gray-600">{settings.email}</p>
         <p className="text-xs font-medium text-khoatom-blue">MST: 4500670190</p>

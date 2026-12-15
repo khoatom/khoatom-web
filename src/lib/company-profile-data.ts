@@ -243,10 +243,10 @@ export const LEGAL_PROFILE_ROWS: { label: MultilingualText; value: MultilingualT
       ru: "Официальные контакты",
     },
     value: {
-      vi: "Hotline: 0856 264 686 • Zalo: 0345 264 686 • Email: anhkhoa.phr.07@gmail.com • www.khoatom.io.vn",
-      en: "Hotline: +84 856 264 686 • Zalo: +84 345 264 686 • Email: anhkhoa.phr.07@gmail.com • www.khoatom.io.vn",
-      zh: "热线：+84 856 264 686 • Zalo：+84 345 264 686 • 邮箱：anhkhoa.phr.07@gmail.com • www.khoatom.io.vn",
-      ru: "Тел.: +84 856 264 686 • Zalo: +84 345 264 686 • Email: anhkhoa.phr.07@gmail.com • www.khoatom.io.vn",
+      vi: "Hotline/Zalo: 0856 264 686 (Khoa) • 0876 679 511 (Trung) • 0333 328 060 (Vương) • Email: anhkhoa.phr.07@gmail.com • www.khoatom.io.vn",
+      en: "Hotline/Zalo: +84 856 264 686 • +84 876 679 511 • +84 333 328 060 • Email: anhkhoa.phr.07@gmail.com • www.khoatom.io.vn",
+      zh: "热线/Zalo：+84 856 264 686 • +84 876 679 511 • +84 333 328 060 • 邮箱：anhkhoa.phr.07@gmail.com • www.khoatom.io.vn",
+      ru: "Тел./Zalo: +84 856 264 686 • +84 876 679 511 • +84 333 328 060 • Email: anhkhoa.phr.07@gmail.com • www.khoatom.io.vn",
     },
   },
 ];
