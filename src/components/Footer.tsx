@@ -96,12 +96,14 @@ export function Footer({ settings, navItems }: { settings: SiteSettings; navItem
                 );
               })
               .map((n) => {
-                const isProject = n.label.trim().toLowerCase() === "dự án" || n.href === "/#du-an";
+                const lower = n.label.trim().toLowerCase();
+                const isProject = lower === "dự án" || n.href === "/#du-an";
+                const isProcess = lower === "bảo trì" || lower === "quy trình" || n.href === "/#bao-tri" || n.href === "/#quy-trinh";
                 return (
                   <li key={n.id}>
                     <SiteNavLink
-                      label={isProject ? "Dự án & Áp mái" : n.label}
-                      href={isProject ? "/du-an" : n.href}
+                      label={isProject ? "Dự án & Áp mái" : isProcess ? "Quy trình" : n.label}
+                      href={isProject ? "/du-an" : isProcess ? "/#quy-trinh" : n.href}
                       className="hover:text-white"
                     />
                   </li>

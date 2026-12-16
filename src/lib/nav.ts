@@ -44,7 +44,9 @@ export function resolveNavHref(label: string, href: string): string {
   ) {
     return "/ho-so-nang-luc";
   }
-  if (label === "Bảo trì") return "/#bao-tri";
+  if (label === "Quy trình" || label === "Bảo trì" || href === "/#bao-tri" || href === "/#quy-trinh") {
+    return "/#quy-trinh";
+  }
   if (label === "Giới thiệu") return "/#gioi-thieu";
   if (label === "Liên hệ") return "/#lien-he";
   return href;

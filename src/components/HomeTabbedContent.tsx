@@ -9,14 +9,22 @@ export type HomeTabKey = "linh-vuc" | "du-an" | "bao-tri" | "lien-he";
 const TABS: { key: HomeTabKey; label: string; shortLabel: string; icon: typeof Layers }[] = [
   { key: "linh-vuc", label: "Lĩnh vực & Giải pháp", shortLabel: "Lĩnh vực", icon: Layers },
   { key: "du-an", label: "Dự án & Áp mái", shortLabel: "Dự án", icon: FolderKanban },
-  { key: "bao-tri", label: "Bảo trì, Mã lỗi & Quy trình", shortLabel: "Bảo trì & Quy trình", icon: HelpCircle },
+  { key: "bao-tri", label: "Quy trình, Đăng ký & Pháp lý", shortLabel: "Quy trình", icon: HelpCircle },
   { key: "lien-he", label: "Liên hệ & Hỗ trợ Zalo", shortLabel: "Liên hệ", icon: PhoneCall },
 ];
 
 function resolveTabFromHash(hash: string): HomeTabKey | null {
   const clean = hash.replace(/^#/, "").toLowerCase();
   if (clean === "du-an" || clean === "ap-mai" || clean === "ap-mai-lumentree") return "du-an";
-  if (clean === "bao-tri" || clean === "cau-hoi-thuong-gap") return "bao-tri";
+  if (
+    clean === "quy-trinh" ||
+    clean === "bao-tri" ||
+    clean === "dang-ky-vneid" ||
+    clean === "tai-lieu-phap-ly" ||
+    clean === "cau-hoi-thuong-gap"
+  ) {
+    return "bao-tri";
+  }
   if (clean === "lien-he" || clean === "gioi-thieu") return "lien-he";
   if (clean === "linh-vuc" || clean === "dich-vu-tom-tat") return "linh-vuc";
   return null;
@@ -58,6 +66,7 @@ export function HomeTabbedContent({
     <section id="kham-pha-khoatom" className="scroll-mt-24 border-t border-slate-200/90 bg-white">
       {/* Neo ẩn cho các đường dẫn menu /#du-an, /#bao-tri, /#lien-he, /#gioi-thieu khi tab chưa mở (tránh trùng ID) */}
       {activeTab !== "du-an" && <span id="du-an" className="scroll-mt-24" aria-hidden />}
+      {activeTab !== "bao-tri" && <span id="quy-trinh" className="scroll-mt-24" aria-hidden />}
       {activeTab !== "bao-tri" && <span id="bao-tri" className="scroll-mt-24" aria-hidden />}
       {activeTab !== "lien-he" && <span id="lien-he" className="scroll-mt-24" aria-hidden />}
       {activeTab !== "lien-he" && <span id="gioi-thieu" className="scroll-mt-24" aria-hidden />}

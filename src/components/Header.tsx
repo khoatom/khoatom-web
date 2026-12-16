@@ -82,6 +82,9 @@ function buildDisplayNav(navItems: NavItem[]): NavItem[] {
       ) {
         return { ...item, label: "Đối tác chiến lược", href: "/ho-so-nang-luc-tdc" };
       }
+      if (lower === "bảo trì" || lower === "quy trình" || item.href === "/#bao-tri" || item.href === "/#quy-trinh") {
+        return { ...item, label: "Quy trình", href: "/#quy-trinh" };
+      }
       return item;
     });
 
