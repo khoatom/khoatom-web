@@ -87,11 +87,11 @@ export function HomeTabbedContent({
           </div>
 
           <div
-            className="flex flex-wrap justify-center gap-2"
+            className="khoatom-mobile-2col grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-center"
             role="tablist"
             aria-label="Phân loại nội dung trang chủ KHOATOM"
           >
-            {TABS.map(({ key, label, icon: Icon }) => {
+            {TABS.map(({ key, label, shortLabel, icon: Icon }) => {
               const active = activeTab === key;
               return (
                 <button
@@ -100,32 +100,33 @@ export function HomeTabbedContent({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(key)}
-                  className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-extrabold transition sm:px-5 sm:py-3 sm:text-sm ${
+                  className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-center text-xs font-extrabold transition sm:px-5 sm:py-3 sm:text-sm ${
                     active
                       ? "bg-khoatom-blue text-white shadow-md shadow-blue-900/15"
                       : "border border-slate-200 bg-white text-slate-700 hover:border-khoatom-blue hover:text-khoatom-blue"
                   }`}
                 >
-                  <Icon className={`h-4 w-4 ${active ? "text-emerald-300" : "text-khoatom-blue"}`} aria-hidden />
-                  <span>{label}</span>
+                  <Icon className={`h-4 w-4 shrink-0 ${active ? "text-emerald-300" : "text-khoatom-blue"}`} aria-hidden />
+                  <span className="sm:hidden">{shortLabel}</span>
+                  <span className="hidden sm:inline">{label}</span>
                 </button>
               );
             })}
             <Link
               href="/ho-so-nang-luc"
-              className="inline-flex items-center gap-2 rounded-2xl border-2 border-khoatom-red/30 bg-red-50/80 px-4 py-2.5 text-xs font-extrabold text-khoatom-red transition hover:border-khoatom-red hover:bg-khoatom-red hover:text-white sm:px-5 sm:py-3 sm:text-sm"
+              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border-2 border-khoatom-red/30 bg-red-50/80 px-3 py-2.5 text-center text-xs font-extrabold text-khoatom-red transition hover:border-khoatom-red hover:bg-khoatom-red hover:text-white sm:px-5 sm:py-3 sm:text-sm"
             >
-              <FileCheck2 className="h-4 w-4" aria-hidden />
+              <FileCheck2 className="h-4 w-4 shrink-0" aria-hidden />
               <span>Hồ sơ năng lực</span>
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
             </Link>
             <Link
               href="/ho-so-nang-luc-tdc"
-              className="inline-flex items-center gap-2 rounded-2xl border-2 border-amber-500/35 bg-amber-50/90 px-4 py-2.5 text-xs font-extrabold text-amber-900 transition hover:border-amber-600 hover:bg-amber-600 hover:text-white sm:px-5 sm:py-3 sm:text-sm"
+              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border-2 border-amber-500/35 bg-amber-50/90 px-3 py-2.5 text-center text-xs font-extrabold text-amber-900 transition hover:border-amber-600 hover:bg-amber-600 hover:text-white sm:px-5 sm:py-3 sm:text-sm"
             >
-              <FileCheck2 className="h-4 w-4" aria-hidden />
+              <FileCheck2 className="h-4 w-4 shrink-0" aria-hidden />
               <span>Đối tác chiến lược</span>
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
             </Link>
           </div>
         </div>

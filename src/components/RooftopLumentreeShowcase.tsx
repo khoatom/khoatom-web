@@ -410,19 +410,19 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
               </div>
 
               {/* Biểu đồ công suất phát theo giờ trong ngày */}
-              <div className="mt-2 rounded-xl bg-white/95 p-3.5 ring-1 ring-slate-200/80">
-                <div className="mb-2 flex items-center justify-between text-xs">
+              <div className="mt-2 rounded-xl bg-white/95 p-3 ring-1 ring-slate-200/80 sm:p-3.5">
+                <div className="mb-2 flex items-center justify-between gap-2 text-xs">
                   <span className="font-bold text-slate-700">Đường cong phát điện PV tiêu biểu (06h – 18h)</span>
-                  <span className="font-bold text-khoatom-blue">
+                  <span className="shrink-0 font-bold text-khoatom-blue">
                     Đỉnh {maxCurveKw.toFixed(1)} kW
                   </span>
                 </div>
-                <div className="grid grid-cols-7 items-end gap-2 pt-2">
+                <div className="khoatom-keep-grid grid grid-cols-7 items-end gap-1 pt-2 sm:gap-2">
                   {system.hourlyCurve.map((pt) => {
                     const heightPct = Math.max(10, Math.round((pt.kw / maxCurveKw) * 100));
                     return (
                       <div key={pt.hour} className="flex flex-col items-center gap-1">
-                        <span className="text-[10px] font-bold text-slate-600 tabular-nums">
+                        <span className="text-[9px] font-bold text-slate-600 tabular-nums sm:text-[10px]">
                           {pt.kw}
                         </span>
                         <div className="flex h-16 w-full items-end rounded-md bg-slate-100 p-0.5">
@@ -431,7 +431,7 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
                             style={{ height: `${heightPct}%` }}
                           />
                         </div>
-                        <span className="text-[10px] font-semibold text-slate-500">{pt.hour}</span>
+                        <span className="text-[9px] font-semibold text-slate-500 sm:text-[10px]">{pt.hour}</span>
                       </div>
                     );
                   })}

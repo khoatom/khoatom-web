@@ -239,6 +239,16 @@ html.view-mode-mobile body {
   padding-bottom: 68px;
 }
 
+@media (max-width: 639px) {
+  .khoatom-hide-mobile {
+    display: none !important;
+  }
+}
+
+html.view-mode-mobile .khoatom-hide-mobile {
+  display: none !important;
+}
+
 @media (min-width: 1024px) {
   html.view-mode-mobile {
     background: #e2e8f0;
@@ -250,6 +260,10 @@ html.view-mode-mobile body {
     min-height: 100vh;
     box-shadow: 0 0 40px rgba(15, 23, 42, 0.22);
     border-inline: 1px solid #cbd5e1;
+    overflow-x: hidden;
+  }
+
+  html.view-mode-mobile main {
     overflow-x: hidden;
   }
 
@@ -265,12 +279,36 @@ html.view-mode-mobile body {
     display: block !important;
   }
 
-  html.view-mode-mobile main .grid {
+  /* Collapse desktop horizontal flex headers back to vertical stack inside 430px Mobi frame */
+  html.view-mode-mobile main .lg\:flex-row,
+  html.view-mode-mobile main .md\:flex-row,
+  html.view-mode-mobile main .sm\:flex-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  /* Balanced 2-column tab bars inside 430px Mobi frame */
+  html.view-mode-mobile .khoatom-mobile-2col {
+    display: grid !important;
+    width: 100% !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  /* Collapse ONLY desktop-only grids; preserve intentional mobile grids & bar charts */
+  html.view-mode-mobile main .grid:not(.grid-cols-2):not(.grid-cols-3):not(.grid-cols-7):not(.grid-cols-10):not(.khoatom-keep-grid):not(.khoatom-mobile-2col) {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 
-  html.view-mode-mobile main .grid > * {
+  html.view-mode-mobile main .grid:not(.grid-cols-2):not(.grid-cols-3):not(.grid-cols-7):not(.grid-cols-10):not(.khoatom-keep-grid):not(.khoatom-mobile-2col) > * {
     grid-column: auto !important;
+  }
+
+  html.view-mode-mobile main .grid.grid-cols-2:not(.khoatom-keep-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  html.view-mode-mobile main .grid.grid-cols-3:not(.khoatom-keep-grid) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
 
   html.view-mode-mobile footer > .grid {

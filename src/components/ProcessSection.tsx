@@ -157,11 +157,11 @@ export function ProcessSection({ steps = [] }: { steps?: ProcessStep[] }) {
               <strong>Thư viện Luật, Nghị định &amp; Chính sách hỗ trợ</strong>.
             </p>
 
-            {/* 4 Tab sắp xếp theo đúng thứ tự trước → sau */}
+            {/* 4 Tab sắp xếp theo đúng thứ tự trước → sau (2×2 cân đối trên Mobi, 1 hàng trên PC) */}
             <div
               role="tablist"
               aria-label="Trình tự quy trình triển khai điện mặt trời KHOATOM"
-              className="mt-6 inline-flex flex-wrap justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 p-1.5 backdrop-blur"
+              className="khoatom-mobile-2col mt-6 grid w-full max-w-2xl grid-cols-2 gap-1.5 rounded-2xl border border-white/15 bg-white/10 p-1.5 backdrop-blur sm:inline-flex sm:w-auto sm:max-w-none sm:flex-wrap sm:justify-center sm:gap-2"
             >
               {PROCESS_TABS.map(({ key, order, label, icon: Icon }) => {
                 const isActive = activeFlow === key;
@@ -172,21 +172,21 @@ export function ProcessSection({ steps = [] }: { steps?: ProcessStep[] }) {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveFlow(key)}
-                    className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-extrabold transition sm:px-4 sm:text-sm ${
+                    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-center text-[11px] font-extrabold transition sm:px-4 sm:text-sm ${
                       isActive
                         ? "bg-emerald-500 text-white shadow-md"
                         : "text-blue-100 hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     <span
-                      className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-black ${
+                      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black ${
                         isActive ? "bg-white text-emerald-700" : "bg-white/15 text-emerald-300"
                       }`}
                     >
                       {order}
                     </span>
-                    <Icon className="h-4 w-4" aria-hidden />
-                    <span>{label}</span>
+                    <Icon className="hidden h-4 w-4 shrink-0 sm:inline" aria-hidden />
+                    <span className="leading-tight">{label}</span>
                   </button>
                 );
               })}

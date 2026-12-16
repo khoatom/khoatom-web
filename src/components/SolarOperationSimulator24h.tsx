@@ -428,12 +428,14 @@ export function SolarOperationSimulator24h({ compact = false }: { compact?: bool
                 <Clock className="h-3.5 w-3.5" aria-hidden />
                 {String(selectedHour).padStart(2, "0")}:00
               </span>
-              <span className={`text-xs font-semibold ${current.powerLost ? "text-red-300" : "text-slate-200"}`}>
+              <span
+                className={`khoatom-hide-mobile text-xs font-semibold ${current.powerLost ? "text-red-300" : "text-slate-200"}`}
+              >
                 {current.scenarioLabel}
               </span>
             </div>
 
-            <div className="flex flex-wrap gap-1">
+            <div className="khoatom-hide-mobile flex flex-wrap gap-1">
               {TIME_PRESETS.map((p) => (
                 <button
                   key={p.hour}
@@ -464,7 +466,7 @@ export function SolarOperationSimulator24h({ compact = false }: { compact?: bool
                     <strong className="text-khoatom-blue">{String(selectedHour).padStart(2, "0")}:00</strong> trên đồ
                     thị:
                   </span>
-                  <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200">
+                  <span className="khoatom-hide-mobile rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200">
                     Đỉnh nắng ~{(pvKwp * 0.82).toFixed(1)} kW (12h)
                   </span>
                 </div>

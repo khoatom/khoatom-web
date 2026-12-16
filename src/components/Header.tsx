@@ -16,12 +16,14 @@ function NavItemLink({
   pathname,
   urlHash,
   activeNavLabel,
+  mobile = false,
   onNavigate,
 }: {
   item: NavItem;
   pathname: string;
   urlHash: string;
   activeNavLabel?: string;
+  mobile?: boolean;
   onNavigate?: () => void;
 }) {
   const href = resolveNavHref(item.label, item.href);
@@ -37,6 +39,26 @@ function NavItemLink({
     (hashId && pathname === "/" && urlHash === `#${hashId}`);
 
   const isBuilder = href === "/tu-tay-thiet-ke";
+
+  if (mobile) {
+    return (
+      <SiteNavLink
+        label={item.label}
+        href={item.href}
+        onNavigate={onNavigate}
+        className={cn(
+          "block w-full rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors",
+          isBuilder
+            ? active
+              ? "bg-khoatom-blue text-white shadow-xs"
+              : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
+            : active
+              ? "bg-blue-50 text-khoatom-blue ring-1 ring-blue-200"
+              : "text-slate-700 hover:bg-slate-50 hover:text-khoatom-blue",
+        )}
+      />
+    );
+  }
 
   return (
     <SiteNavLink
@@ -270,21 +292,26 @@ export function Header({
       </div>
 
       {menuOpen && (
-        <nav className="khoatom-mobile-drawer border-t bg-white px-4 py-3 lg:hidden">
-          <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2 text-xs font-semibold text-slate-500">
-            <span>Chế độ hiển thị (Web PWA):</span>
-            <ViewModeSwitch />
+        <nav
+          aria-label="Danh mục điều hướng di động"
+          className="khoatom-mobile-drawer border-t border-slate-200 bg-white px-4 py-3 shadow-lg lg:hidden"
+        >
+          <p className="mb-2 px-1 text-[11px] font-extrabold tracking-wide text-slate-400 uppercase">
+            Danh mục KHOATOM
+          </p>
+          <div className="flex flex-col gap-1.5">
+            {displayNav.map((item) => (
+              <NavItemLink
+                key={item.id}
+                item={item}
+                pathname={pathname}
+                urlHash={urlHash}
+                activeNavLabel={activeNavLabel}
+                mobile
+                onNavigate={() => setMenuOpen(false)}
+              />
+            ))}
           </div>
-          {displayNav.map((item) => (
-            <NavItemLink
-              key={item.id}
-              item={item}
-              pathname={pathname}
-              urlHash={urlHash}
-              activeNavLabel={activeNavLabel}
-              onNavigate={() => setMenuOpen(false)}
-            />
-          ))}
         </nav>
       )}
     </header>

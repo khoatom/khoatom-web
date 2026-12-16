@@ -1996,7 +1996,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                   Lãi ròng 25 năm: {formatVnd(economics.profit25YearsVnd)}
                 </span>
               </div>
-              <div className="mt-3 grid h-32 grid-cols-10 items-end gap-1.5">
+              <div className="khoatom-keep-grid mt-3 grid h-32 grid-cols-10 items-end gap-1 sm:gap-1.5">
                 {economics.projection10Years.map((row) => {
                   const pct = Math.max(8, Math.round((row.cumulative / maxCum) * 100));
                   const paidBack = row.net >= 0;

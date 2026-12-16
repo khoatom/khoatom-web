@@ -126,9 +126,9 @@ export function SolarRegistrationView() {
       <div className="rounded-2xl border border-white/15 bg-white p-5 text-slate-900 shadow-xl sm:p-6">
         <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 lg:flex-row lg:items-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-extrabold text-khoatom-blue">
-              <Smartphone className="h-3.5 w-3.5" aria-hidden />
-              Thủ tục trực tuyến qua VNeID cấp độ 2 • Mã TTHC 1.115377 • Lệ phí 0 đ
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-1 text-[11px] font-extrabold text-khoatom-blue">
+              <Smartphone className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>Thủ tục trực tuyến qua VNeID cấp độ 2 • Mã TTHC 1.115377 • Lệ phí 0 đ</span>
             </span>
             <h3 className="mt-2 text-lg font-black text-slate-900 sm:text-xl">
               Quy trình 5 bước Đăng ký &amp; Thông báo lắp đặt ĐMTMN tại địa phương
@@ -197,9 +197,9 @@ export function SolarRegistrationView() {
       <div className="rounded-2xl border border-white/15 bg-white p-5 text-slate-900 shadow-xl sm:p-6">
         <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 lg:flex-row lg:items-end">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-extrabold text-emerald-700">
-              <FileCheck2 className="h-3.5 w-3.5" aria-hidden />
-              Biểu mẫu thực tế + Bản nháp (Draft) hướng dẫn điền từng dòng
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1 text-[11px] font-extrabold text-emerald-700">
+              <FileCheck2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>Biểu mẫu thực tế + Bản nháp (Draft) hướng dẫn điền từng dòng</span>
             </span>
             <h3 className="mt-2 text-lg font-black text-slate-900 sm:text-xl">
               Xem Mẫu Thông báo &amp; Bản Draft hướng dẫn khai báo hồ sơ
@@ -388,9 +388,9 @@ export function LegalDocumentsView() {
     <div className="rounded-2xl border border-white/15 bg-white p-5 text-slate-900 shadow-xl sm:p-6">
       <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 lg:flex-row lg:items-end">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-extrabold text-khoatom-blue">
-            <Scale className="h-3.5 w-3.5" aria-hidden />
-            Thư viện Pháp lý, Giá điện &amp; Chính sách Hỗ trợ Người dân
+          <span className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-1 text-[11px] font-extrabold text-khoatom-blue">
+            <Scale className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span>Thư viện Pháp lý, Giá điện &amp; Chính sách Hỗ trợ Người dân</span>
           </span>
           <h3 className="mt-2 text-lg font-black text-slate-900 sm:text-xl">
             Các tài liệu liên quan về Luật Điện lực, Nghị định, Thông tư &amp; Thương thảo giá điện
