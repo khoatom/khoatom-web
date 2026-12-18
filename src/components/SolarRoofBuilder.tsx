@@ -17,9 +17,11 @@ import {
   Layers,
   Leaf,
   MapPin,
+  MessageCircle,
   Minus,
   Move,
   Pause,
+  Phone,
   Play,
   Plus,
   RotateCcw,
@@ -39,6 +41,7 @@ import {
   buildVietnameseUrl,
   resolveBrandDirectoryItem,
 } from "@/lib/brand-links";
+import { KHOATOM_SUPPORT_ADVISORS } from "@/lib/support-contacts";
 import {
   analyzeRoofLayout,
   autoFillRoofPanels,
@@ -218,7 +221,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
         panelModel,
         inverter: inverterModel,
         battery: batteryModel,
-        shadingLossPct: analysis.shadingLossPct,
+        shadingLossPct: analysis.dailyAvgShadingLossPct,
         includeTwoWayMeter,
         monthlyBillVnd: Number(monthlyBillStr) || 0,
         electricityType,
@@ -230,7 +233,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
       panelModel,
       inverterModel,
       batteryModel,
-      analysis.shadingLossPct,
+      analysis.dailyAvgShadingLossPct,
       includeTwoWayMeter,
       monthlyBillStr,
       electricityType,
@@ -652,13 +655,18 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
     const roofMeta = ROOF_TYPES.find((r) => r.id === roof.roofType) ?? ROOF_TYPES[0];
     const shapeMeta = ROOF_SHAPES.find((s) => s.id === roof.roofShape) ?? ROOF_SHAPES[0];
     const regionMeta = REGION_ZONES.find((z) => z.id === roof.region) ?? REGION_ZONES[0];
-    const lineRows = economics.lineItems
+    const scopeListHtml = economics.lineItems
+      .map((item) => `<li><strong>${item.label}:</strong> ${item.spec}</li>`)
+      .join("");
+    const scenarioRowsHtml = economics.daytimeScenarios
       .map(
-        (item, idx) => `
+        (sc) => `
       <tr>
-        <td style="text-align:center;">${idx + 1}</td>
-        <td><strong>${item.label}</strong><div style="font-size:11px;color:#475569;">${item.spec}</div></td>
-        <td style="text-align:right;font-weight:700;">${formatVnd(item.amountVnd)}</td>
+        <td><strong>${sc.label}</strong></td>
+        <td style="text-align:center;">${sc.autonomyPct}%</td>
+        <td style="text-align:right;font-weight:700;color:#16a34a;">${formatVnd(sc.monthlySavingsVnd)}/tháng</td>
+        <td style="text-align:center;font-weight:800;color:#003da5;">${sc.paybackYears ? `${sc.paybackYears} năm` : "—"}</td>
+        <td style="text-align:right;font-weight:700;color:#047857;">${formatVnd(sc.profit25YearsVnd)}</td>
       </tr>`,
       )
       .join("");
@@ -667,7 +675,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
 <html lang="vi">
 <head>
 <meta charset="UTF-8" />
-<title>Thiết Kế 3D &amp; Báo Giá Điện Mặt Trời — KHOATOM</title>
+<title>Thiết Kế 3D &amp; Báo Giá Tổng Thể — KHOATOM</title>
 <style>
   body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 24px; line-height: 1.45; }
   .hdr { display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #003da5; padding-bottom:12px; margin-bottom:14px; }
@@ -676,16 +684,16 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
   .brand h1 { margin:0; font-size:17px; color:#003da5; }
   .brand p { margin:2px 0 0; font-size:11.5px; color:#475569; }
   .title { text-align:center; margin:12px 0; }
-  .title h2 { margin:0; font-size:19px; color:#e31e24; text-transform:uppercase; }
-  .snap { width:100%; max-height:300px; object-fit:cover; border-radius:10px; border:1px solid #cbd5e1; margin:10px 0 14px; }
+  .title h2 { margin:0; font-size:18px; color:#e31e24; text-transform:uppercase; }
+  .snap { width:100%; max-height:290px; object-fit:cover; border-radius:10px; border:1px solid #cbd5e1; margin:10px 0 14px; }
   .kpi { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
   .kcard { background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px; text-align:center; }
   .kcard span { font-size:11px; color:#475569; display:block; }
   .kcard strong { font-size:15px; color:#003da5; }
+  .overall { background:#eff6ff; border:2px solid #003da5; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
   table { width:100%; border-collapse:collapse; font-size:12px; margin-top:8px; }
   th, td { border:1px solid #cbd5e1; padding:7px 8px; }
   th { background:#003da5; color:#fff; }
-  .tot td { background:#eff6ff; font-weight:800; font-size:13px; color:#003da5; }
   .meta { font-size:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin-bottom:12px; }
   * { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
   @media print { .no-print { display:none; } body { margin:14px; } }
@@ -700,7 +708,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
       <img src="${window.location.origin}/logo.jpg" alt="KHOATOM" />
       <div>
         <h1>CÔNG TY TNHH TMDV CÔNG NGHIỆP HÓA KHOATOM</h1>
-        <p>MST: 4500670190 • Hotline: ${hotline} • Website: www.khoatom.io.vn</p>
+        <p>MST: 4500670190 • Tư vấn kỹ thuật: 0856 264 686 (Khoa) • 0876 679 511 (Trung) • 0333 328 060 (Vương)</p>
       </div>
     </div>
     <div style="text-align:right;font-size:12px;">
@@ -709,37 +717,48 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
     </div>
   </div>
   <div class="title">
-    <h2>HỒ SƠ THIẾT KẾ 3D &amp; BÁO GIÁ SƠ BỘ HỆ THỐNG ĐIỆN MẶT TRỜI</h2>
+    <h2>PHƯƠNG ÁN THIẾT KẾ 3D &amp; HIỆU QUẢ ĐẦU TƯ ĐIỆN MẶT TRỜI</h2>
     <div style="font-size:12px;color:#64748b;">(Solar Roof Builder 3D • ${regionMeta.shortLabel} • EVN QĐ 2892/QĐ-BCT)</div>
   </div>
   ${snapshotUrl ? `<img class="snap" src="${snapshotUrl}" alt="Bản vẽ 3D mái nhà năng lượng" />` : ""}
   <div class="meta">
-    <strong>Hiện trạng mái:</strong> ${roofMeta.label} • Kiểu dáng: ${shapeMeta.label} • ${roof.lengthM}m × ${roof.widthM}m (${analysis.roofAreaM2} m²) • Dốc ${roof.slopeDeg}° • Nhà ${roof.floors} tầng • Nguồn điện ${roof.gridPhase} pha • ${roof.mountStyle === "steel_frame" || roof.roofType === "san" ? "Khung sắt nâng cao" : "Ốp sát mái"} • ${DIRECTION_META[roof.direction].label} • ${obstacles.length} vật cản (Bóng che: ${analysis.shadingLossPct}%).
+    <strong>Hiện trạng &amp; Ảnh hưởng cây/vật cản:</strong> ${roofMeta.label} • ${shapeMeta.label} • ${roof.lengthM}m × ${roof.widthM}m (${analysis.roofAreaM2} m²) • Dốc ${roof.slopeDeg}° • Nhà ${roof.floors} tầng • ${roof.gridPhase} pha • ${DIRECTION_META[roof.direction].label} • ${obstacles.length} vật cản mái &amp; ${groundTrees.length} cây xanh (Suy giảm bóng che TB: ${analysis.dailyAvgShadingLossPct}% • Hiệu suất tổng: ${economics.shadingFactorPct}%).
+  </div>
+  <div class="overall">
+    <div>
+      <div style="font-size:11px;font-weight:700;color:#003da5;text-transform:uppercase;">Mức báo giá tổng thể trọn gói (Dự kiến)</div>
+      <div style="font-size:12px;color:#334155;">Đã bao gồm thiết bị chính hãng, công lắp đặt, khung giàn, gia cố mái &amp; vật tư phụ hoàn thiện</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:19px;font-weight:900;color:#e31e24;">~${formatVnd(economics.totalInvestmentVnd)}</div>
+      <div style="font-size:11px;color:#475569;">(Khoảng ${formatVnd(economics.estimatedRangeLowVnd)} – ${formatVnd(economics.estimatedRangeHighVnd)})</div>
+    </div>
   </div>
   <div class="kpi">
     <div class="kcard"><span>Tổng công suất</span><strong>${economics.totalKwp.toFixed(2)} kWp (${panels.length} tấm)</strong></div>
-    <div class="kcard"><span>Sản lượng / tháng</span><strong>~${economics.monthlyKwh.toLocaleString("vi-VN")} kWh</strong></div>
-    <div class="kcard"><span>Tiết kiệm / tháng</span><strong style="color:#16a34a;">${formatVnd(economics.monthlySavingsVnd)}</strong></div>
-    <div class="kcard"><span>Hoàn vốn dự kiến</span><strong style="color:#d97706;">${economics.paybackYears ? `${economics.paybackYears} năm` : "—"}</strong></div>
+    <div class="kcard"><span>Sản lượng tạo ra / ngày</span><strong style="color:#003da5;">~${economics.dailyKwh} kWh/ngày</strong></div>
+    <div class="kcard"><span>Sản lượng / năm</span><strong style="color:#16a34a;">~${economics.yearlyKwh.toLocaleString("vi-VN")} kWh</strong></div>
+    <div class="kcard"><span>Giảm phát thải CO₂</span><strong style="color:#0d9488;">${economics.co2TonsPerYear} tấn/năm</strong></div>
   </div>
+  <div class="meta">
+    <strong>Phạm vi cấu hình trọn gói (Liên hệ trực tiếp để nhận báo giá bóc tách chi tiết):</strong>
+    <ul style="margin:6px 0 0 18px;padding:0;font-size:11.5px;">${scopeListHtml}</ul>
+  </div>
+  <h3 style="margin:12px 0 4px;font-size:13px;color:#003da5;text-transform:uppercase;">Ước tính Thời gian Thu hồi vốn theo 3 mức sử dụng điện ban ngày</h3>
   <table>
     <thead>
       <tr>
-        <th style="width:42px;">STT</th>
-        <th>Hạng mục thiết bị &amp; Thi công trọn gói</th>
-        <th style="width:155px;text-align:right;">Thành tiền (VNĐ)</th>
+        <th>Kịch bản sử dụng điện ban ngày</th>
+        <th>Tỷ lệ tự chủ</th>
+        <th style="text-align:right;">Tiết kiệm / tháng</th>
+        <th>Thu hồi vốn</th>
+        <th style="text-align:right;">Lãi ròng 25 năm</th>
       </tr>
     </thead>
-    <tbody>
-      ${lineRows}
-      <tr class="tot">
-        <td colspan="2" style="text-align:right;">TỔNG ĐẦU TƯ TRỌN GÓI DỰ KIẾN</td>
-        <td style="text-align:right;">${formatVnd(economics.totalInvestmentVnd)}</td>
-      </tr>
-    </tbody>
+    <tbody>${scenarioRowsHtml}</tbody>
   </table>
   <p style="margin-top:12px;font-size:11.5px;color:#475569;">
-    * Lợi nhuận ròng 25 năm ước tính: <strong>${formatVnd(economics.profit25YearsVnd)}</strong> • Giảm phát thải <strong>${economics.co2TonsPerYear} tấn CO₂/năm</strong> (tương đương ${economics.treesEquivalent} cây xanh). KHOATOM <strong>bảo hành/bảo trì lắp đặt 02 năm</strong>, <strong>hỗ trợ bảo hành thiết bị theo chính sách Nhà sản xuất</strong> và nhận <strong>kiểm tra, khắc phục sửa chữa theo yêu cầu</strong>. Báo giá chính xác được lập sau khi kỹ sư khảo sát thực tế miễn phí.
+    * KHOATOM <strong>bảo hành/bảo trì lắp đặt 02 năm</strong>, <strong>hỗ trợ bảo hành thiết bị theo chính sách Nhà sản xuất</strong> và nhận <strong>kiểm tra, khắc phục sửa chữa theo yêu cầu</strong>. Để được tư vấn chi tiết từng thiết bị và báo giá chính xác theo hiện trạng mái, vui lòng liên hệ trực tiếp kỹ sư KHOATOM.
   </p>
 </body>
 </html>`);
@@ -815,25 +834,25 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
         <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-xs">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
             <Zap className="h-4 w-4 text-emerald-600" aria-hidden />
-            Sản lượng &amp; Tiết kiệm / tháng
+            Sản lượng tạo ra dự kiến
           </p>
           <p className="mt-1 text-2xl font-black text-emerald-700 tabular-nums">
-            {formatVnd(economics.monthlySavingsVnd)}
+            ~{economics.dailyKwh} kWh/ngày
           </p>
           <p className="mt-0.5 text-xs text-slate-500">
-            ~{economics.monthlyKwh.toLocaleString("vi-VN")} kWh/tháng • Tự chủ {economics.autonomyPct}%
+            ~{economics.monthlyKwh.toLocaleString("vi-VN")} kWh/tháng • Nắng {economics.effectiveSunHours}h/ngày
           </p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
             <Calculator className="h-4 w-4 text-khoatom-blue" aria-hidden />
-            Tổng đầu tư trọn gói dự kiến
+            Mức đầu tư tổng thể (trọn gói)
           </p>
           <p className="mt-1 text-2xl font-black text-slate-900 tabular-nums">
-            {formatVnd(economics.totalInvestmentVnd)}
+            ~{formatVnd(economics.totalInvestmentVnd)}
           </p>
           <p className="mt-0.5 text-xs text-slate-500">
-            {batteryModel.kwh > 0 ? `Hybrid ${roof.gridPhase}P + Pin ${batteryModel.kwh} kWh` : `Hòa lưới ${roof.gridPhase} pha`}
+            Thiết bị, khung giàn, gia cố &amp; lắp đặt ({batteryModel.kwh > 0 ? `Hybrid ${batteryModel.kwh} kWh` : `Hòa lưới ${roof.gridPhase}P`})
           </p>
         </div>
         <div className="rounded-2xl border border-amber-100 bg-white p-4 shadow-xs">
@@ -1248,8 +1267,8 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                               Kích thước {p.heightM}×{p.widthM}m • Hiệu suất {p.efficiencyPct}%
                             </p>
                           </div>
-                          <span className="shrink-0 text-xs font-extrabold text-khoatom-blue tabular-nums">
-                            {formatVnd(p.unitPriceVnd)}
+                          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-khoatom-blue tabular-nums">
+                            {p.watt}Wp
                           </span>
                         </button>
                       );
@@ -1293,8 +1312,8 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-extrabold text-slate-900">{b.model}</span>
-                            <span className="shrink-0 text-xs font-extrabold text-orange-700 tabular-nums">
-                              {b.unitPriceVnd > 0 ? formatVnd(b.unitPriceVnd) : "0 đ"}
+                            <span className="shrink-0 rounded-full bg-orange-100/80 px-2 py-0.5 text-[10px] font-extrabold text-orange-800 tabular-nums">
+                              {b.kwh > 0 ? `${b.kwh} kWh` : "On-Grid"}
                             </span>
                           </div>
                           {b.kwh > 0 && (
@@ -1348,7 +1367,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                   >
                     {INVERTER_CATALOG.map((inv) => (
                       <option key={inv.id} value={inv.id}>
-                        {inv.model} — {formatVnd(inv.unitPriceVnd)}
+                        {inv.model} ({inv.powerKw}kW · {inv.phase} pha)
                       </option>
                     ))}
                   </select>
@@ -1378,7 +1397,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                     className="mt-0.5 accent-khoatom-blue"
                   />
                   <span className="text-xs leading-snug text-slate-700">
-                    <strong>Gồm lắp đặt &amp; kiểm định đồng hồ 2 chiều EVN ({roof.gridPhase} pha)</strong> (+5.000.000 đ)
+                    <strong>Gồm thủ tục lắp đặt &amp; kiểm định đồng hồ 2 chiều EVN ({roof.gridPhase} pha)</strong>
                   </span>
                 </label>
               </>
@@ -1919,18 +1938,18 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
         </div>
       </div>
 
-      {/* BOTTOM SECTION: Real-Time Quick Estimator + Itemized Quote + Economic Analysis */}
+      {/* BOTTOM SECTION: Overall Package Budget + Direct Consultation + 3-Scenario Economics */}
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Left: Itemized Turnkey Quotation Table */}
+        {/* Left: Overall Package Estimate (NO itemized prices) & 30%/50%/70% Payback Scenarios */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-khoatom-blue">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                Tự động cập nhật theo bản vẽ 3D
+                Tính tổng thể theo mái 3D &amp; Bóng che thực tế
               </span>
               <h2 className="mt-1 text-lg font-black text-slate-900">
-                Bảng Báo Giá Sơ Bộ &amp; Bóc Tách Thiết Bị
+                Dự Toán Tổng Thể Trọn Gói &amp; Hiệu Quả Đầu Tư
               </h2>
             </div>
             <button
@@ -1940,51 +1959,177 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
               className="inline-flex items-center gap-1.5 rounded-xl bg-khoatom-blue px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-khoatom-navy disabled:opacity-50"
             >
               <FileDown className="h-4 w-4" aria-hidden />
-              Xuất PDF kèm ảnh 3D
+              Xuất PDF phương án 3D
             </button>
           </div>
 
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold text-slate-600 uppercase">
-                  <th className="px-3 py-2.5">Hạng mục thiết bị &amp; Thi công</th>
-                  <th className="px-3 py-2.5 text-right">Thành tiền (VNĐ)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {economics.lineItems.map((item) => (
-                  <tr key={item.label} className="hover:bg-slate-50/70">
-                    <td className="px-3 py-2.5">
-                      <p className="font-bold text-slate-900">{item.label}</p>
-                      <p className="text-[11px] text-slate-500">{item.spec}</p>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-right font-bold text-slate-900 tabular-nums">
-                      {formatVnd(item.amountVnd)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t-2 border-khoatom-blue bg-blue-50/80">
-                  <td className="px-3 py-3 text-sm font-black text-khoatom-blue">
-                    TỔNG ĐẦU TƯ TRỌN GÓI DỰ KIẾN
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 text-right text-base font-black text-khoatom-red tabular-nums">
-                    {formatVnd(economics.totalInvestmentVnd)}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
+          {/* Mức báo giá tổng thể trọn gói (không bóc tách đơn giá thiết bị) */}
+          <div className="mt-4 rounded-2xl border-2 border-khoatom-blue/25 bg-gradient-to-br from-blue-50/90 via-white to-emerald-50/50 p-4 sm:p-5">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div>
+                <p className="text-[11px] font-extrabold tracking-wide text-khoatom-blue uppercase">
+                  Mức báo giá tổng thể trọn gói dự kiến
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Tính theo{" "}
+                  <strong>
+                    {panels.length} tấm pin {panelModel.brand} ({economics.totalKwp.toFixed(2)} kWp)
+                  </strong>
+                  , Inverter <strong>{inverterModel.brand} {inverterModel.powerKw}kW</strong>
+                  {batteryModel.kwh > 0 ? `, Pin lưu trữ ${batteryModel.kwh} kWh` : ""}, khung giàn
+                  {roof.roofCondition === "reinforce" ? " & gia cố mái" : ""}, tủ điện AC/DC, nhân công lắp đặt
+                  {roof.floors >= 3 ? ` (nhà ${roof.floors} tầng)` : ""}
+                  {includeTwoWayMeter ? " & đồng hồ 2 chiều" : ""}.
+                </p>
+              </div>
+              <div className="shrink-0 rounded-xl border border-blue-200 bg-white px-4 py-3 text-left shadow-xs sm:text-right">
+                <p className="text-[11px] font-bold text-slate-500">Tổng đầu tư ước tính</p>
+                <p className="text-xl font-black text-khoatom-red tabular-nums sm:text-2xl">
+                  ~{formatVnd(economics.totalInvestmentVnd)}
+                </p>
+                <p className="text-[10.5px] font-semibold text-slate-500 tabular-nums">
+                  Khoảng {formatVnd(economics.estimatedRangeLowVnd)} – {formatVnd(economics.estimatedRangeHighVnd)}
+                </p>
+              </div>
+            </div>
+
+            {/* Tác động cây cối / vật cản & thông số hiệu suất tạo điện */}
+            <div className="mt-3.5 grid grid-cols-2 gap-2 border-t border-blue-100 pt-3 sm:grid-cols-4">
+              <div className="rounded-xl bg-white/90 px-3 py-2 ring-1 ring-slate-200/80">
+                <p className="text-[10.5px] font-semibold text-slate-500">Tạo ra / ngày</p>
+                <p className="text-sm font-black text-khoatom-blue tabular-nums">~{economics.dailyKwh} kWh</p>
+              </div>
+              <div className="rounded-xl bg-white/90 px-3 py-2 ring-1 ring-slate-200/80">
+                <p className="text-[10.5px] font-semibold text-slate-500">Tạo ra / tháng</p>
+                <p className="text-sm font-black text-emerald-700 tabular-nums">
+                  ~{economics.monthlyKwh.toLocaleString("vi-VN")} kWh
+                </p>
+              </div>
+              <div className="rounded-xl bg-white/90 px-3 py-2 ring-1 ring-slate-200/80">
+                <p className="text-[10.5px] font-semibold text-slate-500">Cây &amp; Vật cản</p>
+                <p className="text-sm font-black text-amber-700 tabular-nums">
+                  -{analysis.dailyAvgShadingLossPct}% bóng che
+                </p>
+              </div>
+              <div className="rounded-xl bg-white/90 px-3 py-2 ring-1 ring-slate-200/80">
+                <p className="text-[10.5px] font-semibold text-slate-500">Hiệu suất hướng/dốc</p>
+                <p className="text-sm font-black text-slate-800 tabular-nums">
+                  {Math.round(economics.directionFactor * economics.slopeFactor * 100)}% · {economics.effectiveSunHours}h nắng
+                </p>
+              </div>
+            </div>
+
+            {analysis.dailyAvgShadingLossPct > 0 && (
+              <p className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-amber-50/90 px-3 py-2 text-[11px] font-semibold text-amber-900">
+                <TreePine className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden />
+                <span>
+                  Có {groundTrees.length} cây xanh &amp; {obstacles.length} vật cản quanh mái làm suy giảm trung bình{" "}
+                  <strong>{analysis.dailyAvgShadingLossPct}%</strong> sản lượng ban ngày. Hãy kéo dời tấm pin tránh vùng
+                  bóng đổ hoặc tỉa tán cây để tăng thêm kWh/ngày!
+                </span>
+              </p>
+            )}
           </div>
 
-          <p className="mt-3 flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-700">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-khoatom-blue" aria-hidden />
-            <span>
-              <strong>Chính sách KHOATOM:</strong> Bảo hành/bảo trì lắp đặt <strong>02 năm</strong> · Hỗ trợ bảo hành
-              thiết bị chính hãng theo <strong>Nhà sản xuất</strong> · Kiểm tra, khắc phục &amp; sửa chữa theo yêu cầu.
-            </span>
-          </p>
+          {/* Bảng thời gian thu hồi vốn với 3 mức sử dụng điện ban ngày: 30%, 50%, 70% */}
+          <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="flex items-center gap-1.5 text-sm font-black text-slate-900">
+                  <TrendingUp className="h-4 w-4 text-emerald-600" aria-hidden />
+                  Ước tính Thời gian Thu hồi vốn theo 3 mức dùng điện ban ngày (30% · 50% · 70%)
+                </h3>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Đối chiếu theo biểu giá điện EVN QĐ 2892 và hóa đơn{" "}
+                  <strong>{formatVnd(Number(monthlyBillStr) || 0)}/tháng</strong> (trượt giá điện 4%/năm):
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              {economics.daytimeScenarios.map((sc) => {
+                const isSelected = Math.abs(daytimeRatioPct - sc.ratioPct) <= 10;
+                return (
+                  <button
+                    key={sc.ratioPct}
+                    type="button"
+                    onClick={() => setDaytimeRatioPct(sc.ratioPct)}
+                    className={`flex flex-col rounded-xl border p-3.5 text-left transition ${
+                      isSelected
+                        ? "border-khoatom-blue bg-blue-50/70 ring-2 ring-khoatom-blue/20"
+                        : "border-slate-200 bg-slate-50/50 hover:border-blue-300 hover:bg-white"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10.5px] font-black ${
+                          isSelected ? "bg-khoatom-blue text-white" : "bg-slate-200 text-slate-700"
+                        }`}
+                      >
+                        Ban ngày {sc.ratioPct}%
+                      </span>
+                      <span className="text-[10.5px] font-bold text-emerald-700">Tự chủ {sc.autonomyPct}%</span>
+                    </div>
+                    <p className="mt-2 text-[11px] font-bold text-slate-700">{sc.label}</p>
+                    <p className="mt-1.5 text-xl font-black text-khoatom-blue tabular-nums">
+                      {sc.paybackYears ? `${sc.paybackYears} năm` : "—"}
+                    </p>
+                    <p className="text-[10.5px] text-slate-500">Thời gian hoàn vốn</p>
+                    <div className="mt-2.5 space-y-1 border-t border-slate-200/80 pt-2 text-[11px]">
+                      <p className="flex justify-between font-semibold text-slate-700">
+                        <span>Tiết kiệm/tháng:</span>
+                        <span className="font-extrabold text-emerald-700 tabular-nums">
+                          {formatVnd(sc.monthlySavingsVnd)}
+                        </span>
+                      </p>
+                      <p className="flex justify-between font-semibold text-slate-700">
+                        <span>Lãi ròng 25 năm:</span>
+                        <span className="font-extrabold text-slate-900 tabular-nums">
+                          {formatVnd(sc.profit25YearsVnd)}
+                        </span>
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Kêu gọi liên hệ tư vấn trực tiếp thay cho bảng bóc tách đơn giá */}
+          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div className="text-xs text-slate-700">
+                <p className="font-extrabold text-emerald-900">
+                  Cần bóc tách chi tiết từng thiết bị &amp; báo giá chuẩn theo hiện trạng mái nhà?
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-600">
+                  Liên hệ trực tiếp kỹ sư KHOATOM để nhận bảng cấu hình chi tiết miễn phí — kèm{" "}
+                  <strong>bảo hành/bảo trì lắp đặt 02 năm</strong> &amp; <strong>hỗ trợ BH thiết bị theo NSX</strong>.
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-1.5">
+                {KHOATOM_SUPPORT_ADVISORS.map((adv) => (
+                  <a
+                    key={adv.id}
+                    href={adv.zaloUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#0068FF] px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-blue-700"
+                  >
+                    <MessageCircle className="h-3 w-3" aria-hidden />
+                    Zalo {adv.shortName}
+                  </a>
+                ))}
+                <a
+                  href={`tel:${hotline.replace(/[^\d+]/g, "")}`}
+                  className="inline-flex items-center gap-1 rounded-lg bg-khoatom-green px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-green-700"
+                >
+                  <Phone className="h-3 w-3" aria-hidden />
+                  {hotline}
+                </a>
+              </div>
+            </div>
+          </div>
 
           {economics.projection10Years.length > 0 && (
             <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
@@ -2104,21 +2249,21 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
 
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               <div className="rounded-xl bg-emerald-50/80 p-3">
-                <p className="text-[11px] font-semibold text-emerald-800">Tiết kiệm / năm</p>
+                <p className="text-[11px] font-semibold text-emerald-800">Tạo ra / ngày (TB)</p>
                 <p className="mt-0.5 text-base font-black text-emerald-700 tabular-nums">
-                  {formatVnd(economics.yearlySavingsVnd)}
+                  ~{economics.dailyKwh} kWh/ngày
                 </p>
               </div>
               <div className="rounded-xl bg-blue-50/80 p-3">
-                <p className="text-[11px] font-semibold text-blue-900">Sản lượng / năm</p>
+                <p className="text-[11px] font-semibold text-blue-900">Tiết kiệm / năm</p>
                 <p className="mt-0.5 text-base font-black text-khoatom-blue tabular-nums">
-                  {economics.yearlyKwh.toLocaleString("vi-VN")} kWh
+                  {formatVnd(economics.yearlySavingsVnd)}
                 </p>
               </div>
               <div className="rounded-xl bg-amber-50/80 p-3">
-                <p className="text-[11px] font-semibold text-amber-900">Giờ nắng hiệu dụng</p>
+                <p className="text-[11px] font-semibold text-amber-900">Sản lượng / năm</p>
                 <p className="mt-0.5 text-base font-black text-amber-700 tabular-nums">
-                  {economics.effectiveSunHours} giờ/ngày
+                  {economics.yearlyKwh.toLocaleString("vi-VN")} kWh
                 </p>
               </div>
               <div className="rounded-xl bg-teal-50/80 p-3">

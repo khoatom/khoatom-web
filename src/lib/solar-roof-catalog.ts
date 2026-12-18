@@ -816,6 +816,7 @@ export type LayoutAnalysis = {
   conflictCount: number;
   shadedCount: number;
   shadingLossPct: number;
+  dailyAvgShadingLossPct: number;
   totalKwp: number;
   coveredAreaM2: number;
   roofAreaM2: number;
@@ -935,12 +936,61 @@ export function analyzeRoofLayout(
   const shadingLossPct =
     panels.length > 0 ? Math.min(35, Math.round((shadedCount / panels.length) * 24)) : 0;
 
+  // Average daytime shading loss (08:30, 10:30, 13:00, 15:30) from trees & roof obstacles
+  let dailyAvgShadingLossPct = shadingLossPct;
+  if (panels.length > 0 && (obstacles.length > 0 || groundTrees.length > 0)) {
+    const sampleHours = [8.5, 10.5, 13, 15.5];
+    let totalSampleLoss = 0;
+    for (const h of sampleHours) {
+      const sv = getSunShadowVector(h, roof.direction);
+      let sCount = 0;
+      for (const p of panels) {
+        const fp = getPanelFootprint(panelModel, p.orientation);
+        let hit = false;
+        for (const obs of obstacles) {
+          if (obs.heightM > 0.45) {
+            const sx = obs.x + sv.dx * obs.heightM * 0.55;
+            const sy = obs.y + sv.dy * obs.heightM * 0.55;
+            const sw = obs.widthM + Math.abs(sv.dx * obs.heightM * 0.5);
+            const sd = obs.depthM + Math.abs(sv.dy * obs.heightM * 0.5);
+            if (rectsOverlap(p.x, p.y, fp.w, fp.d, sx, sy, sw, sd, 0.08)) {
+              hit = true;
+              break;
+            }
+          }
+        }
+        if (!hit && groundTrees.length > 0) {
+          const panelRoofZ = eaveZ + getRoofSurfaceDeltaZ(roof, p.x, p.y);
+          const pWorldX = p.x - roof.lengthM / 2;
+          const pWorldY = p.y - roof.widthM / 2;
+          for (const gt of groundTrees) {
+            const aboveRoof = gt.heightM - panelRoofZ;
+            if (aboveRoof > 0.35) {
+              const castDist = aboveRoof * 0.72;
+              const shCenterX = gt.x + sv.dx * castDist;
+              const shCenterY = gt.y + sv.dy * castDist;
+              const shRadius = gt.crownM * 0.54;
+              if (Math.hypot(pWorldX - shCenterX, pWorldY - shCenterY) < shRadius + Math.max(fp.w, fp.d) * 0.35) {
+                hit = true;
+                break;
+              }
+            }
+          }
+        }
+        if (hit) sCount++;
+      }
+      totalSampleLoss += Math.min(35, (sCount / panels.length) * 24);
+    }
+    dailyAvgShadingLossPct = Math.round(totalSampleLoss / sampleHours.length);
+  }
+
   return {
     statuses,
     validPanelCount,
     conflictCount,
     shadedCount,
     shadingLossPct,
+    dailyAvgShadingLossPct,
     totalKwp,
     coveredAreaM2,
     roofAreaM2,
@@ -1028,16 +1078,29 @@ export type QuoteLineItem = {
   amountVnd: number;
 };
 
+export type DaytimeScenarioResult = {
+  ratioPct: number;
+  label: string;
+  monthlySavingsVnd: number;
+  yearlySavingsVnd: number;
+  autonomyPct: number;
+  paybackYears: number | null;
+  profit25YearsVnd: number;
+};
+
 export type DesignEconomicsResult = {
   totalKwp: number;
   effectiveSunHours: number;
   directionFactor: number;
   slopeFactor: number;
+  shadingFactorPct: number;
   dailyKwh: number;
   monthlyKwh: number;
   yearlyKwh: number;
   lineItems: QuoteLineItem[];
   totalInvestmentVnd: number;
+  estimatedRangeLowVnd: number;
+  estimatedRangeHighVnd: number;
   monthlySavingsVnd: number;
   yearlySavingsVnd: number;
   autonomyPct: number;
@@ -1046,7 +1109,120 @@ export type DesignEconomicsResult = {
   co2TonsPerYear: number;
   treesEquivalent: number;
   projection10Years: { year: number; annual: number; cumulative: number; net: number }[];
+  daytimeScenarios: DaytimeScenarioResult[];
 };
+
+function evaluateUsageScenario(params: {
+  ratioPct: number;
+  label: string;
+  dailyKwh: number;
+  monthlyKwh: number;
+  batteryKwh: number;
+  totalInvestmentVnd: number;
+  monthlyBillVnd: number;
+  electricityType: ElectricityType;
+}): DaytimeScenarioResult & {
+  projection10Years: { year: number; annual: number; cumulative: number; net: number }[];
+} {
+  const {
+    ratioPct,
+    label,
+    dailyKwh,
+    monthlyKwh,
+    batteryKwh,
+    totalInvestmentVnd,
+    monthlyBillVnd,
+    electricityType,
+  } = params;
+
+  const vat = EVN_QD_2892.vatRate;
+  const dayRatio = Math.min(0.85, Math.max(0.15, ratioPct / 100));
+  const tiers = EVN_QD_2892.residentialTiers.map((t) => ({ maxKwh: t.maxKwh, price: t.price }));
+
+  const customerMonthlyKwh =
+    monthlyBillVnd > 0
+      ? electricityType === "residential"
+        ? residentialKwhFromBill(monthlyBillVnd, tiers, vat)
+        : electricityType === "industrial"
+          ? businessKwhFromBill(monthlyBillVnd, dayRatio, EVN_QD_2892.industrialLowVoltage, vat)
+          : electricityType === "ev_charging"
+            ? businessKwhFromBill(monthlyBillVnd, dayRatio, EVN_QD_2892.evChargingLowVoltage, vat)
+            : businessKwhFromBill(monthlyBillVnd, dayRatio, EVN_QD_2892.businessLowVoltage, vat)
+      : Math.max(monthlyKwh * 1.15, 300);
+
+  const dailyLoad = customerMonthlyKwh / 30;
+  const dailyDayLoad = dailyLoad * dayRatio;
+  const dailyNightLoad = dailyLoad * (1 - dayRatio);
+  const directDayUsed = Math.min(dailyKwh, dailyDayLoad);
+  const surplusDay = Math.max(0, dailyKwh - directDayUsed);
+  const usableBattery = batteryKwh * 0.9;
+  const batteryDischarged = Math.min(surplusDay * 0.95, usableBattery, dailyNightLoad);
+  const effectiveMonthlyOffsetKwh = Math.min(customerMonthlyKwh * 0.96, (directDayUsed + batteryDischarged) * 30);
+  const autonomyPct =
+    customerMonthlyKwh > 0
+      ? Math.min(97, Math.round((effectiveMonthlyOffsetKwh / customerMonthlyKwh) * 100))
+      : 0;
+
+  let monthlySavingsVnd = 0;
+  if (effectiveMonthlyOffsetKwh > 0) {
+    if (electricityType === "residential") {
+      const billBefore = residentialBillFromKwh(customerMonthlyKwh, tiers, vat);
+      const billAfter = residentialBillFromKwh(Math.max(0, customerMonthlyKwh - effectiveMonthlyOffsetKwh), tiers, vat);
+      monthlySavingsVnd = Math.round(Math.max(0, billBefore - billAfter));
+    } else {
+      const tariff =
+        electricityType === "industrial"
+          ? EVN_QD_2892.industrialLowVoltage
+          : electricityType === "ev_charging"
+            ? EVN_QD_2892.evChargingLowVoltage
+            : EVN_QD_2892.businessLowVoltage;
+      const peakWeight = batteryKwh >= 10 ? 0.5 : batteryKwh > 0 ? 0.4 : 0.25;
+      const unitExVat = tariff.normal * (1 - peakWeight) + tariff.peak * peakWeight;
+      monthlySavingsVnd = Math.round(effectiveMonthlyOffsetKwh * unitExVat * (1 + vat));
+    }
+  }
+
+  const yearlySavingsVnd = monthlySavingsVnd * 12;
+
+  let cumulative = 0;
+  let paybackYears: number | null = null;
+  let cum25 = 0;
+  const projection10Years: { year: number; annual: number; cumulative: number; net: number }[] = [];
+
+  if (yearlySavingsVnd > 0 && totalInvestmentVnd > 0) {
+    for (let yr = 1; yr <= 25; yr++) {
+      const annual = Math.round(yearlySavingsVnd * Math.pow(0.995, yr - 1) * Math.pow(1.04, yr - 1));
+      const prev = cumulative;
+      cumulative += annual;
+      if (paybackYears === null && cumulative >= totalInvestmentVnd) {
+        const frac = (totalInvestmentVnd - prev) / Math.max(annual, 1);
+        paybackYears = Number((yr - 1 + Math.max(0, Math.min(1, frac))).toFixed(1));
+      }
+      if (yr <= 10) {
+        projection10Years.push({
+          year: yr,
+          annual,
+          cumulative,
+          net: cumulative - totalInvestmentVnd,
+        });
+      }
+      if (yr === 25) cum25 = cumulative;
+    }
+  }
+
+  const profit25YearsVnd = cum25 > 0 ? cum25 - totalInvestmentVnd : 0;
+
+  return {
+    ratioPct,
+    label,
+    monthlySavingsVnd,
+    yearlySavingsVnd,
+    autonomyPct,
+    paybackYears,
+    profit25YearsVnd,
+    projection10Years,
+  };
+}
 
 export function calculateDesignEconomics(input: DesignEconomicsInput): DesignEconomicsResult {
   const {
@@ -1165,82 +1341,48 @@ export function calculateDesignEconomics(input: DesignEconomicsInput): DesignEco
   }
 
   const totalInvestmentVnd = lineItems.reduce((sum, item) => sum + item.amountVnd, 0);
+  const estimatedRangeLowVnd =
+    totalInvestmentVnd > 0 ? Math.round((totalInvestmentVnd * 0.95) / 1_000_000) * 1_000_000 : 0;
+  const estimatedRangeHighVnd =
+    totalInvestmentVnd > 0 ? Math.round((totalInvestmentVnd * 1.05) / 1_000_000) * 1_000_000 : 0;
 
-  const vat = EVN_QD_2892.vatRate;
-  const dayRatio = Math.min(0.85, Math.max(0.15, daytimeRatioPct / 100));
-  const tiers = EVN_QD_2892.residentialTiers.map((t) => ({ maxKwh: t.maxKwh, price: t.price }));
-  const customerMonthlyKwh =
-    monthlyBillVnd > 0
-      ? electricityType === "residential"
-        ? residentialKwhFromBill(monthlyBillVnd, tiers, vat)
-        : electricityType === "industrial"
-          ? businessKwhFromBill(monthlyBillVnd, dayRatio, EVN_QD_2892.industrialLowVoltage, vat)
-          : electricityType === "ev_charging"
-            ? businessKwhFromBill(monthlyBillVnd, dayRatio, EVN_QD_2892.evChargingLowVoltage, vat)
-            : businessKwhFromBill(monthlyBillVnd, dayRatio, EVN_QD_2892.businessLowVoltage, vat)
-      : Math.max(monthlyKwh * 1.15, 300);
+  const activeScenario = evaluateUsageScenario({
+    ratioPct: daytimeRatioPct,
+    label: `Hiện tại (${daytimeRatioPct}%)`,
+    dailyKwh,
+    monthlyKwh,
+    batteryKwh: battery.kwh,
+    totalInvestmentVnd,
+    monthlyBillVnd,
+    electricityType,
+  });
 
-  const dailyLoad = customerMonthlyKwh / 30;
-  const dailyDayLoad = dailyLoad * dayRatio;
-  const dailyNightLoad = dailyLoad * (1 - dayRatio);
-  const directDayUsed = Math.min(dailyKwh, dailyDayLoad);
-  const surplusDay = Math.max(0, dailyKwh - directDayUsed);
-  const usableBattery = battery.kwh * 0.9;
-  const batteryDischarged = Math.min(surplusDay * 0.95, usableBattery, dailyNightLoad);
-  const effectiveMonthlyOffsetKwh = Math.min(customerMonthlyKwh * 0.96, (directDayUsed + batteryDischarged) * 30);
-  const autonomyPct =
-    customerMonthlyKwh > 0
-      ? Math.min(97, Math.round((effectiveMonthlyOffsetKwh / customerMonthlyKwh) * 100))
-      : 0;
+  const daytimeScenarios: DaytimeScenarioResult[] = [
+    { ratioPct: 30, label: "Ít dùng ban ngày (30%)" },
+    { ratioPct: 50, label: "Cân bằng ngày/đêm (50%)" },
+    { ratioPct: 70, label: "Dùng nhiều ban ngày (70%)" },
+  ].map((s) => {
+    const res = evaluateUsageScenario({
+      ratioPct: s.ratioPct,
+      label: s.label,
+      dailyKwh,
+      monthlyKwh,
+      batteryKwh: battery.kwh,
+      totalInvestmentVnd,
+      monthlyBillVnd,
+      electricityType,
+    });
+    return {
+      ratioPct: res.ratioPct,
+      label: res.label,
+      monthlySavingsVnd: res.monthlySavingsVnd,
+      yearlySavingsVnd: res.yearlySavingsVnd,
+      autonomyPct: res.autonomyPct,
+      paybackYears: res.paybackYears,
+      profit25YearsVnd: res.profit25YearsVnd,
+    };
+  });
 
-  let monthlySavingsVnd = 0;
-  if (effectiveMonthlyOffsetKwh > 0) {
-    if (electricityType === "residential") {
-      const billBefore = residentialBillFromKwh(customerMonthlyKwh, tiers, vat);
-      const billAfter = residentialBillFromKwh(Math.max(0, customerMonthlyKwh - effectiveMonthlyOffsetKwh), tiers, vat);
-      monthlySavingsVnd = Math.round(Math.max(0, billBefore - billAfter));
-    } else {
-      const tariff =
-        electricityType === "industrial"
-          ? EVN_QD_2892.industrialLowVoltage
-          : electricityType === "ev_charging"
-            ? EVN_QD_2892.evChargingLowVoltage
-            : EVN_QD_2892.businessLowVoltage;
-      const peakWeight = battery.kwh >= 10 ? 0.5 : battery.kwh > 0 ? 0.4 : 0.25;
-      const unitExVat = tariff.normal * (1 - peakWeight) + tariff.peak * peakWeight;
-      monthlySavingsVnd = Math.round(effectiveMonthlyOffsetKwh * unitExVat * (1 + vat));
-    }
-  }
-
-  const yearlySavingsVnd = monthlySavingsVnd * 12;
-
-  let cumulative = 0;
-  let paybackYears: number | null = null;
-  let cum25 = 0;
-  const projection10Years: { year: number; annual: number; cumulative: number; net: number }[] = [];
-
-  if (yearlySavingsVnd > 0 && totalInvestmentVnd > 0) {
-    for (let yr = 1; yr <= 25; yr++) {
-      const annual = Math.round(yearlySavingsVnd * Math.pow(0.995, yr - 1) * Math.pow(1.04, yr - 1));
-      const prev = cumulative;
-      cumulative += annual;
-      if (paybackYears === null && cumulative >= totalInvestmentVnd) {
-        const frac = (totalInvestmentVnd - prev) / Math.max(annual, 1);
-        paybackYears = Number((yr - 1 + Math.max(0, Math.min(1, frac))).toFixed(1));
-      }
-      if (yr <= 10) {
-        projection10Years.push({
-          year: yr,
-          annual,
-          cumulative,
-          net: cumulative - totalInvestmentVnd,
-        });
-      }
-      if (yr === 25) cum25 = cumulative;
-    }
-  }
-
-  const profit25YearsVnd = cum25 > 0 ? cum25 - totalInvestmentVnd : 0;
   const co2TonsPerYear = Number(((yearlyKwh * 0.6766) / 1000).toFixed(2));
   const treesEquivalent = Math.round(co2TonsPerYear * 46);
 
@@ -1249,18 +1391,22 @@ export function calculateDesignEconomics(input: DesignEconomicsInput): DesignEco
     effectiveSunHours,
     directionFactor: dirMeta.yieldFactor,
     slopeFactor,
+    shadingFactorPct: Math.round(shadingFactor * 100),
     dailyKwh,
     monthlyKwh,
     yearlyKwh,
     lineItems,
     totalInvestmentVnd,
-    monthlySavingsVnd,
-    yearlySavingsVnd,
-    autonomyPct,
-    paybackYears,
-    profit25YearsVnd,
+    estimatedRangeLowVnd,
+    estimatedRangeHighVnd,
+    monthlySavingsVnd: activeScenario.monthlySavingsVnd,
+    yearlySavingsVnd: activeScenario.yearlySavingsVnd,
+    autonomyPct: activeScenario.autonomyPct,
+    paybackYears: activeScenario.paybackYears,
+    profit25YearsVnd: activeScenario.profit25YearsVnd,
     co2TonsPerYear,
     treesEquivalent,
-    projection10Years,
+    projection10Years: activeScenario.projection10Years,
+    daytimeScenarios,
   };
 }
