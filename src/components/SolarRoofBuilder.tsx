@@ -146,6 +146,22 @@ const ELEC_TYPE_OPTIONS: { id: ElectricityType; label: string }[] = [
   { id: "ev_charging", label: "Trạm sạc xe điện" },
 ];
 
+function BrandOfficialLink({ brand, accentClass = "text-khoatom-blue" }: { brand: string; accentClass?: string }) {
+  const bInfo = resolveBrandDirectoryItem(brand);
+  if (!bInfo) return null;
+  return (
+    <a
+      href={buildVietnameseUrl(bInfo.officialUrl, bInfo.isNativeVi)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold hover:underline ${accentClass}`}
+    >
+      <ExternalLink className="h-3 w-3" aria-hidden />
+      Trang chủ {bInfo.name} ({bInfo.isNativeVi ? "Tiếng Việt" : "Tự dịch Tiếng Việt"})
+    </a>
+  );
+}
+
 export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: string }) {
   const canvasRef = useRef<SolarRoof3DCanvasHandle | null>(null);
 
@@ -1236,119 +1252,93 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
 
             {activeTab === "equipment" && (
               <>
-                <div>
-                  <label className="text-xs font-extrabold tracking-wide text-slate-700 uppercase">
-                    Tấm pin mặt trời (Hãng &amp; Công suất)
-                  </label>
-                  <div className="mt-2 space-y-2">
-                    {PANEL_CATALOG.map((p) => {
-                      const active = p.id === panelModelId;
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => setPanelModelId(p.id)}
-                          className={`flex w-full items-center justify-between rounded-xl border p-2.5 text-left transition ${
-                            active
-                              ? "border-khoatom-blue bg-blue-50/80 ring-2 ring-khoatom-blue/20"
-                              : "border-slate-200 hover:border-blue-300"
-                          }`}
-                        >
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-xs font-extrabold text-slate-900">{p.model}</span>
-                              {p.badge && (
-                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                                  {p.badge}
-                                </span>
-                              )}
-                            </div>
-                            <p className="mt-0.5 text-[11px] text-slate-500">
-                              Kích thước {p.heightM}×{p.widthM}m • Hiệu suất {p.efficiencyPct}%
-                            </p>
-                          </div>
-                          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-khoatom-blue tabular-nums">
-                            {p.watt}Wp
-                          </span>
-                        </button>
-                      );
-                    })}
+                {/* 1. Tấm pin mặt trời — Dropdown + Thẻ chi tiết sản phẩm đang chọn */}
+                <div className="rounded-xl border border-blue-200/80 bg-blue-50/40 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="panel-select" className="text-xs font-extrabold tracking-wide text-slate-800 uppercase">
+                      Tấm pin mặt trời (Hãng &amp; Công suất)
+                    </label>
+                    <span className="rounded-full bg-khoatom-blue px-2 py-0.5 text-[10px] font-extrabold text-white tabular-nums">
+                      {panelModel.watt}Wp
+                    </span>
                   </div>
-                  {(() => {
-                    const bInfo = resolveBrandDirectoryItem(panelModel.brand);
-                    if (!bInfo) return null;
-                    return (
-                      <a
-                        href={buildVietnameseUrl(bInfo.officialUrl, bInfo.isNativeVi)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-khoatom-blue hover:underline"
-                      >
-                        <ExternalLink className="h-3 w-3" aria-hidden />
-                        Trang chủ {bInfo.name} ({bInfo.isNativeVi ? "Tiếng Việt" : "Tự dịch Tiếng Việt"})
-                      </a>
-                    );
-                  })()}
+                  <select
+                    id="panel-select"
+                    value={panelModelId}
+                    onChange={(e) => setPanelModelId(e.target.value)}
+                    className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold text-slate-900 focus:border-khoatom-blue focus:outline-none"
+                  >
+                    {PANEL_CATALOG.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.model} ({p.efficiencyPct}%){p.badge ? ` — ${p.badge}` : ""}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="mt-2.5 rounded-lg border border-blue-100 bg-white p-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold text-slate-900">{panelModel.model}</span>
+                      {panelModel.badge && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                          {panelModel.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-600">
+                      Kích thước: <strong>{panelModel.heightM}×{panelModel.widthM}m</strong> • Hiệu suất{" "}
+                      <strong>{panelModel.efficiencyPct}%</strong> • BH theo NSX {panelModel.warrantyYears} năm
+                    </p>
+                    <BrandOfficialLink brand={panelModel.brand} />
+                  </div>
                 </div>
 
-                <div>
-                  <label className="flex items-center gap-1 text-xs font-extrabold tracking-wide text-slate-700 uppercase">
-                    <BatteryCharging className="h-4 w-4 text-orange-600" aria-hidden />
-                    Pin lưu trữ Lithium (Hãng &amp; Kích thước tủ)
-                  </label>
-                  <div className="mt-2 space-y-2">
-                    {BATTERY_CATALOG.map((b) => {
-                      const active = b.id === batteryId;
-                      return (
-                        <button
-                          key={b.id}
-                          type="button"
-                          onClick={() => setBatteryId(b.id)}
-                          className={`w-full rounded-xl border p-2.5 text-left transition ${
-                            active
-                              ? "border-orange-500 bg-orange-50/80 ring-2 ring-orange-500/20"
-                              : "border-slate-200 hover:border-orange-300"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-extrabold text-slate-900">{b.model}</span>
-                            <span className="shrink-0 rounded-full bg-orange-100/80 px-2 py-0.5 text-[10px] font-extrabold text-orange-800 tabular-nums">
-                              {b.kwh > 0 ? `${b.kwh} kWh` : "On-Grid"}
-                            </span>
-                          </div>
-                          {b.kwh > 0 && (
-                            <p className="mt-0.5 text-[11px] font-semibold text-slate-600">
-                              Kích thước: {b.widthMm}×{b.heightMm}×{b.depthMm} mm ({b.modules} tủ) • {b.voltage}V {b.ah}Ah
-                            </p>
-                          )}
-                          <p className="mt-0.5 text-[11px] text-slate-500">{b.backupHoursNote}</p>
-                        </button>
-                      );
-                    })}
+                {/* 2. Pin lưu trữ Lithium — Dropdown + Thẻ chi tiết sản phẩm đang chọn */}
+                <div className="rounded-xl border border-orange-200/80 bg-orange-50/40 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="battery-select"
+                      className="flex items-center gap-1 text-xs font-extrabold tracking-wide text-slate-800 uppercase"
+                    >
+                      <BatteryCharging className="h-4 w-4 text-orange-600" aria-hidden />
+                      Pin lưu trữ Lithium
+                    </label>
+                    <span className="rounded-full bg-orange-600 px-2 py-0.5 text-[10px] font-extrabold text-white tabular-nums">
+                      {batteryModel.kwh > 0 ? `${batteryModel.kwh} kWh` : "On-Grid"}
+                    </span>
                   </div>
-                  {(() => {
-                    const bInfo = resolveBrandDirectoryItem(batteryModel.brand);
-                    if (!bInfo || batteryModel.kwh <= 0) return null;
-                    return (
-                      <a
-                        href={buildVietnameseUrl(bInfo.officialUrl, bInfo.isNativeVi)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-orange-700 hover:underline"
-                      >
-                        <ExternalLink className="h-3 w-3" aria-hidden />
-                        Trang chủ {bInfo.name} ({bInfo.isNativeVi ? "Tiếng Việt" : "Tự dịch Tiếng Việt"})
-                      </a>
-                    );
-                  })()}
+                  <select
+                    id="battery-select"
+                    value={batteryId}
+                    onChange={(e) => setBatteryId(e.target.value)}
+                    className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold text-slate-900 focus:border-orange-500 focus:outline-none"
+                  >
+                    {BATTERY_CATALOG.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.kwh > 0 ? `${b.model} (${b.kwh} kWh · ${b.modules} tủ)` : b.model}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="mt-2.5 rounded-lg border border-orange-100 bg-white p-2.5">
+                    <p className="text-xs font-extrabold text-slate-900">{batteryModel.model}</p>
+                    {batteryModel.kwh > 0 && (
+                      <p className="mt-1 text-[11px] font-semibold text-slate-600">
+                        Kích thước: {batteryModel.widthMm}×{batteryModel.heightMm}×{batteryModel.depthMm} mm (
+                        {batteryModel.modules} tủ) • {batteryModel.voltage}V {batteryModel.ah}Ah
+                      </p>
+                    )}
+                    <p className="mt-0.5 text-[11px] text-slate-500">{batteryModel.backupHoursNote}</p>
+                    {batteryModel.kwh > 0 && <BrandOfficialLink brand={batteryModel.brand} accentClass="text-orange-700" />}
+                  </div>
                 </div>
 
+                {/* 3. Biến tần (Inverter) — Dropdown + Thẻ chi tiết sản phẩm đang chọn */}
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <label htmlFor="inv-select" className="text-xs font-extrabold text-slate-700">
+                    <label htmlFor="inv-select" className="text-xs font-extrabold tracking-wide text-slate-800 uppercase">
                       Biến tần (Inverter)
                     </label>
-                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-khoatom-blue">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-bold text-khoatom-blue">
                       <input
                         type="checkbox"
                         checked={autoInverter}
@@ -1363,7 +1353,7 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                     disabled={autoInverter}
                     value={inverterModel.id}
                     onChange={(e) => setManualInverterId(e.target.value)}
-                    className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 disabled:bg-slate-100"
+                    className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold text-slate-900 disabled:bg-slate-100"
                   >
                     {INVERTER_CATALOG.map((inv) => (
                       <option key={inv.id} value={inv.id}>
@@ -1371,22 +1361,17 @@ export function SolarRoofBuilder({ hotline = "0856 264 686" }: { hotline?: strin
                       </option>
                     ))}
                   </select>
-                  <p className="mt-1.5 text-[11px] text-slate-500">{inverterModel.note}</p>
-                  {(() => {
-                    const bInfo = resolveBrandDirectoryItem(inverterModel.brand);
-                    if (!bInfo) return null;
-                    return (
-                      <a
-                        href={buildVietnameseUrl(bInfo.officialUrl, bInfo.isNativeVi)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-khoatom-blue hover:underline"
-                      >
-                        <ExternalLink className="h-3 w-3" aria-hidden />
-                        Trang chủ {bInfo.name} ({bInfo.isNativeVi ? "Tiếng Việt" : "Tự dịch Tiếng Việt"})
-                      </a>
-                    );
-                  })()}
+
+                  <div className="mt-2.5 rounded-lg border border-slate-200 bg-white p-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold text-slate-900">{inverterModel.model}</span>
+                      <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                        {inverterModel.type === "hybrid" ? "Hybrid" : "Hòa lưới"} · {inverterModel.phase} pha
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-500">{inverterModel.note}</p>
+                    <BrandOfficialLink brand={inverterModel.brand} />
+                  </div>
                 </div>
 
                 <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
