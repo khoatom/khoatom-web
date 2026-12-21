@@ -125,6 +125,11 @@ export function Footer({ settings, navItems }: { settings: SiteSettings; navItem
               </Link>
             </li>
             <li>
+              <Link href="/quan-tri" className="font-semibold text-rose-200 hover:text-white">
+                Quản trị nội bộ (Dashboard)
+              </Link>
+            </li>
+            <li>
               <Link href="/thi-cong-bao-tri-dien-mat-troi-khanh-hoa" className="hover:text-white">
                 Thi công &amp; bảo trì điện mặt trời Khánh Hòa
               </Link>

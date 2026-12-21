@@ -49,6 +49,14 @@ export function resolveNavHref(label: string, href: string): string {
   }
   if (label === "Giới thiệu") return "/#gioi-thieu";
   if (label === "Liên hệ") return "/#lien-he";
+  if (
+    label === "Quản trị" ||
+    lower === "quản trị" ||
+    href === "/quan-tri" ||
+    href.endsWith("/quan-tri")
+  ) {
+    return "/quan-tri";
+  }
   return href;
 }
 

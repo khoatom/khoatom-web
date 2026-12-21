@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Building2, FileCheck2, FolderKanban, HelpCircle, Layers, PhoneCall } from "lucide-react";
+import { ArrowUpRight, Building2, FileCheck2, FolderKanban, HelpCircle, Layers, Lock, PhoneCall } from "lucide-react";
 
 export type HomeTabKey = "linh-vuc" | "du-an" | "bao-tri" | "lien-he";
 
@@ -126,6 +126,14 @@ export function HomeTabbedContent({
             >
               <FileCheck2 className="h-4 w-4 shrink-0" aria-hidden />
               <span>Đối tác chiến lược</span>
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            </Link>
+            <Link
+              href="/quan-tri"
+              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-300 bg-slate-100/90 px-3 py-2.5 text-center text-xs font-extrabold text-slate-800 transition hover:border-khoatom-navy hover:bg-khoatom-navy hover:text-white sm:px-5 sm:py-3 sm:text-sm"
+            >
+              <Lock className="h-4 w-4 shrink-0" aria-hidden />
+              <span>Quản trị</span>
               <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
             </Link>
           </div>

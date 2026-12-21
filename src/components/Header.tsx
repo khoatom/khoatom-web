@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { Lock, Menu, X } from "lucide-react";
 import type { NavItem, SiteSettings } from "@prisma/client";
 import { getHashFromHref, resolveNavHref } from "@/lib/nav";
 import { SiteNavLink } from "@/components/SiteNavLink";
@@ -36,25 +36,32 @@ function NavItemLink({
     ((item.label === "Tự tay thiết kế" || href === "/tu-tay-thiet-ke") && pathname === "/tu-tay-thiet-ke") ||
     ((item.label === "Hồ sơ năng lực" || href === "/ho-so-nang-luc") && pathname === "/ho-so-nang-luc") ||
     ((item.label === "Đối tác chiến lược" || href === "/ho-so-nang-luc-tdc") && pathname === "/ho-so-nang-luc-tdc") ||
+    ((item.label === "Quản trị" || href === "/quan-tri") && pathname === "/quan-tri") ||
     (hashId && pathname === "/" && urlHash === `#${hashId}`);
 
   const isBuilder = href === "/tu-tay-thiet-ke";
+  const isQuanTri = href === "/quan-tri";
 
   if (mobile) {
     return (
       <SiteNavLink
         label={item.label}
         href={item.href}
+        icon={isQuanTri ? <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden /> : undefined}
         onNavigate={onNavigate}
         className={cn(
-          "block w-full rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors",
+          "flex w-full items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors",
           isBuilder
             ? active
               ? "bg-khoatom-blue text-white shadow-xs"
               : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
-            : active
-              ? "bg-blue-50 text-khoatom-blue ring-1 ring-blue-200"
-              : "text-slate-700 hover:bg-slate-50 hover:text-khoatom-blue",
+            : isQuanTri
+              ? active
+                ? "bg-khoatom-navy text-white shadow-xs"
+                : "bg-slate-100 text-slate-800 ring-1 ring-slate-300 hover:bg-blue-50 hover:text-khoatom-blue"
+              : active
+                ? "bg-blue-50 text-khoatom-blue ring-1 ring-blue-200"
+                : "text-slate-700 hover:bg-slate-50 hover:text-khoatom-blue",
         )}
       />
     );
@@ -64,16 +71,21 @@ function NavItemLink({
     <SiteNavLink
       label={item.label}
       href={item.href}
+      icon={isQuanTri ? <Lock className="h-3 w-3 shrink-0" aria-hidden /> : undefined}
       onNavigate={onNavigate}
       className={cn(
-        "block whitespace-nowrap py-2 text-xs font-medium transition-colors lg:inline-block lg:py-0 xl:text-[13px]",
+        "block whitespace-nowrap py-2 text-xs font-medium transition-colors lg:inline-flex lg:items-center lg:gap-1 lg:py-0 xl:text-[13px]",
         isBuilder
           ? active
             ? "rounded-full bg-khoatom-blue px-2.5 py-1 font-bold text-white"
             : "rounded-full bg-emerald-50 px-2.5 py-1 font-bold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
-          : active
-            ? "text-khoatom-blue lg:border-b-2 lg:border-khoatom-blue lg:pb-0.5"
-            : "text-gray-700 hover:text-khoatom-blue",
+          : isQuanTri
+            ? active
+              ? "rounded-full bg-khoatom-navy px-2.5 py-1 font-bold text-white"
+              : "rounded-full bg-slate-100 px-2.5 py-1 font-bold text-slate-800 ring-1 ring-slate-300 hover:bg-blue-50 hover:text-khoatom-blue"
+            : active
+              ? "text-khoatom-blue lg:border-b-2 lg:border-khoatom-blue lg:pb-0.5"
+              : "text-gray-700 hover:text-khoatom-blue",
       )}
     />
   );
@@ -186,7 +198,7 @@ function buildDisplayNav(navItems: NavItem[]): NavItem[] {
   const hsnlIdx = withProfile.findIndex((item) => resolveNavHref(item.label, item.href) === "/ho-so-nang-luc");
   const partnerInsertIdx = hsnlIdx >= 0 ? hsnlIdx + 1 : Math.min(5, withProfile.length);
 
-  return hasStrategicPartner
+  const withPartner: NavItem[] = hasStrategicPartner
     ? withProfile
     : [
         ...withProfile.slice(0, partnerInsertIdx),
@@ -198,6 +210,25 @@ function buildDisplayNav(navItems: NavItem[]): NavItem[] {
           active: true,
         },
         ...withProfile.slice(partnerInsertIdx),
+      ];
+
+  // Ensure "Quản trị" tab exists at the end of the navigation bar
+  const hasQuanTri = withPartner.some(
+    (item) =>
+      resolveNavHref(item.label, item.href) === "/quan-tri" ||
+      item.label.trim().toLowerCase() === "quản trị",
+  );
+  return hasQuanTri
+    ? withPartner
+    : [
+        ...withPartner,
+        {
+          id: "nav-quan-tri-auto",
+          label: "Quản trị",
+          href: "/quan-tri",
+          sortOrder: 99,
+          active: true,
+        },
       ];
 }
 
@@ -266,7 +297,7 @@ export function Header({
           </span>
         </Link>
 
-        <nav className="khoatom-desktop-nav hidden items-center gap-2.5 lg:flex xl:gap-3.5">
+        <nav className="khoatom-desktop-nav hidden items-center gap-2 lg:flex xl:gap-3.5">
           {displayNav.map((item) => (
             <NavItemLink
               key={item.id}
