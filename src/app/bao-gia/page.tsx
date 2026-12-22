@@ -8,7 +8,7 @@ import { QuickEstimator } from "@/components/QuickEstimator";
 import { PricingPageClient } from "@/components/PricingPageClient";
 import { SolarOperationSimulator24h } from "@/components/SolarOperationSimulator24h";
 import { FloatingContact } from "@/components/FloatingContact";
-import { ScenicBackdrop } from "@/components/ScenicBackdrop";
+import { ScenicBackdrop, VerticalScenicStack } from "@/components/ScenicBackdrop";
 import { getSiteData } from "@/lib/data";
 import { loadCalculatorParams } from "@/lib/calculator-params";
 import { canonical } from "@/lib/seo";
@@ -48,28 +48,31 @@ export default async function BaoGiaPage() {
     <>
       <Header settings={s} navItems={data.navItems} />
 
-      <section className="relative min-h-[320px] overflow-hidden">
-        <ScenicBackdrop preset="pricingPage" tone="light" scrim="light-left" opacityClass="opacity-95" priority />
-        <div className="relative mx-auto max-w-7xl px-4 py-14">
-          <h1 className="text-3xl font-black text-khoatom-blue md:text-4xl">
+      <section className="relative min-h-[340px] overflow-hidden bg-slate-950 text-white">
+        <ScenicBackdrop preset="pricingPage" tone="dark" scrim="pecc2-left" opacityClass="opacity-100" priority />
+        <div className="relative z-10 mx-auto max-w-7xl px-4 py-14 sm:py-16">
+          <h1 className="text-3xl font-black text-white drop-shadow-sm md:text-4xl">
             {s.pricingHeroTitle.includes("lắp đặt") ? (
               <>
                 {s.pricingHeroTitle.split("lắp đặt")[0]}
-                <span className="text-khoatom-red">lắp đặt{s.pricingHeroTitle.split("lắp đặt")[1]}</span>
+                <span className="text-amber-300">lắp đặt{s.pricingHeroTitle.split("lắp đặt")[1]}</span>
               </>
             ) : (
               s.pricingHeroTitle
             )}
           </h1>
-          <p className="mt-2 text-gray-600">{s.pricingHeroSubtitle}</p>
-          <ul className="mt-6 flex flex-wrap gap-4">
+          <p className="mt-2.5 max-w-2xl text-sky-100/95">{s.pricingHeroSubtitle}</p>
+          <ul className="mt-6 flex flex-wrap gap-3">
             {[
               "Tiết kiệm đến 95% tiền điện",
               "Hoàn vốn 3–5 năm",
               "Bảo hành/bảo trì lắp đặt 02 năm · Hỗ trợ BH theo NSX",
             ].map((t) => (
-              <li key={t} className="flex items-center gap-2 text-sm font-medium">
-                <CheckCircle className="h-4 w-4 text-khoatom-green" />
+              <li
+                key={t}
+                className="flex items-center gap-2 rounded-full border border-white/25 bg-slate-950/60 px-3.5 py-1.5 text-sm font-medium text-white backdrop-blur-md"
+              >
+                <CheckCircle className="h-4 w-4 text-emerald-400" />
                 {t}
               </li>
             ))}
@@ -77,7 +80,10 @@ export default async function BaoGiaPage() {
         </div>
       </section>
 
-      <section className="py-12">
+      <div className="relative overflow-hidden bg-slate-950">
+        <VerticalScenicStack presets={["tabProjects", "tabProcess", "tabContact"]} />
+        <div className="relative z-10">
+          <section className="py-12">
         <div className="mx-auto max-w-7xl px-4">
           <div className="grid gap-8 lg:grid-cols-12">
             <div className="lg:col-span-8">
@@ -93,7 +99,7 @@ export default async function BaoGiaPage() {
 
       <SolarOperationSimulator24h compact />
 
-      <section className="border-t bg-gray-50 py-8">
+      <section className="border-t border-white/20 bg-white/90 py-8 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap justify-center gap-6 px-4">
           {trustItems.map((t) => (
             <div key={t} className="flex items-center gap-2 text-sm font-medium text-gray-700">
@@ -103,6 +109,8 @@ export default async function BaoGiaPage() {
           ))}
         </div>
       </section>
+        </div>
+      </div>
 
       <Footer settings={s} navItems={data.navItems} />
       <FloatingContact settings={s} />

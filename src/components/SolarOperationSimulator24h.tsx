@@ -179,13 +179,19 @@ export function SolarOperationSimulator24h({ compact = false }: { compact?: bool
       aria-labelledby="sim24h-heading"
       className={`section-auto scroll-mt-24 ${
         compact
-          ? "border-y border-slate-200/80 bg-gradient-to-b from-slate-50/70 via-white to-blue-50/40 py-12 lg:py-14"
+          ? "border-y border-white/20 bg-transparent py-12 lg:py-14"
           : "bg-white py-10 lg:py-14"
       }`}
     >
       <div className="mx-auto max-w-7xl px-4">
         {/* Tiêu đề */}
-        <div className="mb-6 text-center">
+        <div
+          className={`mb-6 text-center ${
+            compact
+              ? "rounded-3xl border border-white/75 bg-white/90 p-5 shadow-lg backdrop-blur-md sm:p-6"
+              : ""
+          }`}
+        >
           <span className="section-eyebrow">
             <Sun className="h-3.5 w-3.5 text-amber-500" aria-hidden />
             Mô phỏng 24 giờ • 4 Đường đồ thị công suất &amp; Luồng điện động Lumentree

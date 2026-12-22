@@ -40,8 +40,8 @@ p {
 }
 
 .section-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 560px;
+  /* Giữ nội dung luôn sẵn sàng hiển thị tức thì khi chuyển tab */
+  contain: layout style;
 }
 
 .section-eyebrow {

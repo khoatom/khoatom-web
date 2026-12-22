@@ -3,101 +3,217 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Calculator, Camera, Film, ImageIcon, MapPin, Phone, Play, X, Zap } from "lucide-react";
-import type { Project } from "@prisma/client";
-import { projectImageAlt } from "@/lib/imageAlt";
 import {
-  GALLERY_CATEGORIES,
-  PROJECT_GALLERY_PHOTOS,
-  type GalleryCategoryKey,
-  type ProjectGalleryPhoto,
-} from "@/lib/project-gallery-data";
+  Calculator,
+  ChevronLeft,
+  ChevronRight,
+  Film,
+  Images,
+  MapPin,
+  Phone,
+  Play,
+  Sparkles,
+  X,
+  Zap,
+} from "lucide-react";
+import type { Project } from "@prisma/client";
+import {
+  buildUnifiedProjects,
+  PROJECT_CATEGORIES,
+  type ProjectCategoryKey,
+  type UnifiedProject,
+} from "@/lib/unified-projects";
 
-type CategoryKey = "all" | "solar" | "scada" | "infra";
+function UnifiedProjectCard({
+  project,
+  cardIndex,
+  isFeatured,
+  isPausedGlobally,
+  onOpenModal,
+}: {
+  project: UnifiedProject;
+  cardIndex: number;
+  isFeatured: boolean;
+  isPausedGlobally: boolean;
+  onOpenModal: (project: UnifiedProject, slideIdx: number, mode: "image" | "video") => void;
+}) {
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [hovered, setHovered] = useState(false);
 
-const CATEGORIES: { key: CategoryKey; label: string }[] = [
-  { key: "all", label: "Tất cả dự án" },
-  { key: "solar", label: "Điện mặt trời & O&M" },
-  { key: "scada", label: "SCADA & Trạm sạc" },
-  { key: "infra", label: "Hạ tầng & Nhà máy điện" },
-];
+  const totalSlides = project.images.length;
+  const safeSlideIdx = totalSlides > 0 ? slideIdx % totalSlides : 0;
+  const activeSlide = project.images[safeSlideIdx];
 
-function inferCategory(p: Project): Exclude<CategoryKey, "all"> {
-  const hay = `${p.title} ${p.capacity || ""}`.toLowerCase();
-  if (hay.includes("scada") || hay.includes("trạm sạc") || hay.includes("vinfast") || hay.includes("trà co")) {
-    return "scada";
-  }
-  if (
-    hay.includes("muối") ||
-    hay.includes("cải tạo") ||
-    hay.includes("xây") ||
-    hay.includes("vĩnh tân") ||
-    hay.includes("cc1")
-  ) {
-    return "infra";
-  }
-  return "solar";
-}
+  useEffect(() => {
+    if (totalSlides <= 1 || hovered || isPausedGlobally) return;
+    const intervalMs = 3800 + (cardIndex % 4) * 550;
+    const timer = setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % totalSlides);
+    }, intervalMs);
+    return () => clearInterval(timer);
+  }, [totalSlides, hovered, isPausedGlobally, cardIndex]);
 
-function resolveProjectImage(p: Project): string {
-  if (p.imageUrl) return p.imageUrl;
-  const hay = `${p.title} ${p.location || ""}`.toLowerCase();
-  if (hay.includes("trà co") || hay.includes("trà cổ") || hay.includes("bác ái")) {
-    return "/images/projects/bim2-substation.jpg";
-  }
-  if (hay.includes("trạm sạc") || hay.includes("vinfast")) {
-    return "/images/sketchup/sketchup-solar-canopy.png";
-  }
-  if (hay.includes("vt4") || hay.includes("vĩnh tân") || hay.includes("cc1") || hay.includes("nhiệt điện")) {
-    return "/images/projects/thermal-vinh-tan.jpg";
-  }
-  if (hay.includes("quán thẻ") || hay.includes("muối") || hay.includes("thiên tân")) {
-    return "/images/projects/muoi-bim-quan-the.jpg";
-  }
-  if (hay.includes("hybrid") || hay.includes("hộ gia đình") || hay.includes("áp mái") || hay.includes("cà ná")) {
-    return "/images/projects/rooftop-cana-coastal.jpg";
-  }
-  if (hay.includes("scada") || hay.includes("chatbot")) {
-    return "/images/sectors/sector-scada-om.jpg";
-  }
-  if (hay.includes("vệ sinh") || hay.includes("o&m") || hay.includes("bảo trì")) {
-    return "/images/projects/bim2-adani-pano.jpg";
-  }
-  return "/images/projects/rooftop-commercial-done.jpg";
-}
+  const stepSlide = (delta: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (totalSlides <= 1) return;
+    setSlideIdx((prev) => (prev + delta + totalSlides) % totalSlides);
+  };
 
-function resolveProjectVideo(p: Project): string | null {
-  const hay = `${p.title} ${p.location || ""}`.toLowerCase();
-  if (hay.includes("vinfast") || hay.includes("trạm sạc")) {
-    return "/videos/tram-sac-vinfast.mp4";
-  }
-  if (hay.includes("hybrid") || hay.includes("áp mái") || hay.includes("cà ná") || hay.includes("nha trang")) {
-    return "/videos/chu-xuan-ca-na.mp4";
-  }
-  return null;
-}
+  return (
+    <article
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onClick={() => onOpenModal(project, safeSlideIdx, "image")}
+      className={`group relative cursor-pointer overflow-hidden rounded-none bg-slate-950 shadow-2xl transition-shadow duration-300 hover:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65)] sm:rounded-2xl ${
+        isFeatured
+          ? "min-h-[380px] sm:min-h-[470px] lg:col-span-2 lg:min-h-[540px]"
+          : "min-h-[320px] sm:min-h-[390px] lg:min-h-[430px]"
+      }`}
+    >
+      {/* Stack nhiều ảnh thực tế tự động crossfade mượt, không viền trắng */}
+      {project.images.map((img, idx) => {
+        const isActive = idx === safeSlideIdx;
+        return (
+          <div
+            key={`${project.id}-img-${idx}`}
+            className={`absolute inset-0 transition-all duration-1000 ease-out ${
+              isActive ? "z-0 scale-100 opacity-100" : "pointer-events-none z-0 scale-[1.04] opacity-0"
+            }`}
+          >
+            <Image
+              src={img.url}
+              alt={`${project.title} — ${img.caption}`}
+              fill
+              priority={cardIndex < 2 && idx === 0}
+              sizes={isFeatured ? "100vw" : "(max-width: 1024px) 100vw, 50vw"}
+              className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+            />
+          </div>
+        );
+      })}
 
-function resolveProjectScopeText(p: Project, brandName: string): string {
-  const hay = `${p.title} ${p.location || ""}`.toLowerCase();
-  if (hay.includes("trà co") || hay.includes("trà cổ") || hay.includes("bác ái")) {
-    return "Quản lý vận hành (O&M), bảo dưỡng thiết bị và nâng cấp hệ thống SCADA giám sát tập trung 6 trạm thuộc Cụm ĐMT Trà Co – Tăng Trưởng Xanh (OAC, Sunvital, Agrisol, Greentech, Biofer, Nitatech) tại Bác Ái, Khánh Hòa.";
-  }
-  if (hay.includes("vĩnh tân") || hay.includes("cc1") || hay.includes("vt4")) {
-    return "Thực hiện hạng mục lắp đặt, kiểm định công tơ đo đếm điện năng, bảo trì hệ thống điện – cơ phụ trợ tại Chung cư CC1 – Nhà máy Nhiệt điện Vĩnh Tân 4 (phường Đông Hải, tỉnh Khánh Hòa), tuân thủ nghiêm ngặt quy trình an toàn HSE.";
-  }
-  if (hay.includes("sơn mỹ") || hay.includes("sm3.1")) {
-    return "Triển khai vệ sinh công nghiệp tấm pin PV định kỳ, kiểm tra quét nhiệt phát hiện điểm nóng (Hotspot) và hỗ trợ công tác bảo trì O&M tại Nhà máy Điện Mặt Trời Sơn Mỹ 3.1 (50 MWp).";
-  }
-  if (hay.includes("vinfast") || hay.includes("trạm sạc")) {
-    return "Khảo sát phụ tải, thiết kế – thi công hạ tầng nguồn điện 3 pha, hệ thống tiếp địa an toàn, mái che Solar Carport và lắp đặt trạm sạc nhanh ô tô điện VinFast tại Bảo An, Khánh Hòa.";
-  }
-  if (hay.includes("muối") || hay.includes("quán thẻ") || hay.includes("thiên tân")) {
-    return "Thi công cải tạo hạ tầng kỹ thuật tại Tổ hợp Cánh đồng Muối BIM – Quán Thẻ và xử lý chống xói mòn, bảo trì hạ tầng công trường Nhà máy Điện Mặt Trời Thiên Tân 1.4.";
-  }
-  if (hay.includes("hybrid") || hay.includes("áp mái") || hay.includes("cà ná")) {
-    return "Tư vấn thiết kế 3D SketchUp, thi công lắp đặt trọn gói các hệ thống điện mặt trời áp mái & lưu trữ Lithium Hybrid (Lumentree / Deye / Solis) cho hộ gia đình và cơ sở kinh doanh tại Khánh Hòa.";
-  }
-  return `Dự án được thiết kế, thi công và nghiệm thu vận hành bởi đội ngũ kỹ sư ${brandName}, đảm bảo tiêu chuẩn an toàn điện IEC/TCVN, độ bền kết cấu chống ăn mòn và hiệu suất vận hành ổn định lâu dài.`;
+      {/* Scrim hướng PECC2 ESE từ dưới lên: phần trên ảnh giữ nguyên độ sắc nét 100% */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-slate-950/92 via-slate-950/38 to-slate-950/15"
+      />
+
+      {/* Thanh thông tin trên cùng */}
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 p-4 sm:p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-slate-950/65 px-3 py-1 text-[11px] font-bold tracking-wide text-white backdrop-blur-md">
+            <Sparkles className="h-3 w-3 text-amber-300" />
+            {project.categoryLabel}
+          </span>
+          {project.capacity && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-khoatom-green/90 px-3 py-1 text-[11px] font-bold text-white shadow-sm">
+              <Zap className="h-3 w-3" />
+              {project.capacity}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          {project.videoUrl && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenModal(project, safeSlideIdx, "video");
+              }}
+              className="inline-flex items-center gap-1 rounded-full bg-red-600/95 px-3 py-1 text-[11px] font-bold text-white shadow-md transition hover:bg-red-500"
+            >
+              <Play className="h-3 w-3 fill-white" />
+              Video
+            </button>
+          )}
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-slate-950/65 px-2.5 py-1 text-[11px] font-semibold text-white/95 backdrop-blur-md">
+            <Images className="h-3 w-3 text-sky-300" />
+            {safeSlideIdx + 1}/{totalSlides}
+          </span>
+        </div>
+      </div>
+
+      {/* Nút chuyển ảnh trái/phải trực tiếp trên thẻ (hiển thị rõ khi hover) */}
+      {totalSlides > 1 && (
+        <>
+          <button
+            type="button"
+            aria-label="Ảnh trước"
+            onClick={(e) => stepSlide(-1, e)}
+            className="absolute left-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-slate-950/60 text-white opacity-75 backdrop-blur-md transition hover:bg-slate-900 sm:opacity-0 sm:group-hover:opacity-100"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Ảnh tiếp theo"
+            onClick={(e) => stepSlide(1, e)}
+            className="absolute right-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-slate-950/60 text-white opacity-75 backdrop-blur-md transition hover:bg-slate-900 sm:opacity-0 sm:group-hover:opacity-100"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </>
+      )}
+
+      {/* Nội dung dự án neo sát đáy + thanh tiến trình slide */}
+      <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2.5 p-4 sm:p-6 lg:p-7">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-sky-200/95">
+          {project.location && (
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="h-3.5 w-3.5 text-amber-300" />
+              {project.location}
+            </span>
+          )}
+          {activeSlide?.caption && (
+            <span className="rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-medium text-white/95 backdrop-blur-sm">
+              Ảnh {safeSlideIdx + 1}: {activeSlide.caption}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+          <div className="max-w-3xl">
+            <h3
+              className={`font-black leading-snug text-white drop-shadow-sm ${
+                isFeatured ? "text-xl sm:text-2xl lg:text-3xl" : "text-lg sm:text-xl"
+              }`}
+            >
+              {project.title}
+            </h3>
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-200/90 sm:text-sm">
+              {project.scope}
+            </p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 self-start rounded-full border border-white/30 bg-white/15 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-md transition group-hover:bg-white group-hover:text-khoatom-blue sm:self-end">
+            Xem album ({totalSlides} ảnh)
+          </span>
+        </div>
+
+        {/* Thanh slide progress indicator cho phép bấm chọn ảnh bất kỳ */}
+        {totalSlides > 1 && (
+          <div className="mt-1 flex items-center gap-1.5">
+            {project.images.map((_, idx) => (
+              <button
+                key={`${project.id}-bar-${idx}`}
+                type="button"
+                aria-label={`Xem ảnh ${idx + 1} của ${project.title}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSlideIdx(idx);
+                }}
+                className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
+                  idx === safeSlideIdx
+                    ? "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]"
+                    : "bg-white/30 hover:bg-white/60"
+                }`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </article>
+  );
 }
 
 export function ProjectsShowcase({
@@ -109,425 +225,314 @@ export function ProjectsShowcase({
   brandName: string;
   phone: string;
 }) {
-  const [activeCat, setActiveCat] = useState<CategoryKey>("all");
-  const [selected, setSelected] = useState<Project | null>(null);
+  const unifiedProjects = useMemo(() => buildUnifiedProjects(projects), [projects]);
+
+  const [activeCat, setActiveCat] = useState<ProjectCategoryKey>("all");
+  const [selectedProject, setSelectedProject] = useState<UnifiedProject | null>(null);
+  const [modalSlideIdx, setModalSlideIdx] = useState(0);
   const [modalMode, setModalMode] = useState<"image" | "video">("image");
-  const [galleryCat, setGalleryCat] = useState<GalleryCategoryKey>("all");
-  const [selectedPhoto, setSelectedPhoto] = useState<ProjectGalleryPhoto | null>(null);
+
+  const filtered = useMemo(() => {
+    if (activeCat === "all") return unifiedProjects;
+    return unifiedProjects.filter((p) => p.category === activeCat);
+  }, [unifiedProjects, activeCat]);
+
+  const categoryCounts = useMemo(() => {
+    const map: Record<ProjectCategoryKey, number> = {
+      all: unifiedProjects.length,
+      solar: 0,
+      wind: 0,
+      "rooftop-ci": 0,
+      "rooftop-home": 0,
+    };
+    for (const item of unifiedProjects) {
+      map[item.category] = (map[item.category] ?? 0) + 1;
+    }
+    return map;
+  }, [unifiedProjects]);
+
+  const totalPhotosCount = useMemo(
+    () => unifiedProjects.reduce((acc, p) => acc + p.images.length, 0),
+    [unifiedProjects]
+  );
 
   useEffect(() => {
-    if (!selected && !selectedPhoto) return;
+    if (!selectedProject) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setSelected(null);
-        setSelectedPhoto(null);
+        setSelectedProject(null);
+      } else if (e.key === "ArrowRight" && modalMode === "image") {
+        setModalSlideIdx((prev) => (prev + 1) % selectedProject.images.length);
+      } else if (e.key === "ArrowLeft" && modalMode === "image") {
+        setModalSlideIdx(
+          (prev) => (prev - 1 + selectedProject.images.length) % selectedProject.images.length
+        );
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selected, selectedPhoto]);
+  }, [selectedProject, modalMode]);
 
-  const filteredGallery = useMemo(() => {
-    if (galleryCat === "all") return PROJECT_GALLERY_PHOTOS;
-    return PROJECT_GALLERY_PHOTOS.filter((item) => item.category === galleryCat);
-  }, [galleryCat]);
-
-  const visibleCategories = useMemo(() => {
-    return CATEGORIES.map((c) => ({
-      ...c,
-      count: c.key === "all" ? projects.length : projects.filter((p) => inferCategory(p) === c.key).length,
-    })).filter((c) => c.key === "all" || c.count > 0);
-  }, [projects]);
-
-  const filtered = useMemo(() => {
-    if (activeCat === "all") return projects;
-    return projects.filter((p) => inferCategory(p) === activeCat);
-  }, [projects, activeCat]);
-
-  const phoneClean = phone.replace(/[^\d+]/g, "");
-  const gridCols =
-    filtered.length <= 6 && filtered.length % 3 === 0
-      ? "sm:grid-cols-2 lg:grid-cols-3"
-      : "sm:grid-cols-2 lg:grid-cols-4";
-
-  function openProject(p: Project, initialMode: "image" | "video" = "image") {
-    setSelected(p);
-    setModalMode(initialMode);
-  }
-
-  const selectedVideo = selected ? resolveProjectVideo(selected) : null;
+  const openModal = (project: UnifiedProject, slideIdx: number, mode: "image" | "video") => {
+    setSelectedProject(project);
+    setModalSlideIdx(slideIdx);
+    setModalMode(mode);
+  };
 
   return (
     <section
       id="du-an"
       aria-labelledby="projects-heading"
-      className="section-auto scroll-mt-24 bg-white/85 py-16 lg:py-20"
+      className="section-auto scroll-mt-24 bg-transparent py-10 lg:py-14"
     >
-      <div className="mx-auto max-w-7xl px-4">
-        <div className="mb-8 text-center">
-          <span className="section-eyebrow">Năng lực triển khai thực tế theo hợp đồng</span>
-          <h2 id="projects-heading" className="section-title">
-            Dự án tiêu biểu của {brandName}
-          </h2>
-          <p className="section-subtitle">
-            Nhấn vào từng công trình để xem chi tiết phạm vi hợp đồng, ảnh hiện trường và video thực tế đã triển khai.
-          </p>
-        </div>
-
-        <div className="mb-8 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Lọc dự án theo hạng mục">
-          {visibleCategories.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              role="tab"
-              aria-selected={activeCat === c.key}
-              onClick={() => setActiveCat(c.key)}
-              className={`rounded-full px-4 py-2 text-xs font-bold transition md:text-sm ${
-                activeCat === c.key
-                  ? "bg-khoatom-blue text-white shadow-sm"
-                  : "border border-slate-200 bg-white text-slate-600 hover:border-khoatom-blue hover:text-khoatom-blue"
-              }`}
-            >
-              {c.label} ({c.count})
-            </button>
-          ))}
-        </div>
-
-        <div key={`grid-${activeCat}`} className={`grid grid-cols-1 gap-5 animate-tab-reveal ${gridCols}`}>
-          {filtered.map((p) => {
-            const imgSrc = resolveProjectImage(p);
-            const videoSrc = resolveProjectVideo(p);
-            return (
-              <article
-                key={p.id}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
+      {/* Tiêu đề & bộ lọc đặt trên thẻ mờ nhẹ nổi trên ảnh nền sắc nét */}
+      <div className="mx-auto max-w-7xl px-3 sm:px-6">
+        <div className="rounded-3xl border border-white/75 bg-white/90 p-5 shadow-xl backdrop-blur-md sm:p-7">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <div className="inline-flex flex-wrap items-center gap-2 rounded-full bg-khoatom-blue/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-khoatom-blue">
+                <Images className="h-3.5 w-3.5" />
+                Dự án tiêu biểu &amp; Thư viện hiện trường ({unifiedProjects.length} công trình ·{" "}
+                {totalPhotosCount} ảnh)
+              </div>
+              <h2
+                id="projects-heading"
+                className="mt-2.5 text-2xl font-black tracking-tight text-khoatom-blue sm:text-3xl lg:text-4xl"
               >
-                <button
-                  type="button"
-                  onClick={() => openProject(p, videoSrc ? "video" : "image")}
-                  className="flex flex-1 flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-khoatom-blue"
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
-                    <Image
-                      src={imgSrc}
-                      alt={projectImageAlt(p.title, p.location, brandName)}
-                      fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      className="object-cover transition duration-500 group-hover:scale-105"
-                    />
-                    <div
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent"
-                    />
-                    {videoSrc && (
-                      <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-khoatom-red/95 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm backdrop-blur">
-                        <Play className="h-3 w-3 fill-white" aria-hidden />
-                        Video thực tế
-                      </span>
-                    )}
-                    {p.capacity && (
-                      <span className="absolute top-3 right-3 rounded-full bg-slate-950/75 px-3 py-1 text-xs font-bold text-white backdrop-blur">
-                        {p.capacity}
-                      </span>
-                    )}
-                  </div>
+                Công trình thực tế &amp; Hình ảnh thi công KHOATOM
+              </h2>
+              <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600">
+                Gộp nhất Dự án tiêu biểu và Bộ sưu tập hiện trường: mỗi công trình trình chiếu tự động nhiều
+                góc ảnh thực địa (Solar Farm, Điện gió, SCADA 110kV, Áp mái Doanh nghiệp &amp; Gia đình)
+                trên khung tràn viền sắc nét.
+              </p>
+            </div>
 
-                  <div className="flex flex-1 flex-col p-5">
-                    <h3 className="line-clamp-2 text-base font-bold leading-snug text-slate-900 group-hover:text-khoatom-blue">
-                      {p.title}
-                    </h3>
-                    <div className="mt-auto flex items-center justify-between gap-2 pt-3 text-xs text-slate-500">
-                      {p.location ? (
-                        <span className="inline-flex min-w-0 items-center gap-1.5 font-medium">
-                          <MapPin className="h-3.5 w-3.5 shrink-0 text-khoatom-red" aria-hidden />
-                          <span className="truncate">{p.location}</span>
-                        </span>
-                      ) : (
-                        <span />
-                      )}
-                      <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-khoatom-blue">
-                        {videoSrc ? "Xem video" : "Chi tiết"}
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              </article>
-            );
-          })}
-        </div>
-
-        {/* Thư viện Hình ảnh Công trình & Dự án Thực tế đa lĩnh vực (5. Hinh anh) */}
-        <div className="mt-14 border-t border-slate-200/80 pt-12">
-          <div className="mb-7 text-center">
-            <span className="section-eyebrow">
-              <Camera className="h-3.5 w-3.5" aria-hidden />
-              Kho tư liệu hiện trường &amp; Flycam thực tế
-            </span>
-            <h3 className="text-xl font-black tracking-tight text-slate-900 sm:text-2xl">
-              Hình ảnh đa dạng các dự án Điện mặt trời · Điện gió · Hạ tầng · Áp mái
-            </h3>
-            <p className="mx-auto mt-2 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
-              Chọn nhóm lĩnh vực hoặc chạm vào từng ảnh để phóng to và xem phạm vi thi công thực tế của {brandName}.
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {PROJECT_CATEGORIES.map((c) => {
+                const count = categoryCounts[c.key] ?? 0;
+                const active = activeCat === c.key;
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    onClick={() => setActiveCat(c.key)}
+                    className={`rounded-full px-3.5 py-2 text-xs font-bold transition sm:px-4 ${
+                      active
+                        ? "bg-khoatom-blue text-white shadow-md shadow-khoatom-blue/25"
+                        : "border border-slate-200 bg-white text-slate-700 hover:border-khoatom-blue/40 hover:text-khoatom-blue"
+                    }`}
+                  >
+                    {c.label}{" "}
+                    <span
+                      className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] ${
+                        active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-
-          <div
-            className="mb-6 flex flex-wrap justify-center gap-2"
-            role="tablist"
-            aria-label="Lọc thư viện ảnh dự án"
-          >
-            {GALLERY_CATEGORIES.map((gc) => {
-              const count =
-                gc.key === "all"
-                  ? PROJECT_GALLERY_PHOTOS.length
-                  : PROJECT_GALLERY_PHOTOS.filter((item) => item.category === gc.key).length;
-              return (
-                <button
-                  key={gc.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={galleryCat === gc.key}
-                  onClick={() => setGalleryCat(gc.key)}
-                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                    galleryCat === gc.key
-                      ? "bg-emerald-600 text-white shadow-xs"
-                      : "border border-slate-200 bg-white text-slate-600 hover:border-emerald-500 hover:text-emerald-700"
-                  }`}
-                >
-                  {gc.label} ({count})
-                </button>
-              );
-            })}
-          </div>
-
-          <div key={`gal-${galleryCat}`} className="grid grid-cols-2 gap-3.5 animate-tab-reveal sm:grid-cols-3 lg:grid-cols-4">
-            {filteredGallery.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setSelectedPhoto(item)}
-                className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white text-left shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
-              >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
-                  <Image
-                    src={item.imageUrl}
-                    alt={`${item.title} – ${item.location}`}
-                    fill
-                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                    className="object-cover transition duration-500 group-hover:scale-105"
-                  />
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent"
-                  />
-                  <span className="absolute top-2 left-2 rounded-full bg-khoatom-blue/90 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur">
-                    {item.scale}
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col p-3">
-                  <p className="line-clamp-2 text-xs font-extrabold leading-snug text-slate-900 group-hover:text-khoatom-blue sm:text-sm">
-                    {item.title}
-                  </p>
-                  <p className="mt-auto flex items-center gap-1 pt-2 text-[11px] font-medium text-slate-500">
-                    <MapPin className="h-3 w-3 shrink-0 text-khoatom-red" aria-hidden />
-                    <span className="truncate">{item.location}</span>
-                  </p>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-8 text-center">
-          <Link
-            href="/du-an#video-thuc-te"
-            className="inline-flex items-center gap-2 rounded-xl border border-khoatom-blue/25 bg-blue-50/70 px-5 py-2.5 text-sm font-bold text-khoatom-blue transition hover:bg-khoatom-blue hover:text-white"
-          >
-            <Film className="h-4 w-4" aria-hidden />
-            Xem trọn bộ Dự án &amp; Video thi công thực tế KHOATOM
-            <ArrowUpRight className="h-4 w-4" aria-hidden />
-          </Link>
         </div>
       </div>
 
-      {selected && (
+      {/* Lưới ảnh tràn viền to & rộng hết màn hình */}
+      <div className="mt-6 w-full px-0 sm:px-3 lg:px-6">
+        <div className="grid grid-cols-1 gap-2 sm:gap-3.5 lg:grid-cols-2 lg:gap-4">
+          {filtered.map((project, idx) => (
+            <UnifiedProjectCard
+              key={project.id}
+              project={project}
+              cardIndex={idx}
+              isFeatured={idx === 0 && (project.featured || filtered.length % 2 === 1)}
+              isPausedGlobally={Boolean(selectedProject)}
+              onOpenModal={openModal}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Modal xem album nhiều ảnh + chuyển slide / video */}
+      {selectedProject && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="project-modal-title"
-          onClick={() => setSelected(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-2 backdrop-blur-md sm:p-5"
+          onClick={() => setSelectedProject(null)}
         >
           <div
-            className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+            className="relative flex max-h-[95vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-slate-950 shadow-2xl ring-1 ring-white/15"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              aria-label="Đóng chi tiết dự án"
-              className="absolute top-3 right-3 z-20 rounded-full bg-slate-950/75 p-2 text-white transition hover:bg-slate-950"
-            >
-              <X className="h-5 w-5" aria-hidden />
-            </button>
+            {/* Header Modal */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-slate-900/95 px-4 py-3 text-white sm:px-6">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-sky-300">
+                  <span className="font-bold">{selectedProject.categoryLabel}</span>
+                  {selectedProject.capacity && <span>· {selectedProject.capacity}</span>}
+                  {selectedProject.location && (
+                    <span className="inline-flex items-center gap-1 text-amber-300">
+                      <MapPin className="h-3 w-3" />
+                      {selectedProject.location}
+                    </span>
+                  )}
+                </div>
+                <h3 className="truncate text-base font-black sm:text-lg">{selectedProject.title}</h3>
+              </div>
 
-            <div className="relative aspect-video w-full bg-slate-950">
-              {selectedVideo && modalMode === "video" ? (
+              <div className="flex items-center gap-2">
+                {selectedProject.videoUrl && (
+                  <div className="inline-flex rounded-full bg-white/10 p-0.5 text-xs font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setModalMode("image")}
+                      className={`rounded-full px-3 py-1 transition ${
+                        modalMode === "image" ? "bg-white text-slate-900" : "text-white/80 hover:text-white"
+                      }`}
+                    >
+                      Album ảnh ({selectedProject.images.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setModalMode("video")}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition ${
+                        modalMode === "video" ? "bg-red-500 text-white" : "text-white/80 hover:text-white"
+                      }`}
+                    >
+                      <Film className="h-3 w-3" />
+                      Video
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  aria-label="Đóng cửa sổ"
+                  onClick={() => setSelectedProject(null)}
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/25"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Khung trình chiếu chính */}
+            <div className="relative aspect-[16/9] max-h-[62vh] w-full bg-black">
+              {modalMode === "video" && selectedProject.videoUrl ? (
                 <video
-                  key={selectedVideo}
-                  src={selectedVideo}
-                  poster={resolveProjectImage(selected)}
+                  src={selectedProject.videoUrl}
                   controls
+                  autoPlay
                   playsInline
-                  preload="metadata"
                   className="h-full w-full object-contain"
                 />
               ) : (
-                <Image
-                  src={resolveProjectImage(selected)}
-                  alt={projectImageAlt(selected.title, selected.location, brandName)}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 672px"
-                  className="object-cover"
-                />
+                <>
+                  <Image
+                    src={selectedProject.images[modalSlideIdx]?.url || selectedProject.images[0].url}
+                    alt={`${selectedProject.title} — ${
+                      selectedProject.images[modalSlideIdx]?.caption || ""
+                    }`}
+                    fill
+                    sizes="95vw"
+                    className="object-contain"
+                  />
+
+                  {selectedProject.images.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Ảnh trước"
+                        onClick={() =>
+                          setModalSlideIdx(
+                            (prev) =>
+                              (prev - 1 + selectedProject.images.length) %
+                              selectedProject.images.length
+                          )
+                        }
+                        className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/75 text-white ring-1 ring-white/25 transition hover:bg-slate-800"
+                      >
+                        <ChevronLeft className="h-6 w-6" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Ảnh tiếp theo"
+                        onClick={() =>
+                          setModalSlideIdx((prev) => (prev + 1) % selectedProject.images.length)
+                        }
+                        className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/75 text-white ring-1 ring-white/25 transition hover:bg-slate-800"
+                      >
+                        <ChevronRight className="h-6 w-6" />
+                      </button>
+                    </>
+                  )}
+
+                  <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-950/80 px-4 py-2 text-xs text-white backdrop-blur-md">
+                    <span className="font-medium">
+                      {selectedProject.images[modalSlideIdx]?.caption}
+                    </span>
+                    <span className="font-bold text-amber-300">
+                      {modalSlideIdx + 1} / {selectedProject.images.length}
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Thanh thumbnail tất cả ảnh + CTA liên hệ */}
+            <div className="flex flex-col gap-3 border-t border-white/10 bg-slate-900 px-4 py-3.5 text-white sm:px-6">
+              {selectedProject.images.length > 1 && modalMode === "image" && (
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {selectedProject.images.map((img, idx) => (
+                    <button
+                      key={`${selectedProject.id}-thumb-${idx}`}
+                      type="button"
+                      onClick={() => setModalSlideIdx(idx)}
+                      className={`relative h-14 w-24 shrink-0 overflow-hidden rounded-lg border-2 transition ${
+                        idx === modalSlideIdx
+                          ? "border-amber-400 opacity-100"
+                          : "border-transparent opacity-55 hover:opacity-90"
+                      }`}
+                    >
+                      <Image
+                        src={img.url}
+                        alt={img.caption}
+                        fill
+                        sizes="96px"
+                        className="object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
               )}
 
-              {selectedVideo && (
-                <div className="absolute bottom-3 left-3 z-10 flex gap-1.5 rounded-full bg-slate-950/75 p-1 backdrop-blur">
-                  <button
-                    type="button"
-                    onClick={() => setModalMode("video")}
-                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition ${
-                      modalMode === "video" ? "bg-khoatom-red text-white" : "text-slate-200 hover:bg-white/15"
-                    }`}
+              <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
+                <p className="max-w-3xl leading-relaxed">{selectedProject.scope}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/tu-tay-thiet-ke"
+                    onClick={() => setSelectedProject(null)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 font-bold text-white transition hover:bg-emerald-500"
                   >
-                    <Play className="h-3 w-3" /> Video thực tế
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setModalMode("image")}
-                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition ${
-                      modalMode === "image" ? "bg-khoatom-blue text-white" : "text-slate-200 hover:bg-white/15"
-                    }`}
+                    Tự thiết kế 3D mái nhà
+                  </Link>
+                  <Link
+                    href="/bao-gia"
+                    onClick={() => setSelectedProject(null)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-khoatom-blue px-4 py-2 font-bold text-white transition hover:bg-sky-700"
                   >
-                    <ImageIcon className="h-3 w-3" /> Ảnh công trình
-                  </button>
+                    <Calculator className="h-3.5 w-3.5" />
+                    Ước tính nhanh
+                  </Link>
+                  <a
+                    href={`tel:${phone.replace(/[^+\d]/g, "")}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 font-bold text-white transition hover:bg-white/20"
+                  >
+                    <Phone className="h-3.5 w-3.5" />
+                    Tư vấn {brandName}
+                  </a>
                 </div>
-              )}
-            </div>
-
-            <div className="space-y-4 p-6">
-              <div>
-                <h3 id="project-modal-title" className="text-xl font-black text-slate-900">
-                  {selected.title}
-                </h3>
-                <div className="mt-2.5 flex flex-wrap gap-2 text-xs">
-                  {selected.location && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 font-semibold text-khoatom-blue">
-                      <MapPin className="h-3.5 w-3.5" aria-hidden />
-                      {selected.location}
-                    </span>
-                  )}
-                  {selected.capacity && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 font-semibold text-khoatom-green">
-                      <Zap className="h-3.5 w-3.5" aria-hidden />
-                      Quy mô: {selected.capacity}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <p className="text-sm leading-relaxed text-slate-600">
-                {resolveProjectScopeText(selected, brandName)}
-              </p>
-              <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-4">
-                <Link
-                  href="/bao-gia#uoc-tinh-nhanh"
-                  onClick={() => setSelected(null)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-khoatom-blue px-4 py-2.5 text-sm font-bold text-white transition hover:bg-khoatom-navy"
-                >
-                  <Calculator className="h-4 w-4" aria-hidden />
-                  Ước tính dự án tương tự
-                </Link>
-                <a
-                  href={`tel:${phoneClean}`}
-                  className="inline-flex items-center gap-2 rounded-xl bg-khoatom-green px-4 py-2.5 text-sm font-bold text-white transition hover:bg-green-700"
-                >
-                  <Phone className="h-4 w-4" aria-hidden />
-                  Gọi tư vấn {phone}
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-      {selectedPhoto && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="gallery-modal-title"
-          onClick={() => setSelectedPhoto(null)}
-        >
-          <div
-            className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setSelectedPhoto(null)}
-              aria-label="Đóng ảnh công trình"
-              className="absolute top-3 right-3 z-20 rounded-full bg-slate-950/75 p-2 text-white transition hover:bg-slate-950"
-            >
-              <X className="h-5 w-5" aria-hidden />
-            </button>
-
-            <div className="relative aspect-video w-full bg-slate-950">
-              <Image
-                src={selectedPhoto.imageUrl}
-                alt={selectedPhoto.title}
-                fill
-                sizes="(max-width: 768px) 100vw, 672px"
-                className="object-cover"
-              />
-            </div>
-
-            <div className="space-y-3.5 p-6">
-              <div>
-                <span className="inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
-                  {selectedPhoto.categoryLabel}
-                </span>
-                <h3 id="gallery-modal-title" className="mt-2 text-xl font-black text-slate-900">
-                  {selectedPhoto.title}
-                </h3>
-                <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 font-semibold text-khoatom-blue">
-                    <MapPin className="h-3.5 w-3.5" aria-hidden />
-                    {selectedPhoto.location}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 font-semibold text-amber-800">
-                    <Zap className="h-3.5 w-3.5" aria-hidden />
-                    {selectedPhoto.scale}
-                  </span>
-                </div>
-              </div>
-              <p className="text-sm leading-relaxed text-slate-600">{selectedPhoto.description}</p>
-              <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-4">
-                <Link
-                  href="/bao-gia#uoc-tinh-nhanh"
-                  onClick={() => setSelectedPhoto(null)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-khoatom-blue px-4 py-2.5 text-sm font-bold text-white transition hover:bg-khoatom-navy"
-                >
-                  <Calculator className="h-4 w-4" aria-hidden />
-                  Ước tính dự án tương tự
-                </Link>
-                <a
-                  href={`tel:${phoneClean}`}
-                  className="inline-flex items-center gap-2 rounded-xl bg-khoatom-green px-4 py-2.5 text-sm font-bold text-white transition hover:bg-green-700"
-                >
-                  <Phone className="h-4 w-4" aria-hidden />
-                  Gọi tư vấn {phone}
-                </a>
               </div>
             </div>
           </div>

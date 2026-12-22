@@ -57,12 +57,12 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
       aria-labelledby="rooftop-lumentree-heading"
       className={`section-auto scroll-mt-24 ${
         compact
-          ? "border-y border-slate-200/80 bg-gradient-to-b from-[#f0fdf4]/50 via-white to-[#f4f8ff]/60 py-16 lg:py-20"
-          : "bg-slate-50/70 py-10 lg:py-14"
+          ? "border-y border-white/20 bg-transparent py-14 lg:py-16"
+          : "bg-transparent py-10 lg:py-14"
       }`}
     >
       <div className="mx-auto max-w-7xl px-4">
-        <div className="mb-8 text-center">
+        <div className="mb-8 rounded-3xl border border-white/75 bg-white/90 p-6 text-center shadow-lg backdrop-blur-md">
           <span className="mb-2 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-bold tracking-wider text-emerald-800 uppercase">
             <span className="relative flex h-2 w-2">
               <span className="animate-pulse-beacon absolute inline-flex h-full w-full rounded-full bg-emerald-500" />

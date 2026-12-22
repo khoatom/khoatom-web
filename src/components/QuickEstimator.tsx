@@ -256,7 +256,7 @@ export function QuickEstimator({ params }: { params: CalculatorParams }) {
     result && !result.error && result.selectedBatteryKwh > result.recommendedBatteryKwh;
 
   return (
-    <div id="uoc-tinh-nhanh" className="scroll-mt-24 rounded-xl border-2 border-khoatom-green/35 bg-green-50/50 p-5 shadow-sm">
+    <div id="uoc-tinh-nhanh" className="scroll-mt-24 rounded-2xl border-2 border-khoatom-green/45 bg-white/95 p-5 shadow-xl backdrop-blur-md">
       <h3 className="mb-1 flex items-center gap-2 font-bold text-khoatom-dark">
         <Calculator className="h-5 w-5 text-khoatom-green" />
         Công cụ ước tính nhanh v2.6

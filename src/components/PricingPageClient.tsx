@@ -99,11 +99,11 @@ export function PricingPageClient({
 
   return (
     <>
-      <div className="mb-5">
+      <div className="mb-6 rounded-3xl border border-white/75 bg-white/90 p-5 shadow-lg backdrop-blur-md sm:p-6">
         <h2 className="text-xl font-black text-khoatom-blue md:text-2xl">
           Các gói lắp đặt điện mặt trời trọn gói KHOATOM
         </h2>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-gray-600">
           Đã bao gồm khảo sát, thiết kế, vật tư chính hãng CO/CQ, bảo hành/bảo trì lắp đặt 02 năm và hỗ trợ bảo hành
           thiết bị theo Nhà sản xuất.
         </p>
@@ -192,7 +192,7 @@ export function PricingPageClient({
       </div>
 
       {/* Bảng giá niêm yết 2026 theo đối tác Vietnam Solar + Biểu giá điện mới EVN QĐ 2892/QĐ-BCT */}
-      <div className="mt-12 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-5 sm:p-6">
+      <div className="mt-12 rounded-3xl border border-white/75 bg-white/95 p-5 shadow-lg backdrop-blur-md sm:p-6">
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-0.5 text-[11px] font-bold text-emerald-800">
@@ -382,14 +382,14 @@ export function PricingPageClient({
         )}
       </div>
 
-      <div className="mt-10">
+      <div className="mt-10 rounded-3xl border border-white/75 bg-white/92 p-5 shadow-lg backdrop-blur-md sm:p-6">
         <h2 className="text-lg font-black text-khoatom-blue md:text-xl">
           Bảng so sánh nhanh 3 phân khúc phổ biến
         </h2>
-        <p className="mt-1 mb-4 text-xs text-gray-500">
+        <p className="mt-1 mb-4 text-xs text-gray-600">
           Mức giá tham khảo theo cấu hình tiêu chuẩn; đơn giá thực tế phụ thuộc loại mái, hệ pin lưu trữ và thương hiệu thiết bị lựa chọn.
         </p>
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-xl border bg-white">
           <table className="w-full min-w-[560px] text-sm">
             <thead>
               <tr className="bg-khoatom-blue text-white">

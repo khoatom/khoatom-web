@@ -140,25 +140,17 @@ export function ProcessSection({ steps = [] }: { steps?: ProcessStep[] }) {
       <section
         id="quy-trinh"
         aria-labelledby="process-heading"
-        className="section-auto relative scroll-mt-24 overflow-hidden bg-gradient-to-br from-[#0a1d42] via-[#0f2b63] to-[#0a1d42] py-14 text-white lg:py-16"
+        className="section-auto relative scroll-mt-24 overflow-hidden bg-slate-950 py-14 text-white lg:py-16"
       >
         <ScenicBackdrop
           key={`proc-${activeFlow}`}
           preset={WORKFLOW_BACKDROPS[activeFlow]}
           tone="dark"
           scrim="pecc2-bottom"
-          opacityClass="opacity-90"
+          opacityClass="opacity-100"
         />
         <span id="bao-tri" className="scroll-mt-24" aria-hidden />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.06]"
-          style={{
-            backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)",
-            backgroundSize: "24px 24px",
-          }}
-        />
-        <div className="relative mx-auto max-w-7xl px-4">
+        <div className="relative z-10 mx-auto max-w-7xl px-4">
           <div className="mb-8 text-center">
             <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-bold tracking-wider text-emerald-300 uppercase">
               <ClipboardCheck className="h-3.5 w-3.5" aria-hidden />

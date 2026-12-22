@@ -252,7 +252,7 @@ export function CompanyProfileView({
   const th = isTdc
     ? {
         coverBg: "bg-[#241206] print:bg-[#241206]",
-        coverOverlay: "bg-gradient-to-r from-[#241206]/90 via-[#5c2308]/62 to-[#c2410c]/22",
+        coverOverlay: "bg-gradient-to-r from-[#241206]/78 via-[#5c2308]/32 to-transparent",
         coverFrame: "border-orange-300/30 bg-white/[0.04]",
         langGroupBox: "border-orange-300/40 bg-stone-950/50",
         langPrompt: "text-orange-200",
@@ -365,7 +365,7 @@ export function CompanyProfileView({
       }
     : {
         coverBg: "bg-[#07193a] print:bg-[#07193a]",
-        coverOverlay: "bg-gradient-to-r from-[#061533]/90 via-[#0a2458]/62 to-[#063244]/22",
+        coverOverlay: "bg-gradient-to-r from-[#061533]/78 via-[#0a2458]/32 to-transparent",
         coverFrame: "border-sky-200/25 bg-white/[0.03]",
         langGroupBox: "border-sky-300/35 bg-slate-950/45",
         langPrompt: "text-sky-200",
@@ -490,7 +490,7 @@ export function CompanyProfileView({
             fill
             priority
             sizes="100vw"
-            className="animate-pecc2-kenburns object-cover opacity-85"
+            className="animate-pecc2-kenburns object-cover opacity-100"
           />
           <div className={`absolute inset-0 ${th.coverOverlay}`} />
         </div>

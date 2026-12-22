@@ -3,16 +3,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Building2, FileCheck2, FolderKanban, HelpCircle, Layers, Lock, PhoneCall } from "lucide-react";
-import { ScenicBackdrop } from "@/components/ScenicBackdrop";
+import { VerticalScenicStack } from "@/components/ScenicBackdrop";
 import type { ScenicBackgroundKey } from "@/lib/scenic-backgrounds";
 
 export type HomeTabKey = "linh-vuc" | "du-an" | "bao-tri" | "lien-he";
 
-const TAB_BACKDROP_MAP: Record<HomeTabKey, ScenicBackgroundKey> = {
-  "linh-vuc": "tabSectors",
-  "du-an": "tabProjects",
-  "bao-tri": "tabProcess",
-  "lien-he": "tabContact",
+const TAB_STACK_MAP: Record<HomeTabKey, ScenicBackgroundKey[]> = {
+  "linh-vuc": ["tabSectors", "tabProjects", "hsnlKhoatom", "hsnlTdc"],
+  "du-an": ["tabProjects", "projectsPage", "tabProcess", "quanTriPortal"],
+  "bao-tri": ["tabProcess", "pricingPage", "quanTriPortal"],
+  "lien-he": ["tabContact", "builderPage"],
 };
 
 const TABS: { key: HomeTabKey; label: string; shortLabel: string; icon: typeof Layers }[] = [
@@ -158,16 +158,13 @@ export function HomeTabbedContent({
         </div>
       </div>
 
-      {/* Chỉ hiển thị nội dung của tab đang chọn với hiệu ứng trượt & hiện dần */}
-      <div role="tabpanel" className="relative min-h-[420px] overflow-hidden">
-        <ScenicBackdrop
+      {/* Chỉ hiển thị nội dung của tab đang chọn với hiệu ứng trượt & dải nền nối tiếp khi cuộn dọc */}
+      <div role="tabpanel" className="relative min-h-[540px] overflow-hidden bg-slate-950">
+        <VerticalScenicStack
           key={`panel-${activeTab}`}
-          preset={TAB_BACKDROP_MAP[activeTab]}
-          tone="light"
-          scrim="light-balanced"
-          opacityClass="opacity-35"
+          presets={TAB_STACK_MAP[activeTab]}
         />
-        <div key={`content-${activeTab}`} className="relative animate-tab-reveal">
+        <div key={`content-${activeTab}`} className="relative z-10 animate-tab-reveal">
           {activeTab === "linh-vuc" && sectorsTab}
           {activeTab === "du-an" && projectsTab}
           {activeTab === "bao-tri" && processFaqTab}

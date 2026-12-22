@@ -28,7 +28,7 @@ export function EnergySectorsSection() {
     <section
       id="linh-vuc-nang-luong"
       aria-labelledby="sectors-heading"
-      className="section-auto scroll-mt-24 bg-gradient-to-b from-slate-50/75 via-white/75 to-slate-50/65 py-16 lg:py-20"
+      className="section-auto scroll-mt-24 bg-transparent py-14 lg:py-16"
     >
       <div className="mx-auto max-w-7xl px-4">
         {/* Dải thành tựu chạy số động — cảm hứng PECC2 ESE & BIM Energy */}
@@ -63,7 +63,7 @@ export function EnergySectorsSection() {
         </div>
 
         {/* Tiêu đề & bộ lọc lĩnh vực */}
-        <div className="mb-8 text-center">
+        <div className="mb-8 rounded-3xl border border-white/75 bg-white/90 p-6 text-center shadow-lg backdrop-blur-md">
           <span className="section-eyebrow">
             <Layers className="h-3.5 w-3.5" aria-hidden />
             Hệ sinh thái dịch vụ ngành điện

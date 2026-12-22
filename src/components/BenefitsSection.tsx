@@ -25,10 +25,10 @@ export function BenefitsSection({ benefits }: { benefits: Benefit[] }) {
   return (
     <section
       aria-labelledby="benefits-heading"
-      className="section-auto border-y border-slate-100 bg-slate-50/70 py-16 lg:py-20"
+      className="section-auto border-y border-white/20 bg-transparent py-14 lg:py-16"
     >
       <div className="mx-auto max-w-7xl px-4">
-        <div className="mb-12 text-center">
+        <div className="mb-10 rounded-3xl border border-white/75 bg-white/90 p-6 text-center shadow-lg backdrop-blur-md">
           <span className="section-eyebrow">Giá trị đầu tư thực tế</span>
           <h2 id="benefits-heading" className="section-title">
             Lợi ích vượt trội khi chọn KHOATOM
