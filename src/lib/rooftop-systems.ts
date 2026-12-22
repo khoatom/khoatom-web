@@ -433,14 +433,12 @@ export type TelemetrySnapshot = {
 };
 
 export type IndustryGroupKey =
-  | "all"
   | "industrial"
   | "ev_agri"
   | "hospitality"
   | "commercial_home";
 
 export const INDUSTRY_GROUPS: { key: IndustryGroupKey; label: string }[] = [
-  { key: "all", label: "Tất cả lĩnh vực" },
   { key: "industrial", label: "Y tế · Công nghiệp · Mỏ đá" },
   { key: "ev_agri", label: "Trạm sạc EV · Thủy sản · Bơm" },
   { key: "hospitality", label: "Khách sạn · Homestay" },
@@ -459,7 +457,7 @@ export type InstalledRooftopSystem = {
     | "Khách sạn / Homestay"
     | "Hộ kinh doanh"
     | "Hộ gia đình";
-  industryGroup: Exclude<IndustryGroupKey, "all">;
+  industryGroup: IndustryGroupKey;
   location: string;
   capacityKwp: number;
   batteryKwh: number;

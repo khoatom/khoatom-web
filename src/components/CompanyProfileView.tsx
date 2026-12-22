@@ -1556,7 +1556,7 @@ export function CompanyProfileView({
                 </a>
               ) : (
                 <Link
-                  href="/ap-mai#video-thuc-te"
+                  href="/du-an#ap-mai-lumentree"
                   className={`inline-flex items-center gap-1 text-xs font-extrabold hover:underline print:hidden ${th.tableLink}`}
                 >
                   {t(ui.tableVideoLink)}

@@ -30,15 +30,15 @@ import {
 } from "@/lib/rooftop-systems";
 
 export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolean }) {
-  const [group, setGroup] = useState<IndustryGroupKey>("all");
+  const [group, setGroup] = useState<IndustryGroupKey>("industrial");
   const [selectedId, setSelectedId] = useState(INSTALLED_ROOFTOP_SYSTEMS[0].id);
   const [timeSlot, setTimeSlot] = useState<TimeSlotKey>("noon");
   const [showVideo, setShowVideo] = useState(false);
 
-  const visibleSystems = useMemo(() => {
-    if (group === "all") return INSTALLED_ROOFTOP_SYSTEMS;
-    return INSTALLED_ROOFTOP_SYSTEMS.filter((s) => s.industryGroup === group);
-  }, [group]);
+  const visibleSystems = useMemo(
+    () => INSTALLED_ROOFTOP_SYSTEMS.filter((s) => s.industryGroup === group),
+    [group],
+  );
 
   const system =
     visibleSystems.find((s) => s.id === selectedId) ?? visibleSystems[0] ?? INSTALLED_ROOFTOP_SYSTEMS[0];
@@ -91,10 +91,7 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
         {/* Bộ lọc theo nhóm ngành nghề (Y tế, Công nghiệp, Trạm sạc, Khách sạn, Hộ gia đình) */}
         <div className="mb-4 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Lọc công trình theo lĩnh vực">
           {INDUSTRY_GROUPS.map((g) => {
-            const count =
-              g.key === "all"
-                ? INSTALLED_ROOFTOP_SYSTEMS.length
-                : INSTALLED_ROOFTOP_SYSTEMS.filter((s) => s.industryGroup === g.key).length;
+            const count = INSTALLED_ROOFTOP_SYSTEMS.filter((s) => s.industryGroup === g.key).length;
             const active = group === g.key;
             return (
               <button
@@ -105,10 +102,7 @@ export function RooftopLumentreeShowcase({ compact = false }: { compact?: boolea
                 onClick={() => {
                   setGroup(g.key);
                   setShowVideo(false);
-                  const first =
-                    g.key === "all"
-                      ? INSTALLED_ROOFTOP_SYSTEMS[0]
-                      : INSTALLED_ROOFTOP_SYSTEMS.find((s) => s.industryGroup === g.key);
+                  const first = INSTALLED_ROOFTOP_SYSTEMS.find((s) => s.industryGroup === g.key);
                   if (first) setSelectedId(first.id);
                 }}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
