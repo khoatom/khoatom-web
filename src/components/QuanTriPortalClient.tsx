@@ -316,7 +316,7 @@ export function QuanTriPortalClient({
               Dashboard Quản trị KHOATOM
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
-              Tra cứu toàn bộ <strong className="text-slate-900">tài liệu, SOP 2026, hóa đơn, dòng tiền thuế GTGT, VBPL &amp; hợp đồng</strong>. Vui lòng nhập mật khẩu quản trị để mở khóa.
+              Vui lòng nhập mật khẩu quản trị để mở khóa.
             </p>
           </div>
 
@@ -366,7 +366,7 @@ export function QuanTriPortalClient({
           </form>
 
           <p className="mt-5 text-center text-[11px] text-slate-400">
-            Dữ liệu đồng bộ từ hệ thống Quản trị Drive &amp; Kế toán KHOATOM
+            Dữ liệu đồng bộ từ hệ thống Quản trị Drive
           </p>
         </div>
       </section>
