@@ -66,7 +66,7 @@ export function HeroSolarShowcase() {
                 fill
                 priority={i === 0}
                 sizes="(max-width: 1024px) 100vw, 45vw"
-                className="animate-ken-burns object-cover"
+                className="object-cover transition-transform duration-700 group-hover:scale-[1.02]"
               />
             </div>
           ))}
@@ -134,26 +134,6 @@ export function HeroSolarShowcase() {
                 <ArrowRight className="h-3 w-3" aria-hidden />
               </Link>
             </div>
-          </div>
-
-          <div className="mt-2.5 flex flex-wrap gap-1 border-t border-slate-100 pt-2">
-            {HERO_SOLAR_MODELS.map((m, i) => {
-              const isCurrent = i === index;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setIndex(i)}
-                  className={`cursor-pointer rounded-lg px-2 py-1 text-[10px] font-bold transition ${
-                    isCurrent
-                      ? "bg-khoatom-blue text-white shadow-xs"
-                      : "bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-khoatom-blue"
-                  }`}
-                >
-                  {m.shortLabel}
-                </button>
-              );
-            })}
           </div>
         </div>
       </div>

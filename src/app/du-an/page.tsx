@@ -21,7 +21,7 @@ import { Footer } from "@/components/Footer";
 import { FloatingContact } from "@/components/FloatingContact";
 import { ProjectsShowcase } from "@/components/ProjectsShowcase";
 import { RooftopLumentreeShowcase } from "@/components/RooftopLumentreeShowcase";
-import { ScenicBackdrop, VerticalScenicStack } from "@/components/ScenicBackdrop";
+import { ScenicBackdrop } from "@/components/ScenicBackdrop";
 import { getSiteData } from "@/lib/data";
 import {
   INSTALLED_ROOFTOP_SYSTEMS,
@@ -198,30 +198,24 @@ export default async function ProjectsUnifiedPage() {
           </div>
         </section>
 
-        {/* Dải ảnh nền full-HD nối tiếp xuyên suốt khi cuộn trang Dự án */}
-        <div className="relative overflow-hidden bg-slate-950">
-          <VerticalScenicStack
-            presets={["hsnlKhoatom", "tabProjects", "projectsPage", "builderPage"]}
-          />
-          <div className="relative z-10">
-            {/* 1. Danh mục Dự án tiêu biểu & Thư viện ảnh tràn viền hợp nhất */}
-            <ProjectsShowcase
-              projects={data.projects}
-              brandName={s?.brandName || "KHOATOM"}
-              phone={s?.phone1 || "0856 264 686"}
-            />
+        {/* 1. Danh mục Dự án tiêu biểu & Thư viện ảnh tràn viền hợp nhất */}
+        <ProjectsShowcase
+          projects={data.projects}
+          brandName={s?.brandName || "KHOATOM"}
+          phone={s?.phone1 || "0856 264 686"}
+        />
 
-            {/* 2. Hệ thống Áp mái đã lắp đặt & Giám sát trực quan chuẩn Lumentree */}
-            <RooftopLumentreeShowcase />
+        {/* 2. Hệ thống Áp mái đã lắp đặt & Giám sát trực quan chuẩn Lumentree */}
+        <RooftopLumentreeShowcase />
 
-            {/* 3. Thư viện Video quay thực tế công trình KHOATOM */}
-            <section
-              id="video-thuc-te"
-              aria-labelledby="video-gallery-heading"
-              className="scroll-mt-24 border-t border-white/20 bg-transparent py-14"
-            >
-              <div className="mx-auto max-w-7xl px-4">
-                <div className="mb-10 rounded-3xl border border-white/75 bg-white/90 p-6 text-center shadow-lg backdrop-blur-md">
+        {/* 3. Thư viện Video quay thực tế công trình KHOATOM */}
+        <section
+          id="video-thuc-te"
+          aria-labelledby="video-gallery-heading"
+          className="scroll-mt-24 border-t border-slate-200 bg-white py-14"
+        >
+          <div className="mx-auto max-w-7xl px-4">
+            <div className="mb-10 text-center">
               <span className="section-eyebrow">
                 <Film className="h-3.5 w-3.5" aria-hidden />
                 Video hiện trường &amp; Flycam thực tế
@@ -272,10 +266,10 @@ export default async function ProjectsUnifiedPage() {
         <section
           id="ban-ve-3d"
           aria-labelledby="tdc-sketchup-heading"
-          className="scroll-mt-24 border-t border-white/20 bg-transparent py-14"
+          className="scroll-mt-24 border-t border-slate-200 bg-slate-50/70 py-14"
         >
           <div className="mx-auto max-w-7xl px-4">
-            <div className="mb-10 rounded-3xl border border-white/75 bg-white/90 p-6 text-center shadow-lg backdrop-blur-md">
+            <div className="mb-10 text-center">
               <span className="section-eyebrow">
                 <Box className="h-3.5 w-3.5" aria-hidden />
                 Hồ sơ thiết kế 3D SketchUp &amp; Thi công KHOATOM – Đối tác chiến lược TDC
@@ -329,10 +323,10 @@ export default async function ProjectsUnifiedPage() {
         <section
           id="huong-dan-lumentree"
           aria-labelledby="lumentree-guide-heading"
-          className="scroll-mt-24 border-t border-white/20 bg-transparent py-16"
+          className="scroll-mt-24 border-t border-slate-200 bg-white py-16"
         >
           <div className="mx-auto max-w-6xl px-4">
-            <div className="mb-10 rounded-3xl border border-white/75 bg-white/90 p-6 text-center shadow-lg backdrop-blur-md">
+            <div className="mb-10 text-center">
               <span className="section-eyebrow">Hướng dẫn cho chủ đầu tư</span>
               <h2 id="lumentree-guide-heading" className="section-title">
                 3 bước xem thông số thời gian thực trên Lumentree.app
@@ -383,8 +377,6 @@ export default async function ProjectsUnifiedPage() {
             </div>
           </div>
         </section>
-          </div>
-        </div>
       </main>
 
       {s && (

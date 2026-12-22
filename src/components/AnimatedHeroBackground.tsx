@@ -6,8 +6,15 @@ export function AnimatedHeroBackground() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 overflow-hidden select-none"
     >
-      {/* Hình/Video nền sắc nét Điện mặt trời - Điện gió - Quê hương chuyển động mượt kiểu PECC2 */}
-      <ScenicBackdrop preset="homeHero" tone="light" scrim="light-left" opacityClass="opacity-90" priority />
+      {/* Hình nền sắc nét Điện mặt trời - Điện gió - Quê hương zoom mượt không giật khung video */}
+      <ScenicBackdrop
+        preset="homeHero"
+        tone="light"
+        scrim="light-left"
+        opacityClass="opacity-90"
+        priority
+        disableVideo
+      />
 
       {/* Lưới kỹ thuật năng lượng tinh tế */}
       <div

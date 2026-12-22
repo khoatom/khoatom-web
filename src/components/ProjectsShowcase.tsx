@@ -288,7 +288,7 @@ export function ProjectsShowcase({
     >
       {/* Tiêu đề & bộ lọc đặt trên thẻ mờ nhẹ nổi trên ảnh nền sắc nét */}
       <div className="mx-auto max-w-7xl px-3 sm:px-6">
-        <div className="rounded-3xl border border-white/75 bg-white/90 p-5 shadow-xl backdrop-blur-md sm:p-7">
+        <div className="rounded-3xl border border-slate-200/80 bg-white/95 p-5 shadow-lg backdrop-blur-md sm:p-7">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <div className="inline-flex flex-wrap items-center gap-2 rounded-full bg-khoatom-blue/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-khoatom-blue">

@@ -5,6 +5,7 @@ export type ScenicScrimMode =
   | "pecc2-left"
   | "pecc2-bottom"
   | "light-left"
+  | "light-balanced"
   | "vertical-stream";
 
 /**
@@ -18,6 +19,7 @@ export function ScenicBackdrop({
   blurClass = "",
   opacityClass,
   priority = false,
+  disableVideo = false,
 }: {
   preset: ScenicBackgroundKey;
   tone?: "light" | "dark";
@@ -25,6 +27,7 @@ export function ScenicBackdrop({
   blurClass?: string;
   opacityClass?: string;
   priority?: boolean;
+  disableVideo?: boolean;
 }) {
   const cfg = SCENIC_BACKGROUNDS[preset];
   const imgOpacity = opacityClass || "opacity-100";
@@ -45,7 +48,7 @@ export function ScenicBackdrop({
         sizes="100vw"
         className={`animate-pecc2-kenburns object-cover transition-opacity duration-700 ${blurClass} ${imgOpacity}`}
       />
-      {"videoSrc" in cfg && cfg.videoSrc && (
+      {!disableVideo && "videoSrc" in cfg && cfg.videoSrc && (
         <video
           src={cfg.videoSrc}
           poster={cfg.imageSrc}
@@ -82,6 +85,15 @@ export function ScenicBackdrop({
           style={{
             background:
               "linear-gradient(90deg, rgba(255, 255, 255, 0.90) 0%, rgba(255, 255, 255, 0.62) 45%, rgba(255, 255, 255, 0.06) 100%)",
+          }}
+        />
+      )}
+      {resolvedScrim === "light-balanced" && (
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.72) 55%, rgba(255, 255, 255, 0.86) 100%)",
           }}
         />
       )}

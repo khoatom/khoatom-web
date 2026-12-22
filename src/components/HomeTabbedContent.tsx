@@ -8,11 +8,18 @@ import type { ScenicBackgroundKey } from "@/lib/scenic-backgrounds";
 
 export type HomeTabKey = "linh-vuc" | "du-an" | "bao-tri" | "lien-he";
 
+const TAB_BACKDROP_MAP: Record<HomeTabKey, ScenicBackgroundKey> = {
+  "linh-vuc": "tabSectors",
+  "du-an": "tabProjects",
+  "bao-tri": "tabProcess",
+  "lien-he": "tabContact",
+};
+
 const TAB_STACK_MAP: Record<HomeTabKey, ScenicBackgroundKey[]> = {
   "linh-vuc": ["tabSectors", "tabProjects", "hsnlKhoatom", "hsnlTdc"],
-  "du-an": ["projectsPage", "tabProjects", "tabProcess", "quanTriPortal"],
+  "du-an": ["tabProjects"],
   "bao-tri": ["tabProcess", "pricingPage", "quanTriPortal"],
-  "lien-he": ["tabContact", "builderPage"],
+  "lien-he": ["tabContact"],
 };
 
 const TABS: { key: HomeTabKey; label: string; shortLabel: string; icon: typeof Layers }[] = [
@@ -84,10 +91,10 @@ export function HomeTabbedContent({
       <div className="relative overflow-hidden border-b border-slate-200 bg-[#081536] py-10 text-white">
         <ScenicBackdrop
           key={activeTab}
-          preset={TAB_STACK_MAP[activeTab][0]}
+          preset={TAB_BACKDROP_MAP[activeTab]}
           tone="dark"
           scrim="pecc2-bottom"
-          opacityClass="opacity-100"
+          opacityClass="opacity-95"
         />
         <div className="relative mx-auto max-w-7xl px-4">
           <div key={`hdr-${activeTab}`} className="mb-6 text-center animate-pecc2-slide-right">
@@ -158,12 +165,27 @@ export function HomeTabbedContent({
         </div>
       </div>
 
-      {/* Chỉ hiển thị nội dung của tab đang chọn với hiệu ứng trượt & dải nền nối tiếp khi cuộn dọc */}
-      <div role="tabpanel" className="relative min-h-[540px] overflow-hidden bg-slate-950">
-        <VerticalScenicStack
-          key={`panel-${activeTab}`}
-          presets={TAB_STACK_MAP[activeTab]}
-        />
+      {/* Tab Dự án & Liên hệ dùng nền sáng dịu phiên bản trước; Tab Lĩnh vực & Quy trình dùng dải nền nối tiếp */}
+      <div
+        role="tabpanel"
+        className={`relative min-h-[420px] overflow-hidden ${
+          activeTab === "du-an" || activeTab === "lien-he" ? "" : "bg-slate-950"
+        }`}
+      >
+        {activeTab === "du-an" || activeTab === "lien-he" ? (
+          <ScenicBackdrop
+            key={`panel-${activeTab}`}
+            preset={TAB_BACKDROP_MAP[activeTab]}
+            tone="light"
+            scrim="light-balanced"
+            opacityClass="opacity-35"
+          />
+        ) : (
+          <VerticalScenicStack
+            key={`panel-${activeTab}`}
+            presets={TAB_STACK_MAP[activeTab]}
+          />
+        )}
         <div key={`content-${activeTab}`} className="relative z-10 animate-tab-reveal">
           {activeTab === "linh-vuc" && sectorsTab}
           {activeTab === "du-an" && projectsTab}

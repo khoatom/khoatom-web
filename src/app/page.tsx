@@ -377,9 +377,9 @@ export default async function HomePage() {
 
   const aboutContactTab = (
     <>
-      <section aria-labelledby="contact-heading" className="bg-transparent py-14">
+      <section aria-labelledby="contact-heading" className="bg-white/80 py-14">
         <div className="mx-auto max-w-7xl px-4">
-          <div className="mb-8 rounded-3xl border border-white/75 bg-white/90 p-6 text-center shadow-lg backdrop-blur-md">
+          <div className="mb-8 text-center">
             <span className="section-eyebrow">Khảo sát &amp; tư vấn miễn phí</span>
             <h2 id="contact-heading" className="section-title">
               Liên hệ đội ngũ kỹ sư {s.brandName}

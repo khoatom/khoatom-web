@@ -93,14 +93,12 @@ details.faq-item[open] .faq-chevron {
 }
 
 @keyframes ken-burns-slow {
-  0% {
-    transform: scale(1) translate3d(0, 0, 0);
+  0%,
+  100% {
+    transform: scale(1) translateZ(0);
   }
   50% {
-    transform: scale(1.07) translate3d(-1%, -1%, 0);
-  }
-  100% {
-    transform: scale(1) translate3d(0, 0, 0);
+    transform: scale(1.035) translateZ(0);
   }
 }
 
@@ -161,10 +159,10 @@ details.faq-item[open] .faq-chevron {
 
 @keyframes pecc2-kenburns {
   0% {
-    transform: scale(1) translate3d(0, 0, 0);
+    transform: scale(1) translateZ(0);
   }
   100% {
-    transform: scale(1.14) translate3d(-1%, -0.5%, 0);
+    transform: scale(1.055) translateZ(0);
   }
 }
 
@@ -216,7 +214,9 @@ details.faq-item[open] .faq-chevron {
 }
 
 .animate-ken-burns {
-  animation: ken-burns-slow 24s ease-in-out infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  animation: ken-burns-slow 32s ease-in-out infinite;
 }
 
 .animate-pulse-beacon {
@@ -245,11 +245,14 @@ details.faq-item[open] .faq-chevron {
 }
 
 .animate-blob-drift {
-  animation: blob-drift 16s ease-in-out infinite;
+  will-change: transform;
+  animation: blob-drift 26s ease-in-out infinite;
 }
 
 .animate-pecc2-kenburns {
-  animation: pecc2-kenburns 20s linear infinite alternate;
+  will-change: transform;
+  backface-visibility: hidden;
+  animation: pecc2-kenburns 32s ease-in-out infinite alternate;
 }
 
 .animate-pecc2-slide-right {
