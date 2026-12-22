@@ -268,9 +268,9 @@ export default async function HomePage() {
   const sectorsTab = (
     <>
       <EnergySectorsSection />
-      <section aria-labelledby="services-heading" className="bg-transparent py-14 lg:py-16">
+      <section aria-labelledby="services-heading" className="bg-white py-14 lg:py-16">
         <div className="mx-auto max-w-7xl px-4">
-          <div className="mb-10 rounded-3xl border border-white/75 bg-white/90 p-6 text-center shadow-lg backdrop-blur-md">
+          <div className="mb-10 text-center">
             <span className="section-eyebrow">Giải pháp trọn gói</span>
             <h2 id="services-heading" className="section-title">
               Dịch vụ điện mặt trời &amp; kỹ thuật của {s.brandName}
@@ -341,9 +341,9 @@ export default async function HomePage() {
   const processFaqTab = (
     <>
       <ProcessSection steps={data.processSteps} />
-      <section aria-labelledby="faq-heading" className="border-t border-white/20 bg-transparent py-14 lg:py-16">
+      <section aria-labelledby="faq-heading" className="border-t border-slate-100 bg-slate-50/70 py-14 lg:py-16">
         <div className="mx-auto max-w-4xl px-4">
-          <div className="mb-8 rounded-3xl border border-white/75 bg-white/90 p-6 text-center shadow-lg backdrop-blur-md">
+          <div className="mb-8 text-center">
             <span className="section-eyebrow">Giải đáp kỹ thuật &amp; đầu tư</span>
             <h2 id="faq-heading" className="section-title">
               Câu hỏi thường gặp về điện mặt trời tại Khánh Hòa
@@ -377,7 +377,7 @@ export default async function HomePage() {
 
   const aboutContactTab = (
     <>
-      <section aria-labelledby="contact-heading" className="bg-white/80 py-14">
+      <section aria-labelledby="contact-heading" className="bg-white py-14">
         <div className="mx-auto max-w-7xl px-4">
           <div className="mb-8 text-center">
             <span className="section-eyebrow">Khảo sát &amp; tư vấn miễn phí</span>

@@ -1,20 +1,9 @@
-import { ScenicBackdrop } from "@/components/ScenicBackdrop";
-
 export function AnimatedHeroBackground() {
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 overflow-hidden select-none"
     >
-      {/* Hình nền sắc nét Điện mặt trời - Điện gió - Quê hương zoom mượt không giật khung video */}
-      <ScenicBackdrop
-        preset="homeHero"
-        tone="light"
-        scrim="light-left"
-        opacityClass="opacity-90"
-        priority
-        disableVideo
-      />
 
       {/* Lưới kỹ thuật năng lượng tinh tế */}
       <div

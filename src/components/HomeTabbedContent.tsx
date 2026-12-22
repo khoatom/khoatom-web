@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Building2, FileCheck2, FolderKanban, HelpCircle, Layers, Lock, PhoneCall } from "lucide-react";
-import { ScenicBackdrop, VerticalScenicStack } from "@/components/ScenicBackdrop";
+import { ScenicBackdrop } from "@/components/ScenicBackdrop";
 import type { ScenicBackgroundKey } from "@/lib/scenic-backgrounds";
 
 export type HomeTabKey = "linh-vuc" | "du-an" | "bao-tri" | "lien-he";
@@ -13,13 +13,6 @@ const TAB_BACKDROP_MAP: Record<HomeTabKey, ScenicBackgroundKey> = {
   "du-an": "tabProjects",
   "bao-tri": "tabProcess",
   "lien-he": "tabContact",
-};
-
-const TAB_STACK_MAP: Record<HomeTabKey, ScenicBackgroundKey[]> = {
-  "linh-vuc": ["tabSectors", "tabProjects", "hsnlKhoatom", "hsnlTdc"],
-  "du-an": ["tabProjects"],
-  "bao-tri": ["tabProcess", "pricingPage", "quanTriPortal"],
-  "lien-he": ["tabContact"],
 };
 
 const TABS: { key: HomeTabKey; label: string; shortLabel: string; icon: typeof Layers }[] = [
@@ -165,28 +158,9 @@ export function HomeTabbedContent({
         </div>
       </div>
 
-      {/* Tab Dự án & Liên hệ dùng nền sáng dịu phiên bản trước; Tab Lĩnh vực & Quy trình dùng dải nền nối tiếp */}
-      <div
-        role="tabpanel"
-        className={`relative min-h-[420px] overflow-x-clip ${
-          activeTab === "du-an" || activeTab === "lien-he" ? "" : "bg-slate-950"
-        }`}
-      >
-        {activeTab === "du-an" || activeTab === "lien-he" ? (
-          <ScenicBackdrop
-            key={`panel-${activeTab}`}
-            preset={TAB_BACKDROP_MAP[activeTab]}
-            tone="light"
-            scrim="light-balanced"
-            opacityClass="opacity-35"
-          />
-        ) : (
-          <VerticalScenicStack
-            key={`panel-${activeTab}`}
-            presets={TAB_STACK_MAP[activeTab]}
-          />
-        )}
-        <div key={`content-${activeTab}`} className="relative z-10 animate-tab-reveal">
+      {/* Nội dung từng tab hiển thị trên nền sáng sạch; giữ ảnh nền duy nhất ở dải chọn danh mục phía trên */}
+      <div role="tabpanel" className="min-h-[420px] overflow-x-clip bg-white">
+        <div key={`content-${activeTab}`} className="animate-tab-reveal">
           {activeTab === "linh-vuc" && sectorsTab}
           {activeTab === "du-an" && projectsTab}
           {activeTab === "bao-tri" && processFaqTab}
