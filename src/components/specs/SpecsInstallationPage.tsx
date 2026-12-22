@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { NavItem, SiteSettings, SpecSection, SpecTableRow } from "@prisma/client";
 import { SpecRegisterForm } from "@/components/SpecRegisterForm";
+import { TechnicalServicesHub } from "@/components/TechnicalServicesHub";
 
 function parseSpecItems(items: string): string[] {
   try {
@@ -340,6 +341,7 @@ export function SpecsInstallationPage({
               <SpecRegisterForm settings={settings} />
             </aside>
           </div>
+          <TechnicalServicesHub />
         </div>
       </section>
 

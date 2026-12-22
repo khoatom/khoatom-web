@@ -8,11 +8,9 @@ import {
   Calculator,
   ChevronLeft,
   ChevronRight,
-  Film,
   Images,
   MapPin,
   Phone,
-  Play,
   Sparkles,
   X,
   Zap,
@@ -36,7 +34,7 @@ function UnifiedProjectCard({
   cardIndex: number;
   isFeatured: boolean;
   isPausedGlobally: boolean;
-  onOpenModal: (project: UnifiedProject, slideIdx: number, mode: "image" | "video") => void;
+  onOpenModal: (project: UnifiedProject, slideIdx: number) => void;
 }) {
   const [slideIdx, setSlideIdx] = useState(0);
   const [hovered, setHovered] = useState(false);
@@ -60,11 +58,55 @@ function UnifiedProjectCard({
     setSlideIdx((prev) => (prev + delta + totalSlides) % totalSlides);
   };
 
+  if (project.videoUrl) {
+    return (
+      <article className="overflow-hidden rounded-none bg-slate-950 text-white shadow-2xl ring-1 ring-white/10 sm:rounded-2xl">
+        <div className="relative aspect-video w-full bg-black">
+          <video
+            src={project.videoUrl}
+            poster={project.images[0]?.url}
+            controls
+            playsInline
+            preload="metadata"
+            className="h-full w-full object-contain"
+          />
+        </div>
+        <div className="flex flex-col gap-2 p-4 sm:p-6">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-0.5 font-bold text-white">
+              <Sparkles className="h-3 w-3 text-amber-300" />
+              {project.categoryLabel}
+            </span>
+            {project.capacity && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-khoatom-green/90 px-3 py-0.5 font-bold text-white">
+                <Zap className="h-3 w-3" />
+                {project.capacity}
+              </span>
+            )}
+            <span className="rounded-full bg-red-600/90 px-2.5 py-0.5 font-bold text-white">
+              Video KHOATOM
+            </span>
+            {project.location && (
+              <span className="inline-flex items-center gap-1 text-sky-200">
+                <MapPin className="h-3.5 w-3.5 text-amber-300" />
+                {project.location}
+              </span>
+            )}
+          </div>
+          <h3 className="text-lg font-black leading-snug text-white sm:text-xl lg:text-2xl">
+            {project.title}
+          </h3>
+          <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">{project.scope}</p>
+        </div>
+      </article>
+    );
+  }
+
   return (
     <article
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      onClick={() => onOpenModal(project, safeSlideIdx, "image")}
+      onClick={() => onOpenModal(project, safeSlideIdx)}
       className={`group relative cursor-pointer overflow-hidden rounded-none bg-slate-950 shadow-2xl transition-shadow duration-300 hover:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65)] sm:rounded-2xl ${
         isFeatured
           ? "min-h-[360px] sm:min-h-[450px] lg:min-h-[520px]"
@@ -115,19 +157,6 @@ function UnifiedProjectCard({
         </div>
 
         <div className="flex items-center gap-2">
-          {project.videoUrl && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenModal(project, safeSlideIdx, "video");
-              }}
-              className="inline-flex items-center gap-1 rounded-full bg-red-600/95 px-3 py-1 text-[11px] font-bold text-white shadow-md transition hover:bg-red-500"
-            >
-              <Play className="h-3 w-3 fill-white" />
-              Video
-            </button>
-          )}
           <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-slate-950/65 px-2.5 py-1 text-[11px] font-semibold text-white/95 backdrop-blur-md">
             <Images className="h-3 w-3 text-sky-300" />
             {safeSlideIdx + 1}/{totalSlides}
@@ -231,12 +260,11 @@ export function ProjectsShowcase({
   const [activeCat, setActiveCat] = useState<ProjectCategoryKey>("nmdmt");
   const [selectedProject, setSelectedProject] = useState<UnifiedProject | null>(null);
   const [modalSlideIdx, setModalSlideIdx] = useState(0);
-  const [modalMode, setModalMode] = useState<"image" | "video">("image");
 
-  const filtered = useMemo(() => {
-    if (activeCat === "video") return unifiedProjects.filter((p) => Boolean(p.videoUrl));
-    return unifiedProjects.filter((p) => p.category === activeCat);
-  }, [unifiedProjects, activeCat]);
+  const filtered = useMemo(
+    () => unifiedProjects.filter((p) => p.category === activeCat),
+    [unifiedProjects, activeCat]
+  );
 
   const categoryCounts = useMemo(() => {
     const map: Record<ProjectCategoryKey, number> = {
@@ -248,11 +276,9 @@ export function ProjectsShowcase({
       muoi: 0,
       om: 0,
       kstk: 0,
-      video: 0,
     };
     for (const item of unifiedProjects) {
       map[item.category] = (map[item.category] ?? 0) + 1;
-      if (item.videoUrl) map.video += 1;
     }
     return map;
   }, [unifiedProjects]);
@@ -267,9 +293,9 @@ export function ProjectsShowcase({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setSelectedProject(null);
-      } else if (e.key === "ArrowRight" && modalMode === "image") {
+      } else if (e.key === "ArrowRight") {
         setModalSlideIdx((prev) => (prev + 1) % selectedProject.images.length);
-      } else if (e.key === "ArrowLeft" && modalMode === "image") {
+      } else if (e.key === "ArrowLeft") {
         setModalSlideIdx(
           (prev) => (prev - 1 + selectedProject.images.length) % selectedProject.images.length
         );
@@ -277,12 +303,11 @@ export function ProjectsShowcase({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedProject, modalMode]);
+  }, [selectedProject]);
 
-  const openModal = (project: UnifiedProject, slideIdx: number, mode: "image" | "video") => {
+  const openModal = (project: UnifiedProject, slideIdx: number) => {
     setSelectedProject(project);
     setModalSlideIdx(slideIdx);
-    setModalMode(mode);
   };
 
   return (
@@ -306,9 +331,9 @@ export function ProjectsShowcase({
             Công trình thực tế &amp; Hình ảnh thi công KHOATOM
           </h2>
           <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600">
-            Chọn nhóm phân loại cố định ở cột bên trái để chuyển nhanh giữa các chuyên ngành hoặc xem{" "}
-            <strong>Video Flycam gắn logo KHOATOM</strong>; mỗi công trình xếp thành 1 ngăn riêng đổ dọc,
-            trình chiếu 2–5 ảnh thực tế tràn viền.
+            Chọn nhóm phân loại cố định ở cột bên trái để chuyển nhanh giữa 8 chuyên ngành; mỗi công
+            trình có video sẽ phát trực tiếp 1 khung video chuẩn logo KHOATOM, còn dự án hình ảnh trình
+            chiếu 2–5 ảnh thực tế không trùng lặp.
           </p>
         </div>
       </div>
@@ -350,18 +375,11 @@ export function ProjectsShowcase({
                   }}
                   className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition sm:text-[13px] ${
                     active
-                      ? c.key === "video"
-                        ? "bg-red-600 text-white shadow-md shadow-red-600/25"
-                        : "bg-khoatom-blue text-white shadow-md shadow-khoatom-blue/25"
-                      : c.key === "video"
-                        ? "border border-red-200 bg-red-50/70 text-red-700 hover:bg-red-100/80"
-                        : "border border-slate-200/80 bg-slate-50/70 text-slate-700 hover:border-khoatom-blue/40 hover:bg-blue-50/60 hover:text-khoatom-blue"
+                      ? "bg-khoatom-blue text-white shadow-md shadow-khoatom-blue/25"
+                      : "border border-slate-200/80 bg-slate-50/70 text-slate-700 hover:border-khoatom-blue/40 hover:bg-blue-50/60 hover:text-khoatom-blue"
                   }`}
                 >
-                  <span className="flex items-center gap-1.5 truncate">
-                    {c.key === "video" && <Film className="h-3.5 w-3.5 shrink-0" />}
-                    <span className="truncate">{c.label}</span>
-                  </span>
+                  <span className="truncate">{c.label}</span>
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
                       active ? "bg-white/20 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200/80"
@@ -385,69 +403,16 @@ export function ProjectsShowcase({
 
         {/* Mỗi dự án là 1 ngăn độc lập đổ dọc xuống (1 cột duy nhất) */}
         <div className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6">
-          {activeCat === "video"
-            ? filtered.map((project) => (
-                <article
-                  key={`vid-${project.id}`}
-                  className="overflow-hidden rounded-none bg-slate-950 text-white shadow-2xl ring-1 ring-white/10 sm:rounded-2xl"
-                >
-                  <div className="relative aspect-video w-full bg-black">
-                    <video
-                      src={project.videoUrl || ""}
-                      poster={project.images[0]?.url}
-                      controls
-                      playsInline
-                      preload="metadata"
-                      className="h-full w-full object-contain"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-                    <div className="max-w-3xl">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="rounded-full bg-red-600/90 px-2.5 py-0.5 font-bold text-white">
-                          Video KHOATOM
-                        </span>
-                        <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-semibold text-sky-200">
-                          {project.categoryLabel}
-                        </span>
-                        {project.capacity && (
-                          <span className="rounded-full bg-khoatom-green/90 px-2.5 py-0.5 font-bold text-white">
-                            {project.capacity}
-                          </span>
-                        )}
-                        {project.location && (
-                          <span className="inline-flex items-center gap-1 text-amber-300">
-                            <MapPin className="h-3.5 w-3.5" />
-                            {project.location}
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="mt-2 text-lg font-black text-white sm:text-xl">{project.title}</h3>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-300 sm:text-sm">
-                        {project.scope}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openModal(project, 0, "image")}
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold text-white transition hover:bg-white hover:text-khoatom-blue sm:self-center"
-                    >
-                      <Images className="h-3.5 w-3.5" />
-                      Xem album ({project.images.length} ảnh)
-                    </button>
-                  </div>
-                </article>
-              ))
-            : filtered.map((project, idx) => (
-                <UnifiedProjectCard
-                  key={project.id}
-                  project={project}
-                  cardIndex={idx}
-                  isFeatured={idx === 0}
-                  isPausedGlobally={Boolean(selectedProject)}
-                  onOpenModal={openModal}
-                />
-              ))}
+          {filtered.map((project, idx) => (
+            <UnifiedProjectCard
+              key={project.id}
+              project={project}
+              cardIndex={idx}
+              isFeatured={idx === 0}
+              isPausedGlobally={Boolean(selectedProject)}
+              onOpenModal={openModal}
+            />
+          ))}
         </div>
       </div>
 
@@ -483,30 +448,6 @@ export function ProjectsShowcase({
               </div>
 
               <div className="flex items-center gap-2">
-                {selectedProject.videoUrl && (
-                  <div className="inline-flex rounded-full bg-white/10 p-0.5 text-xs font-semibold">
-                    <button
-                      type="button"
-                      onClick={() => setModalMode("image")}
-                      className={`rounded-full px-3 py-1 transition ${
-                        modalMode === "image" ? "bg-white text-slate-900" : "text-white/80 hover:text-white"
-                      }`}
-                    >
-                      Album ảnh ({selectedProject.images.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setModalMode("video")}
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition ${
-                        modalMode === "video" ? "bg-red-500 text-white" : "text-white/80 hover:text-white"
-                      }`}
-                    >
-                      <Film className="h-3 w-3" />
-                      Video
-                    </button>
-                  </div>
-                )}
-
                 <button
                   type="button"
                   aria-label="Đóng cửa sổ"
@@ -520,70 +461,60 @@ export function ProjectsShowcase({
 
             {/* Khung trình chiếu chính */}
             <div className="relative aspect-[16/9] max-h-[62vh] w-full bg-black">
-              {modalMode === "video" && selectedProject.videoUrl ? (
-                <video
-                  src={selectedProject.videoUrl}
-                  controls
-                  autoPlay
-                  playsInline
-                  className="h-full w-full object-contain"
+              <>
+                <Image
+                  src={selectedProject.images[modalSlideIdx]?.url || selectedProject.images[0].url}
+                  alt={`${selectedProject.title} — ${
+                    selectedProject.images[modalSlideIdx]?.caption || ""
+                  }`}
+                  fill
+                  sizes="95vw"
+                  className="object-contain"
                 />
-              ) : (
-                <>
-                  <Image
-                    src={selectedProject.images[modalSlideIdx]?.url || selectedProject.images[0].url}
-                    alt={`${selectedProject.title} — ${
-                      selectedProject.images[modalSlideIdx]?.caption || ""
-                    }`}
-                    fill
-                    sizes="95vw"
-                    className="object-contain"
-                  />
 
-                  {selectedProject.images.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        aria-label="Ảnh trước"
-                        onClick={() =>
-                          setModalSlideIdx(
-                            (prev) =>
-                              (prev - 1 + selectedProject.images.length) %
-                              selectedProject.images.length
-                          )
-                        }
-                        className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/75 text-white ring-1 ring-white/25 transition hover:bg-slate-800"
-                      >
-                        <ChevronLeft className="h-6 w-6" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Ảnh tiếp theo"
-                        onClick={() =>
-                          setModalSlideIdx((prev) => (prev + 1) % selectedProject.images.length)
-                        }
-                        className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/75 text-white ring-1 ring-white/25 transition hover:bg-slate-800"
-                      >
-                        <ChevronRight className="h-6 w-6" />
-                      </button>
-                    </>
-                  )}
+                {selectedProject.images.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Ảnh trước"
+                      onClick={() =>
+                        setModalSlideIdx(
+                          (prev) =>
+                            (prev - 1 + selectedProject.images.length) %
+                            selectedProject.images.length
+                        )
+                      }
+                      className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/75 text-white ring-1 ring-white/25 transition hover:bg-slate-800"
+                    >
+                      <ChevronLeft className="h-6 w-6" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Ảnh tiếp theo"
+                      onClick={() =>
+                        setModalSlideIdx((prev) => (prev + 1) % selectedProject.images.length)
+                      }
+                      className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/75 text-white ring-1 ring-white/25 transition hover:bg-slate-800"
+                    >
+                      <ChevronRight className="h-6 w-6" />
+                    </button>
+                  </>
+                )}
 
-                  <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-950/80 px-4 py-2 text-xs text-white backdrop-blur-md">
-                    <span className="font-medium">
-                      {selectedProject.images[modalSlideIdx]?.caption}
-                    </span>
-                    <span className="font-bold text-amber-300">
-                      {modalSlideIdx + 1} / {selectedProject.images.length}
-                    </span>
-                  </div>
-                </>
-              )}
+                <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-950/80 px-4 py-2 text-xs text-white backdrop-blur-md">
+                  <span className="font-medium">
+                    {selectedProject.images[modalSlideIdx]?.caption}
+                  </span>
+                  <span className="font-bold text-amber-300">
+                    {modalSlideIdx + 1} / {selectedProject.images.length}
+                  </span>
+                </div>
+              </>
             </div>
 
             {/* Thanh thumbnail tất cả ảnh + CTA liên hệ */}
             <div className="flex flex-col gap-3 border-t border-white/10 bg-slate-900 px-4 py-3.5 text-white sm:px-6">
-              {selectedProject.images.length > 1 && modalMode === "image" && (
+              {selectedProject.images.length > 1 && (
                 <div className="flex gap-2 overflow-x-auto pb-1">
                   {selectedProject.images.map((img, idx) => (
                     <button

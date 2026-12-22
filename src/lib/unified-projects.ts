@@ -8,8 +8,7 @@ export type ProjectCategoryKey =
   | "dvsc"
   | "muoi"
   | "om"
-  | "kstk"
-  | "video";
+  | "kstk";
 
 export interface ProjectSlideImage {
   url: string;
@@ -19,7 +18,7 @@ export interface ProjectSlideImage {
 export interface UnifiedProject {
   id: string;
   title: string;
-  category: Exclude<ProjectCategoryKey, "video">;
+  category: ProjectCategoryKey;
   categoryLabel: string;
   location: string;
   capacity: string;
@@ -38,7 +37,6 @@ export const PROJECT_CATEGORIES: { key: ProjectCategoryKey; label: string }[] = 
   { key: "muoi", label: "Cánh đồng muối" },
   { key: "om", label: "O&M (Vận hành & Bảo trì)" },
   { key: "kstk", label: "KSTK (Khảo sát & Thiết kế)" },
-  { key: "video", label: "Video Flycam KHOATOM" },
 ];
 
 const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
@@ -61,7 +59,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
       { url: "/images/projects/bim2-array-1.jpg", caption: "Hệ thống dãy tấm pin trải dài tại phân khu BIM 2" },
       { url: "/images/projects/bim2-tba-area.jpg", caption: "Khu vực trạm nâng áp và nhà điều hành kỹ thuật" },
       { url: "/images/tdc/tdc-bim2-lilama.jpg", caption: "Kỹ sư thi công kiểm tra, siết bu-lông khung giàn tấm pin" },
-      { url: "/images/projects/bim2-pdk.jpg", caption: "Nhà điều khiển Trạm Biến áp NMĐMT BIM 2 (BIMACRenewables)" },
+      { url: "/images/projects/bim2-corridor.jpg", caption: "Kỹ sư KHOATOM kiểm tra hành lang tuyến đường dây và khu vực BIM 2" },
     ],
   },
   {
@@ -93,11 +91,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
       "Kiểm tra, bảo dưỡng tuyến pin, phát quang hành lang và rà soát tiếp địa kết cấu tại Nhà máy Điện Mặt Trời Mỹ Sơn kèm quay Flycam giám sát.",
     videoUrl: "/videos/khoatom-farm-myson.mp4",
     images: [
-      { url: "/images/projects/myson-main.jpg", caption: "Hàng tấm pin sạch đẹp tại phân khu NMĐMT Mỹ Sơn" },
-      { url: "/images/projects/farmmyson-vid_1.jpg", caption: "Flycam toàn cảnh dãy pin trang trại Mỹ Sơn dưới nắng" },
-      { url: "/images/projects/farmmyson-vid_2.jpg", caption: "Tuyến kết cấu khung giàn thép và đường vận hành nội bộ" },
-      { url: "/images/projects/solar-my-son-field.jpg", caption: "Hệ thống khung giàn thép mạ kẽm và tuyến đường nội bộ" },
-      { url: "/images/projects/farmmyson-vid_3.jpg", caption: "Góc nhìn trên cao toàn khu trang trại Solar Mỹ Sơn" },
+      { url: "/images/projects/myson-main.jpg", caption: "Trang trại Solar NMĐMT Mỹ Sơn (Video Flycam KHOATOM)" },
     ],
   },
   {
@@ -145,7 +139,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
     videoUrl: null,
     images: [
       { url: "/images/projects/sonmy-31.jpg", caption: "Toàn cảnh Flycam cánh đồng pin và trạm nâng áp NMĐMT Sơn Mỹ 3.1" },
-      { url: "/images/sectors/sector-nmdmt.jpg", caption: "Kỹ sư KHOATOM kiểm tra tủ phân phối và thông số vận hành" },
+      { url: "/images/projects/bim2-adani-pano.jpg", caption: "Toàn cảnh cánh đồng pin công suất lớn & hệ thống phân khu" },
       { url: "/images/projects/bim2-substation.jpg", caption: "Sân phân phối trạm biến áp đấu nối lưới điện quốc gia" },
     ],
   },
@@ -181,10 +175,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
     featured: true,
     videoUrl: "/videos/tien-than.mp4",
     images: [
-      { url: "/images/projects/tienthan-vlxd-1.jpg", caption: "Flycam toàn cảnh mái kho VLXD Tiến Thân phủ kín pin mặt trời" },
-      { url: "/images/projects/tienthan-vid_1.jpg", caption: "Toàn tuyến mái tôn nhà kho và hệ thống pin 3 pha" },
-      { url: "/images/projects/tienthan-vid_2.jpg", caption: "Góc bay Flycam nghiệm thu kết cấu rail nhôm đồng bộ" },
-      { url: "/images/projects/rooftop-tien-than.jpg", caption: "Dàn tấm pin lắp đặt thẳng tuyến trên mái tôn công nghiệp" },
+      { url: "/images/projects/tienthan-vlxd-1.jpg", caption: "Flycam toàn cảnh mái kho VLXD Tiến Thân" },
     ],
   },
   {
@@ -198,10 +189,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
       "Thiết kế, thi công trọn gói dàn pin áp mái tôn xanh hộ gia đình & cơ sở Nhà Hà – Lái Dừa kèm quay Flycam bàn giao công trình.",
     videoUrl: "/videos/khoatom-lai-dua.mp4",
     images: [
-      { url: "/images/projects/nhaha-laidua-1.jpg", caption: "Cận cảnh bề mặt dàn pin áp mái Nhà Hà – Lái Dừa sáng bóng" },
-      { url: "/images/projects/laidua-vid_1.jpg", caption: "Flycam toàn cảnh khu vực đô thị & mái Solar Lái Dừa" },
-      { url: "/images/projects/laidua-vid_2.jpg", caption: "Góc nhìn trên cao cụm mái pin dân dụng khu Lái Dừa" },
-      { url: "/images/projects/laidua-vid_3.jpg", caption: "Tổng thể bố trí hướng nắng tối ưu tại công trình" },
+      { url: "/images/projects/nhaha-laidua-1.jpg", caption: "Flycam toàn cảnh Nhà Hà – Lái Dừa" },
     ],
   },
   {
@@ -215,10 +203,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
       "Phủ kín mái tôn khu nhà trọ Hà Huy Tập giúp giảm nhiệt mái trực tiếp và cấp điện cho hệ thống điều hòa các phòng.",
     videoUrl: "/videos/khoatom-ha-huy-tap.mp4",
     images: [
-      { url: "/images/projects/hahuytap-1.jpg", caption: "Flycam công trình hoàn thiện phủ kín toàn bộ mái Nhà trọ Hà Huy Tập" },
-      { url: "/images/projects/hahuytap-vid_1.jpg", caption: "Góc bay Flycam mặt trên hệ thống tấm pin song song" },
-      { url: "/images/projects/hahuytap-vid_2.jpg", caption: "Toàn cảnh mái khu trọ và đường dây đấu nối an toàn" },
-      { url: "/images/projects/hahuytap-vid_3.jpg", caption: "Bố trí dãy pin gọn gàng, tối đa hóa diện tích mái sử dụng" },
+      { url: "/images/projects/hahuytap-1.jpg", caption: "Flycam Nhà trọ Hà Huy Tập hoàn thiện" },
     ],
   },
   {
@@ -232,11 +217,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
       "Thiết kế lắp đặt hệ thống Solar Hybrid lưu trữ Lithium 10.24 kWh hướng biển Cà Ná, sử dụng vật tư inox/nhôm chống ăn mòn muối biển.",
     videoUrl: "/videos/chu-xuan-ca-na.mp4",
     images: [
-      { url: "/images/projects/chu-xuan-ca-na.jpg", caption: "Hệ thống khung giàn chắc chắn chống gió bão ven biển Nhà Chú Xuân" },
-      { url: "/images/projects/chuxuan-vid_1.jpg", caption: "Flycam mái nhà Chú Xuân và cụm mái lân cận ven biển" },
-      { url: "/images/projects/chuxuan-vid_2.jpg", caption: "Góc quay cận cảnh giàn tấm pin trên mái tôn xanh" },
-      { url: "/images/projects/chuxuan-vid_3.jpg", caption: "Bề mặt dàn pin Cà Ná vận hành ổn định 24/7" },
-      { url: "/images/projects/rooftop-cana-coastal.jpg", caption: "Công trình hoàn thiện sát bờ biển Cà Ná" },
+      { url: "/images/projects/chu-xuan-ca-na.jpg", caption: "Video Flycam Nhà Chú Xuân – Cà Ná" },
     ],
   },
   {
@@ -299,10 +280,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
       "Lắp đặt hệ thống điện mặt trời áp mái cho nhà phố đô thị 34 Lê Quang Đạo, tối ưu hóa tiết kiệm điện sinh hoạt bậc cao.",
     videoUrl: "/videos/khoatom-le-quang-dao.mp4",
     images: [
-      { url: "/images/projects/phanrang-1.jpg", caption: "Flycam khu dân cư đô thị và hệ áp mái 34 Lê Quang Đạo" },
-      { url: "/images/projects/lequangdao-vid_1.jpg", caption: "Góc quay Flycam trên cao toàn tuyến phố lắp Solar" },
-      { url: "/images/projects/lequangdao-vid_2.jpg", caption: "Mặt bằng mái tôn & bê tông lắp đặt dãy tấm pin thẳng tắp" },
-      { url: "/images/projects/lequangdao-vid_3.jpg", caption: "Nghiệm thu vận hành ổn định tại khu vực trung tâm" },
+      { url: "/images/projects/phanrang-1.jpg", caption: "Video Flycam Nhà phố 34 Lê Quang Đạo" },
     ],
   },
   {
@@ -316,10 +294,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
       "Thi công trọn gói hệ thống điện mặt trời gia đình nhà Anh Trung từ khâu khảo sát khung mái, lắp đặt tấm pin và bàn giao nghiệm thu Flycam.",
     videoUrl: "/videos/nha-anh-trung.mp4",
     images: [
-      { url: "/images/projects/antrung-vid_1.jpg", caption: "Mặt bằng khảo sát vị trí lắp đặt hệ thống nhà Anh Trung" },
-      { url: "/images/projects/antrung-vid_2.jpg", caption: "Góc thi công hoàn thiện kết cấu bảo vệ khu vực mái" },
-      { url: "/images/projects/antrung2-vid_1.jpg", caption: "Flycam toàn cảnh khuôn viên nhà Anh Trung từ trên cao" },
-      { url: "/images/projects/antrung2-vid_2.jpg", caption: "Hệ thống điện mặt trời hòa lưới bám tải vận hành ổn định" },
+      { url: "/images/projects/antrung2-vid_1.jpg", caption: "Video Flycam Nhà Anh Trung" },
     ],
   },
   {
@@ -333,9 +308,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
       "Cung cấp giải pháp năng lượng sạch cho máy xay xát và dây chuyền sản xuất ban ngày tại Nhà máy Gạo.",
     videoUrl: "/videos/nha-may-gao.mp4",
     images: [
-      { url: "/images/projects/nhamaygao-vid_1.jpg", caption: "Toàn cảnh cánh đồng lúa & khu nhà máy Gạo từ Flycam" },
-      { url: "/images/projects/nhamaygao-vid_2.jpg", caption: "Góc bay tiếp cận mặt bằng mái tôn nhà xưởng sản xuất" },
-      { url: "/images/projects/nhamaygao-vid_3.jpg", caption: "Khung cảnh tổng thể nhà máy tiếp nhận nguồn điện mặt trời" },
+      { url: "/images/projects/nhamaygao-vid_1.jpg", caption: "Video Flycam Nhà máy Gạo" },
     ],
   },
   {
@@ -349,9 +322,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
       "Lắp đặt hệ thống pin mặt trời áp sát mái tôn tím nhà Anh Vương kèm hoàn thiện chống thấm và tuyến dây DC gọn đẹp.",
     videoUrl: "/videos/khoatom-nha-a-vuong.mp4",
     images: [
-      { url: "/images/projects/anhvuong-vid_1.jpg", caption: "Flycam toàn cảnh ngôi nhà vườn lắp đặt hệ thống nhà Anh Vương" },
-      { url: "/images/projects/anhvuong-vid_2.jpg", caption: "Góc nhìn chếch mái tôn lợp đồng bộ tấm pin mặt trời" },
-      { url: "/images/projects/anhvuong-vid_3.jpg", caption: "Khuôn viên thoáng rộng kết nối điện sạch cho gia đình" },
+      { url: "/images/projects/anhvuong-vid_1.jpg", caption: "Video Flycam Nhà Anh Vương" },
     ],
   },
   {
@@ -446,11 +417,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
       "Cung cấp nguồn điện mặt trời độc lập (Off-grid) cho khu nhà sàn, mái nhà dân vùng rẫy chưa có lưới điện quốc gia tại Trường Thọ.",
     videoUrl: "/videos/khoatom-ray-truong-tho.mp4",
     images: [
-      { url: "/images/projects/truongtho-mai-offgrid.jpg", caption: "Mái nhà dân lắp đặt hệ thống tấm pin Off-grid bền vững" },
-      { url: "/images/projects/truongtho-offgrid.jpg", caption: "Nhà sàn vùng rẫy Trường Thọ vận hành 100% điện mặt trời độc lập" },
-      { url: "/images/projects/truongtho-vid_1.jpg", caption: "Lắp đặt pin cung cấp điện bơm tưới & sinh hoạt tại rẫy" },
-      { url: "/images/projects/nhasan-vid_1.jpg", caption: "Flycam toàn cảnh khu vực đồng ruộng và nhà sàn Trường Thọ" },
-      { url: "/images/projects/dongruong-vid_1.jpg", caption: "Hệ thống nhà kính và khu nhà rẫy dùng điện mặt trời" },
+      { url: "/images/projects/truongtho-mai-offgrid.jpg", caption: "Video Rẫy Trường Thọ & Hệ Off-grid" },
     ],
   },
   {
@@ -578,9 +545,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
       "Vệ sinh công nghiệp bề mặt tấm pin bám muối biển và bụi bẩn bằng chổi chuyên dụng mềm giúp phục hồi 15–22% sản lượng phát điện.",
     videoUrl: "/videos/khoatom-vscn-hondo.mp4",
     images: [
-      { url: "/images/projects/hondo-vscn-1.jpg", caption: "Kỹ thuật viên trực tiếp chà rửa tấm pin bằng chổi chuyên dụng" },
-      { url: "/images/projects/hondo-vscn-2.jpg", caption: "Làm sạch từng hàng pin bám muối biển trên mái Homestay" },
-      { url: "/images/projects/hondo-vscn-3.jpg", caption: "Dàn tấm pin sau khi vệ sinh sạch bóng, khôi phục hiệu suất" },
+      { url: "/images/projects/hondo-vscn-1.jpg", caption: "Video rửa pin Homestay Hòn Đỏ" },
     ],
   },
   {
@@ -596,7 +561,6 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
     images: [
       { url: "/images/sectors/sector-cleaning-testing.jpg", caption: "Vệ sinh tấm pin quy mô công nghiệp và kiểm tra nhiệt" },
       { url: "/images/maintenance/step-thermal-inspection.jpg", caption: "Quét nhiệt hồng ngoại FLIR định kỳ trên giàn pin áp mái" },
-      { url: "/images/projects/sonmy-31.jpg", caption: "Triển khai đồng bộ trên các phân khu nhà máy điện mặt trời" },
     ],
   },
 
@@ -631,8 +595,8 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
       "Kiểm tra, sửa chữa bộ thu thập dữ liệu thời tiết (Datalogger, cảm biến bức xạ, tốc độ gió), đấu nối lại dây tín hiệu và truy xuất dữ liệu quan trắc.",
     videoUrl: null,
     images: [
-      { url: "/images/projects/dvsc-weather-station.jpg", caption: "Kỹ sư sửa chữa tủ thu thập dữ liệu quan trắc thời tiết tại trạm Solar" },
-      { url: "/images/projects/trihai-windmast-1.jpg", caption: "Kiểm tra cảm biến gió trên cao và dây cáp tín hiệu cột đo gió" },
+      { url: "/images/projects/dvsc-weather-station.jpg", caption: "Kỹ sư KHOATOM sửa chữa tủ thu thập dữ liệu quan trắc thời tiết tại trạm Solar" },
+      { url: "/images/projects/bim2-survey-tba.jpg", caption: "Kiểm tra, đánh giá thiết bị đo đạc & trạm quan trắc hiện trường" },
     ],
   },
   {
@@ -715,10 +679,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
     featured: true,
     videoUrl: "/videos/khoatom-cau-ninh-chu.mp4",
     images: [
-      { url: "/images/projects/muoi-trihai-1.jpg", caption: "Tuyển kè đập chắn sóng và kênh dẫn nước muối Tri Hải từ trên cao" },
-      { url: "/images/projects/ninhchu-vid_1.jpg", caption: "Toàn cảnh cánh đồng muối ven vịnh và vùng dân cư Cầu Ninh Chữ" },
-      { url: "/images/projects/ninhchu-vid_2.jpg", caption: "Các ô ruộng muối kết nối tự nhiên với hệ thống đầm ven biển" },
-      { url: "/images/projects/ruongmuoi-vid_1.jpg", caption: "Cảnh quan mặt nước ruộng muối phẳng lặng lúc bình minh" },
+      { url: "/images/projects/muoi-trihai-1.jpg", caption: "Video Flycam Cánh đồng Muối Tri Hải & Cầu Ninh Chữ" },
     ],
   },
   {
@@ -748,10 +709,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
       "Ghi nhận hiện trạng tổng thể các ô ruộng muối, tuyến đê kè ven vịnh và hướng thoát lũ làm cơ sở thiết kế cải tạo hạ tầng.",
     videoUrl: "/videos/khoatom-ruong-muoi.mp4",
     images: [
-      { url: "/images/projects/muoi-fl-1.jpg", caption: "Ruộng muối ven biển sáng rực dưới nắng sớm Nam Trung Bộ" },
-      { url: "/images/projects/muoi-fl-2.jpg", caption: "Chi tiết các ô kết tinh và công tác thu hoạch trên đồng" },
-      { url: "/images/projects/muoi-fl-3.jpg", caption: "Các ô ruộng chia ngăn chuẩn xác qua góc nhìn Flycam" },
-      { url: "/images/projects/muoi-fl-4.jpg", caption: "Toàn cảnh vùng đồng muối giáp biển và bãi tập kết" },
+      { url: "/images/projects/muoi-fl-1.jpg", caption: "Video Flycam Ruộng muối Ven biển" },
     ],
   },
 
@@ -820,7 +778,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
     videoUrl: null,
     images: [
       { url: "/images/projects/trihai-windmast-1.jpg", caption: "Leo cao bảo dưỡng, kiểm tra thiết bị trên thân cột đo gió Tri Hải" },
-      { url: "/images/projects/dvsc-weather-station.jpg", caption: "Kiểm tra hộp tủ truyền dữ liệu quan trắc thời tiết liên tục" },
+      { url: "/images/projects/wind-farm-real.jpg", caption: "Tổ hợp cánh đồng điện gió và hệ thống cột đo gió khu vực" },
     ],
   },
   {
@@ -855,11 +813,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
     featured: true,
     videoUrl: "/videos/tram-sac-vinfast.mp4",
     images: [
-      { url: "/images/sketchup/sketchup-solar-canopy.png", caption: "Bản vẽ thiết kế 3D mái che Solar Carport tích hợp trạm sạc EV" },
-      { url: "/images/projects/vinfast-vid_1.jpg", caption: "Flycam hiện trạng mặt bằng bãi xe trạm sạc VinFast Bảo An" },
-      { url: "/images/projects/vinfast-vid_2.jpg", caption: "Khảo sát tuyến kéo nguồn điện 3 pha từ trạm biến áp khu vực" },
-      { url: "/images/projects/vinfast-vid_3.jpg", caption: "Góc nhìn tổng thể khu vực thi công hạ tầng trạm sạc điện" },
-      { url: "/images/hero-models/model-4-workshop-ev.jpg", caption: "Mô hình kết hợp mái Solar cấp nguồn cho trạm sạc xe điện" },
+      { url: "/images/projects/vinfast-vid_1.jpg", caption: "Video Flycam Mái che Solar & Trạm sạc VinFast Bảo An" },
     ],
   },
   {
@@ -896,7 +850,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
   },
 ];
 
-function matchDbProjectToCategory(p: Project): Exclude<ProjectCategoryKey, "video"> {
+function matchDbProjectToCategory(p: Project): ProjectCategoryKey {
   const hay = `${p.title} ${p.location || ""} ${p.capacity || ""}`.toLowerCase();
   if (hay.includes("vệ sinh") || hay.includes("vscn") || hay.includes("rửa pin")) return "vscn";
   if (
@@ -1005,7 +959,7 @@ export function buildUnifiedProjects(dbProjects: Project[]): UnifiedProject[] {
       }.`,
       images: [
         { url: imgUrl, caption: dbp.title },
-        { url: "/images/sectors/sector-nmdmt.jpg", caption: "Kiểm tra nghiệm thu chất lượng công trình" },
+        { url: "/images/sectors/sector-rooftop-hybrid.jpg", caption: "Kiểm tra nghiệm thu chất lượng công trình" },
       ],
       videoUrl: null,
     });

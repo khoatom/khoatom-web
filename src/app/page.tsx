@@ -37,6 +37,7 @@ import { PartnerLogosStrip } from "@/components/PartnerLogosStrip";
 import { ProcessSection } from "@/components/ProcessSection";
 import { ProjectsShowcase } from "@/components/ProjectsShowcase";
 import { QuickEstimator } from "@/components/QuickEstimator";
+import { TechnicalServicesHub } from "@/components/TechnicalServicesHub";
 import { RooftopLumentreeShowcase } from "@/components/RooftopLumentreeShowcase";
 import { SolarOperationSimulator24h } from "@/components/SolarOperationSimulator24h";
 import { HomeTabbedContent } from "@/components/HomeTabbedContent";
@@ -325,6 +326,7 @@ export default async function HomePage() {
               );
             })}
           </div>
+          <TechnicalServicesHub />
         </div>
       </section>
       <BenefitsSection benefits={data.benefits} />
