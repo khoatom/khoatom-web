@@ -52,17 +52,19 @@ async function loadAll() {
 
 async function loadAllWithRetry() {
   const maxAttempts = 3;
+  let lastErr: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       return await loadAll();
     } catch (err) {
+      lastErr = err;
       console.error(`getSiteData attempt ${attempt}/${maxAttempts}:`, err);
       if (attempt < maxAttempts) {
-        await new Promise((r) => setTimeout(r, 200 * attempt));
+        await new Promise((r) => setTimeout(r, 400 * attempt));
       }
     }
   }
-  return empty;
+  throw lastErr instanceof Error ? lastErr : new Error("getSiteData failed after retries");
 }
 
 const getCachedSiteData = unstable_cache(loadAllWithRetry, ["khoatom-site-data"], {
@@ -70,9 +72,14 @@ const getCachedSiteData = unstable_cache(loadAllWithRetry, ["khoatom-site-data"]
   tags: [SITE_DATA_TAG],
 });
 
-/** Tải CMS — cache 60s để chuyển trang nhanh; admin gọi revalidateSiteData() sau khi sửa. */
+/** Tải CMS — cache 60s để chuyển trang nhanh; không lưu cache lỗi khi DB tạm nghẽn. */
 export async function getSiteData() {
-  return getCachedSiteData();
+  try {
+    return await getCachedSiteData();
+  } catch (err) {
+    console.error("getSiteData fallback to empty:", err);
+    return empty;
+  }
 }
 
 /** Làm mới cache trang public — không chặn phản hồi admin. */

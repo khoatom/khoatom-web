@@ -205,9 +205,11 @@ export default async function ProjectsUnifiedPage() {
           />
           <div className="relative z-10">
             {/* 1. Danh mục Dự án tiêu biểu & Thư viện ảnh tràn viền hợp nhất */}
-            {s && (
-              <ProjectsShowcase projects={data.projects} brandName={s.brandName} phone={s.phone1} />
-            )}
+            <ProjectsShowcase
+              projects={data.projects}
+              brandName={s?.brandName || "KHOATOM"}
+              phone={s?.phone1 || "0856 264 686"}
+            />
 
             {/* 2. Hệ thống Áp mái đã lắp đặt & Giám sát trực quan chuẩn Lumentree */}
             <RooftopLumentreeShowcase />
