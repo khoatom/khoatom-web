@@ -289,7 +289,7 @@ export function TechnicalServicesHub() {
             Mở Demo AI ThermalScan MAP
           </a>
           <Link
-            href="/quy-trinh"
+            href="/#quy-trinh"
             className="inline-flex items-center gap-1.5 rounded-xl bg-khoatom-blue px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-khoatom-navy"
           >
             Xem Quy trình Bảo trì &amp; Pháp lý
@@ -619,7 +619,7 @@ export function TechnicalServicesHub() {
                 Zalo Kỹ thuật: 0856 264 686 (A. Khoa)
               </a>
               <Link
-                href="/lien-he"
+                href="/#lien-he"
                 className="inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-xs font-bold text-white transition hover:bg-white/20"
               >
                 Đội ngũ tư vấn
