@@ -23,7 +23,6 @@ import { ScenicBackdrop } from "@/components/ScenicBackdrop";
 import { getSiteData } from "@/lib/data";
 import {
   INSTALLED_ROOFTOP_SYSTEMS,
-  TDC_KHOATOM_WORK_HIGHLIGHTS,
 } from "@/lib/rooftop-systems";
 import { canonical } from "@/lib/seo";
 
@@ -60,7 +59,6 @@ const LUMENTREE_STEPS = [
 const QUICK_JUMP_ITEMS = [
   { href: "#du-an", label: "Dự án theo hợp đồng" },
   { href: "#ap-mai-lumentree", label: "Hệ thống Áp mái & Lumentree" },
-  { href: "#ban-ve-3d", label: "Bản vẽ 3D SketchUp" },
   { href: "#huong-dan-lumentree", label: "Hướng dẫn Lumentree" },
 ];
 
@@ -204,64 +202,7 @@ export default async function ProjectsUnifiedPage() {
         {/* 2. Hệ thống Áp mái đã lắp đặt & Giám sát trực quan chuẩn Lumentree */}
         <RooftopLumentreeShowcase />
 
-        {/* 3. Thư viện Bản vẽ 3D SketchUp & Hồ sơ thi công thực tế */}
-        <section
-          id="ban-ve-3d"
-          aria-labelledby="tdc-sketchup-heading"
-          className="scroll-mt-24 border-t border-slate-200 bg-slate-50/70 py-14"
-        >
-          <div className="mx-auto max-w-7xl px-4">
-            <div className="mb-10 text-center">
-              <span className="section-eyebrow">
-                <Box className="h-3.5 w-3.5" aria-hidden />
-                Hồ sơ thiết kế 3D SketchUp &amp; Thi công KHOATOM – Đối tác chiến lược TDC
-              </span>
-              <h2 id="tdc-sketchup-heading" className="section-title">
-                Từ bản vẽ kỹ thuật 3D đến công trình vận hành thực tế
-              </h2>
-              <p className="section-subtitle">
-                Mọi dự án từ nhà máy điện mặt trời quy mô lớn (BIM 2, Trung Sơn, CMX) đến bệnh viện, khách sạn,
-                trạm sạc EV và hộ gia đình đều được khảo sát, dựng mô hình 3D SketchUp và nghiệm thu chuẩn kỹ thuật.
-              </p>
-            </div>
-
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {TDC_KHOATOM_WORK_HIGHLIGHTS.map((work) => (
-                <article
-                  key={work.title}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
-                >
-                  <div
-                    className={`relative aspect-[16/10] overflow-hidden ${
-                      work.isSketchup ? "bg-slate-100" : "bg-slate-900"
-                    }`}
-                  >
-                    <Image
-                      src={work.imageUrl}
-                      alt={work.title}
-                      fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                      className={
-                        work.isSketchup
-                          ? "object-contain p-2"
-                          : "object-cover transition duration-300 group-hover:scale-105"
-                      }
-                    />
-                    <span className="absolute top-2.5 left-2.5 rounded-full bg-khoatom-blue/90 px-2.5 py-0.5 text-[10px] font-bold text-white">
-                      {work.sector}
-                    </span>
-                  </div>
-                  <div className="flex flex-1 flex-col p-4">
-                    <h3 className="text-sm font-extrabold leading-snug text-slate-900">{work.title}</h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{work.scope}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 5. Hướng dẫn 3 bước kết nối Lumentree.app cho chủ đầu tư */}
+        {/* 3. Hướng dẫn 3 bước kết nối Lumentree.app cho chủ đầu tư */}
         <section
           id="huong-dan-lumentree"
           aria-labelledby="lumentree-guide-heading"

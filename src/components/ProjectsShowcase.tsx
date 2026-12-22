@@ -228,23 +228,26 @@ export function ProjectsShowcase({
 }) {
   const unifiedProjects = useMemo(() => buildUnifiedProjects(projects), [projects]);
 
-  const [activeCat, setActiveCat] = useState<ProjectCategoryKey>("all");
+  const [activeCat, setActiveCat] = useState<ProjectCategoryKey>("nmdmt");
   const [selectedProject, setSelectedProject] = useState<UnifiedProject | null>(null);
   const [modalSlideIdx, setModalSlideIdx] = useState(0);
   const [modalMode, setModalMode] = useState<"image" | "video">("image");
 
-  const filtered = useMemo(() => {
-    if (activeCat === "all") return unifiedProjects;
-    return unifiedProjects.filter((p) => p.category === activeCat);
-  }, [unifiedProjects, activeCat]);
+  const filtered = useMemo(
+    () => unifiedProjects.filter((p) => p.category === activeCat),
+    [unifiedProjects, activeCat]
+  );
 
   const categoryCounts = useMemo(() => {
     const map: Record<ProjectCategoryKey, number> = {
-      all: unifiedProjects.length,
-      solar: 0,
-      wind: 0,
-      "rooftop-ci": 0,
-      "rooftop-home": 0,
+      nmdmt: 0,
+      rooftop: 0,
+      nmdg: 0,
+      vscn: 0,
+      dvsc: 0,
+      muoi: 0,
+      om: 0,
+      kstk: 0,
     };
     for (const item of unifiedProjects) {
       map[item.category] = (map[item.category] ?? 0) + 1;
@@ -303,9 +306,9 @@ export function ProjectsShowcase({
                 Công trình thực tế &amp; Hình ảnh thi công KHOATOM
               </h2>
               <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600">
-                Gộp nhất Dự án tiêu biểu và Bộ sưu tập hiện trường: mỗi công trình trình chiếu tự động nhiều
-                góc ảnh thực địa (Solar Farm, Điện gió, SCADA 110kV, Áp mái Doanh nghiệp &amp; Gia đình)
-                trên khung tràn viền sắc nét.
+                Phân loại trực tiếp từng dự án/hợp đồng riêng lẻ theo chuyên ngành (NMĐMT, Solar Rooftop,
+                NMĐG, VSCN, DVSC, Cánh đồng muối, O&amp;M, KSTK) — mỗi công trình gồm 3 đến 6 ảnh thực tế
+                tự động trình chiếu tràn viền.
               </p>
             </div>
 
