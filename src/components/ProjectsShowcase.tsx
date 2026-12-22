@@ -233,10 +233,10 @@ export function ProjectsShowcase({
   const [modalSlideIdx, setModalSlideIdx] = useState(0);
   const [modalMode, setModalMode] = useState<"image" | "video">("image");
 
-  const filtered = useMemo(
-    () => unifiedProjects.filter((p) => p.category === activeCat),
-    [unifiedProjects, activeCat]
-  );
+  const filtered = useMemo(() => {
+    if (activeCat === "video") return unifiedProjects.filter((p) => Boolean(p.videoUrl));
+    return unifiedProjects.filter((p) => p.category === activeCat);
+  }, [unifiedProjects, activeCat]);
 
   const categoryCounts = useMemo(() => {
     const map: Record<ProjectCategoryKey, number> = {
@@ -248,9 +248,11 @@ export function ProjectsShowcase({
       muoi: 0,
       om: 0,
       kstk: 0,
+      video: 0,
     };
     for (const item of unifiedProjects) {
       map[item.category] = (map[item.category] ?? 0) + 1;
+      if (item.videoUrl) map.video += 1;
     }
     return map;
   }, [unifiedProjects]);
@@ -304,8 +306,9 @@ export function ProjectsShowcase({
             Công trình thực tế &amp; Hình ảnh thi công KHOATOM
           </h2>
           <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600">
-            Chọn nhóm phân loại cố định ở cột bên trái để chuyển nhanh giữa 8 chuyên ngành; mỗi công
-            trình xếp thành 1 ngăn riêng đổ dọc, trình chiếu tự động 3–6 ảnh thực tế tràn viền.
+            Chọn nhóm phân loại cố định ở cột bên trái để chuyển nhanh giữa các chuyên ngành hoặc xem{" "}
+            <strong>Video Flycam gắn logo KHOATOM</strong>; mỗi công trình xếp thành 1 ngăn riêng đổ dọc,
+            trình chiếu 2–5 ảnh thực tế tràn viền.
           </p>
         </div>
       </div>
@@ -347,11 +350,18 @@ export function ProjectsShowcase({
                   }}
                   className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition sm:text-[13px] ${
                     active
-                      ? "bg-khoatom-blue text-white shadow-md shadow-khoatom-blue/25"
-                      : "border border-slate-200/80 bg-slate-50/70 text-slate-700 hover:border-khoatom-blue/40 hover:bg-blue-50/60 hover:text-khoatom-blue"
+                      ? c.key === "video"
+                        ? "bg-red-600 text-white shadow-md shadow-red-600/25"
+                        : "bg-khoatom-blue text-white shadow-md shadow-khoatom-blue/25"
+                      : c.key === "video"
+                        ? "border border-red-200 bg-red-50/70 text-red-700 hover:bg-red-100/80"
+                        : "border border-slate-200/80 bg-slate-50/70 text-slate-700 hover:border-khoatom-blue/40 hover:bg-blue-50/60 hover:text-khoatom-blue"
                   }`}
                 >
-                  <span className="truncate">{c.label}</span>
+                  <span className="flex items-center gap-1.5 truncate">
+                    {c.key === "video" && <Film className="h-3.5 w-3.5 shrink-0" />}
+                    <span className="truncate">{c.label}</span>
+                  </span>
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
                       active ? "bg-white/20 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200/80"
@@ -375,16 +385,69 @@ export function ProjectsShowcase({
 
         {/* Mỗi dự án là 1 ngăn độc lập đổ dọc xuống (1 cột duy nhất) */}
         <div className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6">
-          {filtered.map((project, idx) => (
-            <UnifiedProjectCard
-              key={project.id}
-              project={project}
-              cardIndex={idx}
-              isFeatured={idx === 0}
-              isPausedGlobally={Boolean(selectedProject)}
-              onOpenModal={openModal}
-            />
-          ))}
+          {activeCat === "video"
+            ? filtered.map((project) => (
+                <article
+                  key={`vid-${project.id}`}
+                  className="overflow-hidden rounded-none bg-slate-950 text-white shadow-2xl ring-1 ring-white/10 sm:rounded-2xl"
+                >
+                  <div className="relative aspect-video w-full bg-black">
+                    <video
+                      src={project.videoUrl || ""}
+                      poster={project.images[0]?.url}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                    <div className="max-w-3xl">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="rounded-full bg-red-600/90 px-2.5 py-0.5 font-bold text-white">
+                          Video KHOATOM
+                        </span>
+                        <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-semibold text-sky-200">
+                          {project.categoryLabel}
+                        </span>
+                        {project.capacity && (
+                          <span className="rounded-full bg-khoatom-green/90 px-2.5 py-0.5 font-bold text-white">
+                            {project.capacity}
+                          </span>
+                        )}
+                        {project.location && (
+                          <span className="inline-flex items-center gap-1 text-amber-300">
+                            <MapPin className="h-3.5 w-3.5" />
+                            {project.location}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="mt-2 text-lg font-black text-white sm:text-xl">{project.title}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                        {project.scope}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openModal(project, 0, "image")}
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold text-white transition hover:bg-white hover:text-khoatom-blue sm:self-center"
+                    >
+                      <Images className="h-3.5 w-3.5" />
+                      Xem album ({project.images.length} ảnh)
+                    </button>
+                  </div>
+                </article>
+              ))
+            : filtered.map((project, idx) => (
+                <UnifiedProjectCard
+                  key={project.id}
+                  project={project}
+                  cardIndex={idx}
+                  isFeatured={idx === 0}
+                  isPausedGlobally={Boolean(selectedProject)}
+                  onOpenModal={openModal}
+                />
+              ))}
         </div>
       </div>
 
