@@ -2083,8 +2083,8 @@ export const KHOATOM_PROFILE_BUNDLE: CompanyProfileBundle = {
   egpBadgeTitle: "e-GP Verified",
   egpBadgeValue: "vn4500670190",
   bankShortLine: "Vietcombank: 7003248888",
-  coverImage: "/images/sectors/sector-nmdmt.jpg",
-  coverImageAlt: "Nhà máy điện mặt trời và hạ tầng năng lượng do KHOATOM vận hành",
+  coverImage: "/images/backgrounds/bg-solar-substation.jpg",
+  coverImageAlt: "Trạm biến áp nâng áp và nhà máy điện mặt trời đấu nối lưới cao thế do KHOATOM vận hành",
   partnerSwitchHref: "/ho-so-nang-luc-tdc",
   currentTabLabel: {
     vi: "HSNL KHOATOM",

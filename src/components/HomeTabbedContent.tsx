@@ -3,8 +3,17 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Building2, FileCheck2, FolderKanban, HelpCircle, Layers, Lock, PhoneCall } from "lucide-react";
+import { ScenicBackdrop } from "@/components/ScenicBackdrop";
+import type { ScenicBackgroundKey } from "@/lib/scenic-backgrounds";
 
 export type HomeTabKey = "linh-vuc" | "du-an" | "bao-tri" | "lien-he";
+
+const TAB_BACKDROP_MAP: Record<HomeTabKey, ScenicBackgroundKey> = {
+  "linh-vuc": "tabSectors",
+  "du-an": "tabProjects",
+  "bao-tri": "tabProcess",
+  "lien-he": "tabContact",
+};
 
 const TABS: { key: HomeTabKey; label: string; shortLabel: string; icon: typeof Layers }[] = [
   { key: "linh-vuc", label: "Lĩnh vực & Giải pháp", shortLabel: "Lĩnh vực", icon: Layers },
@@ -71,9 +80,16 @@ export function HomeTabbedContent({
       {activeTab !== "lien-he" && <span id="lien-he" className="scroll-mt-24" aria-hidden />}
       {activeTab !== "lien-he" && <span id="gioi-thieu" className="scroll-mt-24" aria-hidden />}
 
-      {/* Thanh chọn Tab phân loại nội dung giúp Trang chủ ngắn gọn, dễ tra cứu */}
-      <div className="border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white py-8">
-        <div className="mx-auto max-w-7xl px-4">
+      {/* Thanh chọn Tab phân loại nội dung giúp Trang chủ ngắn gọn, dễ tra cứu — đổi nền mờ theo từng tab */}
+      <div className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white py-8">
+        <ScenicBackdrop
+          key={activeTab}
+          preset={TAB_BACKDROP_MAP[activeTab]}
+          tone="light"
+          blurClass="blur-[2px]"
+          opacityClass="opacity-[0.26]"
+        />
+        <div className="relative mx-auto max-w-7xl px-4">
           <div className="mb-5 text-center">
             <span className="section-eyebrow">
               <Building2 className="h-3.5 w-3.5" aria-hidden />
@@ -141,11 +157,20 @@ export function HomeTabbedContent({
       </div>
 
       {/* Chỉ hiển thị nội dung của tab đang chọn để rút ngắn thanh cuộn */}
-      <div role="tabpanel" className="min-h-[420px]">
-        {activeTab === "linh-vuc" && sectorsTab}
-        {activeTab === "du-an" && projectsTab}
-        {activeTab === "bao-tri" && processFaqTab}
-        {activeTab === "lien-he" && aboutContactTab}
+      <div role="tabpanel" className="relative min-h-[420px] overflow-hidden">
+        <ScenicBackdrop
+          key={`panel-${activeTab}`}
+          preset={TAB_BACKDROP_MAP[activeTab]}
+          tone="light"
+          blurClass="blur-[3px]"
+          opacityClass="opacity-[0.14]"
+        />
+        <div className="relative">
+          {activeTab === "linh-vuc" && sectorsTab}
+          {activeTab === "du-an" && projectsTab}
+          {activeTab === "bao-tri" && processFaqTab}
+          {activeTab === "lien-he" && aboutContactTab}
+        </div>
       </div>
     </section>
   );

@@ -115,11 +115,11 @@ export default async function ThiCongBaoTriPage() {
 
       <section className="relative overflow-hidden">
         <Image
-          src="/khoatom-future-hero.png"
+          src="/images/backgrounds/bg-solar-rows-gold.jpg"
           alt="Thi công và bảo trì hệ thống năng lượng mặt trời KHOATOM tại Khánh Hòa"
           fill
           priority
-          className="object-cover object-[62%_center]"
+          className="object-cover object-[62%_center] blur-[1.5px] scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-khoatom-navy/95 via-khoatom-blue/85 to-khoatom-navy/30" />
         <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-14 lg:grid-cols-[1.2fr_0.8fr] lg:py-20">

@@ -3,9 +3,15 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Calculator, Film, ImageIcon, MapPin, Phone, Play, X, Zap } from "lucide-react";
+import { ArrowUpRight, Calculator, Camera, Film, ImageIcon, MapPin, Phone, Play, X, Zap } from "lucide-react";
 import type { Project } from "@prisma/client";
 import { projectImageAlt } from "@/lib/imageAlt";
+import {
+  GALLERY_CATEGORIES,
+  PROJECT_GALLERY_PHOTOS,
+  type GalleryCategoryKey,
+  type ProjectGalleryPhoto,
+} from "@/lib/project-gallery-data";
 
 type CategoryKey = "all" | "solar" | "scada" | "infra";
 
@@ -37,25 +43,25 @@ function resolveProjectImage(p: Project): string {
   if (p.imageUrl) return p.imageUrl;
   const hay = `${p.title} ${p.location || ""}`.toLowerCase();
   if (hay.includes("trà co") || hay.includes("trà cổ") || hay.includes("bác ái")) {
-    return "/images/projects/solar-farm-myson.jpg";
+    return "/images/projects/bim2-substation.jpg";
   }
   if (hay.includes("trạm sạc") || hay.includes("vinfast")) {
     return "/images/sketchup/sketchup-solar-canopy.png";
   }
   if (hay.includes("vt4") || hay.includes("vĩnh tân") || hay.includes("cc1") || hay.includes("nhiệt điện")) {
-    return "/images/projects/vinh-tan-4.jpg";
+    return "/images/projects/thermal-vinh-tan.jpg";
   }
   if (hay.includes("quán thẻ") || hay.includes("muối") || hay.includes("thiên tân")) {
     return "/images/projects/muoi-bim-quan-the.jpg";
   }
   if (hay.includes("hybrid") || hay.includes("hộ gia đình") || hay.includes("áp mái") || hay.includes("cà ná")) {
-    return "/images/projects/chu-xuan-ca-na.jpg";
+    return "/images/projects/rooftop-cana-coastal.jpg";
   }
   if (hay.includes("scada") || hay.includes("chatbot")) {
     return "/images/sectors/sector-scada-om.jpg";
   }
   if (hay.includes("vệ sinh") || hay.includes("o&m") || hay.includes("bảo trì")) {
-    return "/images/sectors/sector-nmdmt.jpg";
+    return "/images/projects/bim2-adani-pano.jpg";
   }
   return "/images/projects/rooftop-commercial-done.jpg";
 }
@@ -106,15 +112,25 @@ export function ProjectsShowcase({
   const [activeCat, setActiveCat] = useState<CategoryKey>("all");
   const [selected, setSelected] = useState<Project | null>(null);
   const [modalMode, setModalMode] = useState<"image" | "video">("image");
+  const [galleryCat, setGalleryCat] = useState<GalleryCategoryKey>("all");
+  const [selectedPhoto, setSelectedPhoto] = useState<ProjectGalleryPhoto | null>(null);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selected && !selectedPhoto) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelected(null);
+      if (e.key === "Escape") {
+        setSelected(null);
+        setSelectedPhoto(null);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selected]);
+  }, [selected, selectedPhoto]);
+
+  const filteredGallery = useMemo(() => {
+    if (galleryCat === "all") return PROJECT_GALLERY_PHOTOS;
+    return PROJECT_GALLERY_PHOTOS.filter((item) => item.category === galleryCat);
+  }, [galleryCat]);
 
   const visibleCategories = useMemo(() => {
     return CATEGORIES.map((c) => ({
@@ -145,7 +161,7 @@ export function ProjectsShowcase({
     <section
       id="du-an"
       aria-labelledby="projects-heading"
-      className="section-auto scroll-mt-24 bg-white py-16 lg:py-20"
+      className="section-auto scroll-mt-24 bg-white/85 py-16 lg:py-20"
     >
       <div className="mx-auto max-w-7xl px-4">
         <div className="mb-8 text-center">
@@ -239,6 +255,88 @@ export function ProjectsShowcase({
               </article>
             );
           })}
+        </div>
+
+        {/* Thư viện Hình ảnh Công trình & Dự án Thực tế đa lĩnh vực (5. Hinh anh) */}
+        <div className="mt-14 border-t border-slate-200/80 pt-12">
+          <div className="mb-7 text-center">
+            <span className="section-eyebrow">
+              <Camera className="h-3.5 w-3.5" aria-hidden />
+              Kho tư liệu hiện trường &amp; Flycam thực tế
+            </span>
+            <h3 className="text-xl font-black tracking-tight text-slate-900 sm:text-2xl">
+              Hình ảnh đa dạng các dự án Điện mặt trời · Điện gió · Hạ tầng · Áp mái
+            </h3>
+            <p className="mx-auto mt-2 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
+              Chọn nhóm lĩnh vực hoặc chạm vào từng ảnh để phóng to và xem phạm vi thi công thực tế của {brandName}.
+            </p>
+          </div>
+
+          <div
+            className="mb-6 flex flex-wrap justify-center gap-2"
+            role="tablist"
+            aria-label="Lọc thư viện ảnh dự án"
+          >
+            {GALLERY_CATEGORIES.map((gc) => {
+              const count =
+                gc.key === "all"
+                  ? PROJECT_GALLERY_PHOTOS.length
+                  : PROJECT_GALLERY_PHOTOS.filter((item) => item.category === gc.key).length;
+              return (
+                <button
+                  key={gc.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={galleryCat === gc.key}
+                  onClick={() => setGalleryCat(gc.key)}
+                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                    galleryCat === gc.key
+                      ? "bg-emerald-600 text-white shadow-xs"
+                      : "border border-slate-200 bg-white text-slate-600 hover:border-emerald-500 hover:text-emerald-700"
+                  }`}
+                >
+                  {gc.label} ({count})
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
+            {filteredGallery.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSelectedPhoto(item)}
+                className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white text-left shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
+              >
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
+                  <Image
+                    src={item.imageUrl}
+                    alt={`${item.title} – ${item.location}`}
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                    className="object-cover transition duration-500 group-hover:scale-105"
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent"
+                  />
+                  <span className="absolute top-2 left-2 rounded-full bg-khoatom-blue/90 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur">
+                    {item.scale}
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col p-3">
+                  <p className="line-clamp-2 text-xs font-extrabold leading-snug text-slate-900 group-hover:text-khoatom-blue sm:text-sm">
+                    {item.title}
+                  </p>
+                  <p className="mt-auto flex items-center gap-1 pt-2 text-[11px] font-medium text-slate-500">
+                    <MapPin className="h-3 w-3 shrink-0 text-khoatom-red" aria-hidden />
+                    <span className="truncate">{item.location}</span>
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="mt-8 text-center">
@@ -346,6 +444,78 @@ export function ProjectsShowcase({
                 <Link
                   href="/bao-gia#uoc-tinh-nhanh"
                   onClick={() => setSelected(null)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-khoatom-blue px-4 py-2.5 text-sm font-bold text-white transition hover:bg-khoatom-navy"
+                >
+                  <Calculator className="h-4 w-4" aria-hidden />
+                  Ước tính dự án tương tự
+                </Link>
+                <a
+                  href={`tel:${phoneClean}`}
+                  className="inline-flex items-center gap-2 rounded-xl bg-khoatom-green px-4 py-2.5 text-sm font-bold text-white transition hover:bg-green-700"
+                >
+                  <Phone className="h-4 w-4" aria-hidden />
+                  Gọi tư vấn {phone}
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {selectedPhoto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="gallery-modal-title"
+          onClick={() => setSelectedPhoto(null)}
+        >
+          <div
+            className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedPhoto(null)}
+              aria-label="Đóng ảnh công trình"
+              className="absolute top-3 right-3 z-20 rounded-full bg-slate-950/75 p-2 text-white transition hover:bg-slate-950"
+            >
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+
+            <div className="relative aspect-video w-full bg-slate-950">
+              <Image
+                src={selectedPhoto.imageUrl}
+                alt={selectedPhoto.title}
+                fill
+                sizes="(max-width: 768px) 100vw, 672px"
+                className="object-cover"
+              />
+            </div>
+
+            <div className="space-y-3.5 p-6">
+              <div>
+                <span className="inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+                  {selectedPhoto.categoryLabel}
+                </span>
+                <h3 id="gallery-modal-title" className="mt-2 text-xl font-black text-slate-900">
+                  {selectedPhoto.title}
+                </h3>
+                <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 font-semibold text-khoatom-blue">
+                    <MapPin className="h-3.5 w-3.5" aria-hidden />
+                    {selectedPhoto.location}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 font-semibold text-amber-800">
+                    <Zap className="h-3.5 w-3.5" aria-hidden />
+                    {selectedPhoto.scale}
+                  </span>
+                </div>
+              </div>
+              <p className="text-sm leading-relaxed text-slate-600">{selectedPhoto.description}</p>
+              <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-4">
+                <Link
+                  href="/bao-gia#uoc-tinh-nhanh"
+                  onClick={() => setSelectedPhoto(null)}
                   className="inline-flex items-center gap-2 rounded-xl bg-khoatom-blue px-4 py-2.5 text-sm font-bold text-white transition hover:bg-khoatom-navy"
                 >
                   <Calculator className="h-4 w-4" aria-hidden />

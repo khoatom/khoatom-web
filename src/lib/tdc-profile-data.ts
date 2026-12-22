@@ -7,8 +7,8 @@ export const TDC_PROFILE_BUNDLE: CompanyProfileBundle = {
   egpBadgeTitle: "Since 2014 · Est. 2019",
   egpBadgeValue: "MST 4500629058",
   bankShortLine: "Tài trợ tín dụng ngân hàng đến 50% HĐ lớn",
-  coverImage: "/images/tdc/tdc-hero-sunset-solar.jpg",
-  coverImageAlt: "Toàn cảnh dự án năng lượng mặt trời và công trường thi công quy mô lớn của Công ty TDC",
+  coverImage: "/images/backgrounds/bg-salt-wind-coast.jpg",
+  coverImageAlt: "Cánh đồng muối ven biển, hệ thống truyền tải điện và tua-bin điện gió khu vực dự án Công ty TDC",
   hideConsortiumBar: true,
   partnerSwitchHref: "/ho-so-nang-luc-tdc",
   currentTabLabel: {

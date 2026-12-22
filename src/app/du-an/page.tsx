@@ -21,6 +21,7 @@ import { Footer } from "@/components/Footer";
 import { FloatingContact } from "@/components/FloatingContact";
 import { ProjectsShowcase } from "@/components/ProjectsShowcase";
 import { RooftopLumentreeShowcase } from "@/components/RooftopLumentreeShowcase";
+import { ScenicBackdrop } from "@/components/ScenicBackdrop";
 import { getSiteData } from "@/lib/data";
 import {
   INSTALLED_ROOFTOP_SYSTEMS,
@@ -83,6 +84,7 @@ export default async function ProjectsUnifiedPage() {
       <main id="main-content">
         {/* Hero tổng quan hợp nhất Dự án & Hệ thống Áp mái */}
         <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-br from-[#0a1d42] via-[#0f2f6b] to-[#0a4040] py-12 text-white lg:py-16">
+          <ScenicBackdrop preset="projectsPage" tone="dark" blurClass="blur-[1.5px]" opacityClass="opacity-35" priority />
           <div
             aria-hidden
             className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-emerald-400/20 blur-3xl"

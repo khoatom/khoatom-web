@@ -268,7 +268,7 @@ export default async function HomePage() {
   const sectorsTab = (
     <>
       <EnergySectorsSection />
-      <section aria-labelledby="services-heading" className="bg-white py-14 lg:py-16">
+      <section aria-labelledby="services-heading" className="bg-white/80 py-14 lg:py-16">
         <div className="mx-auto max-w-7xl px-4">
           <div className="mb-10 text-center">
             <span className="section-eyebrow">Giải pháp trọn gói</span>
@@ -377,7 +377,7 @@ export default async function HomePage() {
 
   const aboutContactTab = (
     <>
-      <section aria-labelledby="contact-heading" className="bg-white py-14">
+      <section aria-labelledby="contact-heading" className="bg-white/80 py-14">
         <div className="mx-auto max-w-7xl px-4">
           <div className="mb-8 text-center">
             <span className="section-eyebrow">Khảo sát &amp; tư vấn miễn phí</span>

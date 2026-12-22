@@ -28,7 +28,7 @@ export function EnergySectorsSection() {
     <section
       id="linh-vuc-nang-luong"
       aria-labelledby="sectors-heading"
-      className="section-auto scroll-mt-24 bg-gradient-to-b from-slate-50 via-white to-slate-50/70 py-16 lg:py-20"
+      className="section-auto scroll-mt-24 bg-gradient-to-b from-slate-50/75 via-white/75 to-slate-50/65 py-16 lg:py-20"
     >
       <div className="mx-auto max-w-7xl px-4">
         {/* Dải thành tựu chạy số động — cảm hứng PECC2 ESE & BIM Energy */}

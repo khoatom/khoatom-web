@@ -490,7 +490,7 @@ export function CompanyProfileView({
             fill
             priority
             sizes="100vw"
-            className="object-cover opacity-35"
+            className="object-cover opacity-35 blur-[1.5px] scale-105"
           />
           <div className={`absolute inset-0 ${th.coverOverlay}`} />
         </div>

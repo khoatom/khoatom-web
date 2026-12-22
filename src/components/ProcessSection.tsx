@@ -21,6 +21,17 @@ import {
 } from "@/lib/maintenance-guide-data";
 import { LegalDocumentsView, SolarRegistrationView } from "@/components/RegistrationAndLegalViews";
 import { MaintenanceTroubleshootingGuide } from "@/components/MaintenanceTroubleshootingGuide";
+import { ScenicBackdrop } from "@/components/ScenicBackdrop";
+import type { ScenicBackgroundKey } from "@/lib/scenic-backgrounds";
+
+type WorkflowTab = "registration" | "quote-install" | "maintenance" | "documents";
+
+const WORKFLOW_BACKDROPS: Record<WorkflowTab, ScenicBackgroundKey> = {
+  registration: "tabProcess",
+  "quote-install": "pricingPage",
+  maintenance: "quanTriPortal",
+  documents: "tabContact",
+};
 
 type ProcessStep = {
   id: string;
@@ -29,8 +40,6 @@ type ProcessStep = {
   description?: string | null;
   icon?: string;
 };
-
-type WorkflowTab = "registration" | "quote-install" | "maintenance" | "documents";
 
 function WorkflowStepCard({ item }: { item: WorkflowStepDetail }) {
   return (
@@ -133,6 +142,13 @@ export function ProcessSection({ steps = [] }: { steps?: ProcessStep[] }) {
         aria-labelledby="process-heading"
         className="section-auto relative scroll-mt-24 overflow-hidden bg-gradient-to-br from-[#0a1d42] via-[#0f2b63] to-[#0a1d42] py-14 text-white lg:py-16"
       >
+        <ScenicBackdrop
+          key={`proc-${activeFlow}`}
+          preset={WORKFLOW_BACKDROPS[activeFlow]}
+          tone="dark"
+          blurClass="blur-[2px]"
+          opacityClass="opacity-30"
+        />
         <span id="bao-tri" className="scroll-mt-24" aria-hidden />
         <div
           aria-hidden

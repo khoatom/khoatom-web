@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { CheckCircle } from "lucide-react";
 import { Header } from "@/components/Header";
@@ -9,6 +8,7 @@ import { QuickEstimator } from "@/components/QuickEstimator";
 import { PricingPageClient } from "@/components/PricingPageClient";
 import { SolarOperationSimulator24h } from "@/components/SolarOperationSimulator24h";
 import { FloatingContact } from "@/components/FloatingContact";
+import { ScenicBackdrop } from "@/components/ScenicBackdrop";
 import { getSiteData } from "@/lib/data";
 import { loadCalculatorParams } from "@/lib/calculator-params";
 import { canonical } from "@/lib/seo";
@@ -48,9 +48,8 @@ export default async function BaoGiaPage() {
     <>
       <Header settings={s} navItems={data.navItems} />
 
-      <section className="relative min-h-[320px]">
-        <Image src={s.heroImage} alt="" fill className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/70 to-white/40" />
+      <section className="relative min-h-[320px] overflow-hidden">
+        <ScenicBackdrop preset="pricingPage" tone="light" blurClass="blur-[1.5px]" opacityClass="opacity-35" priority />
         <div className="relative mx-auto max-w-7xl px-4 py-14">
           <h1 className="text-3xl font-black text-khoatom-blue md:text-4xl">
             {s.pricingHeroTitle.includes("lắp đặt") ? (

@@ -31,6 +31,7 @@ import {
   type DashboardFileRow,
   type KhoatomDashboardData,
 } from "@/lib/quan-tri-dashboard";
+import { ScenicBackdrop } from "@/components/ScenicBackdrop";
 
 type DashTab = "overview" | "sop" | "invoices" | "search" | "contracts" | "tree";
 type BrandTheme = "cobalt" | "crimson" | "dark";
@@ -294,6 +295,7 @@ export function QuanTriPortalClient({
   if (!data) {
     return (
       <section className="relative overflow-hidden bg-gradient-to-br from-[#0b1437] via-[#152063] to-[#005a94] px-4 py-14 sm:py-20">
+        <ScenicBackdrop preset="quanTriPortal" tone="dark" blurClass="blur-[2px]" opacityClass="opacity-30" priority />
         <div
           aria-hidden
           className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-cyan-400/15 blur-3xl"
@@ -574,8 +576,9 @@ export function QuanTriPortalClient({
   return (
     <div className={`min-h-screen transition-colors ${pageBg}`}>
       {/* Branded Dashboard Banner */}
-      <div className={`border-b-4 border-[#e52528] bg-gradient-to-r ${hdrGradient} px-4 py-4 text-white shadow-md`}>
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
+      <div className={`relative overflow-hidden border-b-4 border-[#e52528] bg-gradient-to-r ${hdrGradient} px-4 py-4 text-white shadow-md`}>
+        <ScenicBackdrop preset="quanTriPortal" tone="dark" blurClass="blur-[2px]" opacityClass="opacity-20" />
+        <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow">
               <Image src="/logo.jpg" alt="Logo KHOATOM" width={48} height={48} className="h-full w-full object-contain" />
