@@ -80,23 +80,25 @@ export function HomeTabbedContent({
       {activeTab !== "lien-he" && <span id="lien-he" className="scroll-mt-24" aria-hidden />}
       {activeTab !== "lien-he" && <span id="gioi-thieu" className="scroll-mt-24" aria-hidden />}
 
-      {/* Thanh chọn Tab phân loại nội dung giúp Trang chủ ngắn gọn, dễ tra cứu — đổi nền mờ theo từng tab */}
-      <div className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white py-8">
+      {/* Thanh chọn Tab phân loại nội dung phong cách PECC2 ESE — hình nền sắc nét đổi theo từng tab */}
+      <div className="relative overflow-hidden border-b border-slate-200 bg-[#081536] py-10 text-white">
         <ScenicBackdrop
           key={activeTab}
           preset={TAB_BACKDROP_MAP[activeTab]}
-          tone="light"
-          blurClass="blur-[2px]"
-          opacityClass="opacity-[0.26]"
+          tone="dark"
+          scrim="pecc2-bottom"
+          opacityClass="opacity-95"
         />
         <div className="relative mx-auto max-w-7xl px-4">
-          <div className="mb-5 text-center">
-            <span className="section-eyebrow">
+          <div key={`hdr-${activeTab}`} className="mb-6 text-center animate-pecc2-slide-right">
+            <span className="mb-2 inline-flex items-center gap-2 rounded-full border border-emerald-300/35 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-200 backdrop-blur-xs">
               <Building2 className="h-3.5 w-3.5" aria-hidden />
               Khám phá nhanh theo danh mục
             </span>
-            <h2 className="section-title">Hồ sơ năng lực, Dự án &amp; Thông tin KHOATOM</h2>
-            <p className="section-subtitle">
+            <h2 className="text-center text-2xl font-black tracking-tight text-white drop-shadow-sm md:text-3xl">
+              Hồ sơ năng lực, Dự án &amp; Thông tin KHOATOM
+            </h2>
+            <p className="mx-auto mt-2.5 max-w-2xl text-center text-sm leading-relaxed text-blue-100/95 md:text-base">
               Chọn từng tab bên dưới để xem chi tiết lĩnh vực hoạt động, dự án &amp; hệ thống áp mái Lumentree, quy
               trình bảo trì hoặc liên hệ kỹ sư KHOATOM.
             </p>
@@ -116,13 +118,13 @@ export function HomeTabbedContent({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(key)}
-                  className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-center text-xs font-extrabold transition sm:px-5 sm:py-3 sm:text-sm ${
+                  className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-center text-xs font-extrabold transition duration-300 sm:px-5 sm:py-3 sm:text-sm ${
                     active
-                      ? "bg-khoatom-blue text-white shadow-md shadow-blue-900/15"
-                      : "border border-slate-200 bg-white text-slate-700 hover:border-khoatom-blue hover:text-khoatom-blue"
+                      ? "bg-[#f59e0b] text-slate-950 shadow-lg shadow-amber-500/25 ring-2 ring-white/80"
+                      : "border border-white/30 bg-white/10 text-white backdrop-blur-sm hover:border-amber-300 hover:bg-white/20"
                   }`}
                 >
-                  <Icon className={`h-4 w-4 shrink-0 ${active ? "text-emerald-300" : "text-khoatom-blue"}`} aria-hidden />
+                  <Icon className={`h-4 w-4 shrink-0 ${active ? "text-slate-950" : "text-emerald-300"}`} aria-hidden />
                   <span className="sm:hidden">{shortLabel}</span>
                   <span className="hidden sm:inline">{label}</span>
                 </button>
@@ -130,7 +132,7 @@ export function HomeTabbedContent({
             })}
             <Link
               href="/ho-so-nang-luc"
-              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border-2 border-khoatom-red/30 bg-red-50/80 px-3 py-2.5 text-center text-xs font-extrabold text-khoatom-red transition hover:border-khoatom-red hover:bg-khoatom-red hover:text-white sm:px-5 sm:py-3 sm:text-sm"
+              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-red-300/60 bg-khoatom-red/85 px-3 py-2.5 text-center text-xs font-extrabold text-white backdrop-blur-sm transition hover:bg-khoatom-red sm:px-5 sm:py-3 sm:text-sm"
             >
               <FileCheck2 className="h-4 w-4 shrink-0" aria-hidden />
               <span>Hồ sơ năng lực</span>
@@ -138,7 +140,7 @@ export function HomeTabbedContent({
             </Link>
             <Link
               href="/ho-so-nang-luc-tdc"
-              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border-2 border-amber-500/35 bg-amber-50/90 px-3 py-2.5 text-center text-xs font-extrabold text-amber-900 transition hover:border-amber-600 hover:bg-amber-600 hover:text-white sm:px-5 sm:py-3 sm:text-sm"
+              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-amber-300/60 bg-amber-500/20 px-3 py-2.5 text-center text-xs font-extrabold text-amber-100 backdrop-blur-sm transition hover:bg-amber-500 hover:text-slate-950 sm:px-5 sm:py-3 sm:text-sm"
             >
               <FileCheck2 className="h-4 w-4 shrink-0" aria-hidden />
               <span>Đối tác chiến lược</span>
@@ -146,7 +148,7 @@ export function HomeTabbedContent({
             </Link>
             <Link
               href="/quan-tri"
-              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-300 bg-slate-100/90 px-3 py-2.5 text-center text-xs font-extrabold text-slate-800 transition hover:border-khoatom-navy hover:bg-khoatom-navy hover:text-white sm:px-5 sm:py-3 sm:text-sm"
+              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-white/30 bg-slate-900/60 px-3 py-2.5 text-center text-xs font-extrabold text-slate-100 backdrop-blur-sm transition hover:bg-white hover:text-khoatom-navy sm:px-5 sm:py-3 sm:text-sm"
             >
               <Lock className="h-4 w-4 shrink-0" aria-hidden />
               <span>Quản trị</span>
@@ -156,16 +158,16 @@ export function HomeTabbedContent({
         </div>
       </div>
 
-      {/* Chỉ hiển thị nội dung của tab đang chọn để rút ngắn thanh cuộn */}
+      {/* Chỉ hiển thị nội dung của tab đang chọn với hiệu ứng trượt & hiện dần */}
       <div role="tabpanel" className="relative min-h-[420px] overflow-hidden">
         <ScenicBackdrop
           key={`panel-${activeTab}`}
           preset={TAB_BACKDROP_MAP[activeTab]}
           tone="light"
-          blurClass="blur-[3px]"
-          opacityClass="opacity-[0.14]"
+          scrim="light-balanced"
+          opacityClass="opacity-35"
         />
-        <div className="relative">
+        <div key={`content-${activeTab}`} className="relative animate-tab-reveal">
           {activeTab === "linh-vuc" && sectorsTab}
           {activeTab === "du-an" && projectsTab}
           {activeTab === "bao-tri" && processFaqTab}

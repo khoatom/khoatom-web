@@ -31,7 +31,7 @@ export default async function TuTayThietKePage() {
       <main id="main-content" className="bg-slate-50/70">
         {/* Hero Header */}
         <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-br from-[#0a1d42] via-[#0f3470] to-[#084c47] py-10 text-white lg:py-12">
-          <ScenicBackdrop preset="builderPage" tone="dark" blurClass="blur-[2px]" opacityClass="opacity-35" priority />
+          <ScenicBackdrop preset="builderPage" tone="dark" scrim="pecc2-left" opacityClass="opacity-95" priority />
           <div
             aria-hidden
             className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-amber-400/15 blur-3xl"

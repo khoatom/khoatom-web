@@ -159,6 +159,48 @@ details.faq-item[open] .faq-chevron {
   }
 }
 
+@keyframes pecc2-kenburns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.14) translate3d(-1%, -0.5%, 0);
+  }
+}
+
+@keyframes pecc2-slide-right {
+  0% {
+    opacity: 0;
+    transform: translate3d(38px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pecc2-slide-left {
+  0% {
+    opacity: 0;
+    transform: translate3d(-32px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tab-reveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 .animate-energy-flow {
   stroke-dasharray: 7 9;
   animation: energy-flow 1.35s linear infinite;
@@ -206,6 +248,22 @@ details.faq-item[open] .faq-chevron {
   animation: blob-drift 16s ease-in-out infinite;
 }
 
+.animate-pecc2-kenburns {
+  animation: pecc2-kenburns 20s linear infinite alternate;
+}
+
+.animate-pecc2-slide-right {
+  animation: pecc2-slide-right 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-pecc2-slide-left {
+  animation: pecc2-slide-left 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-tab-reveal {
+  animation: tab-reveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .wind-cursor-rotor {
   animation: spin-very-slow 1.8s linear infinite;
 }
@@ -230,6 +288,10 @@ html.has-wind-cursor [role="tab"] {
   .animate-marquee-right,
   .animate-spin-slow,
   .animate-blob-drift,
+  .animate-pecc2-kenburns,
+  .animate-pecc2-slide-right,
+  .animate-pecc2-slide-left,
+  .animate-tab-reveal,
   .wind-cursor-rotor {
     animation: none;
   }

@@ -146,8 +146,8 @@ export function ProcessSection({ steps = [] }: { steps?: ProcessStep[] }) {
           key={`proc-${activeFlow}`}
           preset={WORKFLOW_BACKDROPS[activeFlow]}
           tone="dark"
-          blurClass="blur-[2px]"
-          opacityClass="opacity-30"
+          scrim="pecc2-bottom"
+          opacityClass="opacity-90"
         />
         <span id="bao-tri" className="scroll-mt-24" aria-hidden />
         <div

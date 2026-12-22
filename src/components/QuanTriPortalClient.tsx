@@ -295,7 +295,7 @@ export function QuanTriPortalClient({
   if (!data) {
     return (
       <section className="relative overflow-hidden bg-gradient-to-br from-[#0b1437] via-[#152063] to-[#005a94] px-4 py-14 sm:py-20">
-        <ScenicBackdrop preset="quanTriPortal" tone="dark" blurClass="blur-[2px]" opacityClass="opacity-30" priority />
+        <ScenicBackdrop preset="quanTriPortal" tone="dark" scrim="pecc2-bottom" opacityClass="opacity-90" priority />
         <div
           aria-hidden
           className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-cyan-400/15 blur-3xl"
@@ -577,7 +577,7 @@ export function QuanTriPortalClient({
     <div className={`min-h-screen transition-colors ${pageBg}`}>
       {/* Branded Dashboard Banner */}
       <div className={`relative overflow-hidden border-b-4 border-[#e52528] bg-gradient-to-r ${hdrGradient} px-4 py-4 text-white shadow-md`}>
-        <ScenicBackdrop preset="quanTriPortal" tone="dark" blurClass="blur-[2px]" opacityClass="opacity-20" />
+        <ScenicBackdrop preset="quanTriPortal" tone="dark" scrim="pecc2-left" opacityClass="opacity-70" />
         <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow">

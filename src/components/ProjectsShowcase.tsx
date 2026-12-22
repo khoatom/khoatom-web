@@ -193,7 +193,7 @@ export function ProjectsShowcase({
           ))}
         </div>
 
-        <div className={`grid grid-cols-1 gap-5 ${gridCols}`}>
+        <div key={`grid-${activeCat}`} className={`grid grid-cols-1 gap-5 animate-tab-reveal ${gridCols}`}>
           {filtered.map((p) => {
             const imgSrc = resolveProjectImage(p);
             const videoSrc = resolveProjectVideo(p);
@@ -301,7 +301,7 @@ export function ProjectsShowcase({
             })}
           </div>
 
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
+          <div key={`gal-${galleryCat}`} className="grid grid-cols-2 gap-3.5 animate-tab-reveal sm:grid-cols-3 lg:grid-cols-4">
             {filteredGallery.map((item) => (
               <button
                 key={item.id}

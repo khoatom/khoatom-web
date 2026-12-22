@@ -49,7 +49,7 @@ export default async function BaoGiaPage() {
       <Header settings={s} navItems={data.navItems} />
 
       <section className="relative min-h-[320px] overflow-hidden">
-        <ScenicBackdrop preset="pricingPage" tone="light" blurClass="blur-[1.5px]" opacityClass="opacity-35" priority />
+        <ScenicBackdrop preset="pricingPage" tone="light" scrim="light-left" opacityClass="opacity-95" priority />
         <div className="relative mx-auto max-w-7xl px-4 py-14">
           <h1 className="text-3xl font-black text-khoatom-blue md:text-4xl">
             {s.pricingHeroTitle.includes("lắp đặt") ? (
