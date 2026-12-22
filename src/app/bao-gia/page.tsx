@@ -81,7 +81,7 @@ export default async function BaoGiaPage() {
       </section>
 
       <div className="relative overflow-hidden bg-slate-950">
-        <VerticalScenicStack presets={["tabProjects", "tabProcess", "tabContact"]} />
+        <VerticalScenicStack presets={["projectsPage", "tabProjects", "tabProcess", "tabContact"]} />
         <div className="relative z-10">
           <section className="py-12">
         <div className="mx-auto max-w-7xl px-4">

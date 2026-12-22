@@ -10,7 +10,7 @@ export type HomeTabKey = "linh-vuc" | "du-an" | "bao-tri" | "lien-he";
 
 const TAB_STACK_MAP: Record<HomeTabKey, ScenicBackgroundKey[]> = {
   "linh-vuc": ["tabSectors", "tabProjects", "hsnlKhoatom", "hsnlTdc"],
-  "du-an": ["tabProjects", "projectsPage", "tabProcess", "quanTriPortal"],
+  "du-an": ["projectsPage", "tabProjects", "tabProcess", "quanTriPortal"],
   "bao-tri": ["tabProcess", "pricingPage", "quanTriPortal"],
   "lien-he": ["tabContact", "builderPage"],
 };

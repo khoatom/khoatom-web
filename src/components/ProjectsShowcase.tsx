@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -340,7 +341,7 @@ export function ProjectsShowcase({
       </div>
 
       {/* Lưới ảnh tràn viền to & rộng hết màn hình */}
-      <div className="mt-6 w-full px-0 sm:px-3 lg:px-6">
+      <div className="mt-6 w-full px-0 sm:px-2 lg:px-3">
         <div className="grid grid-cols-1 gap-2 sm:gap-3.5 lg:grid-cols-2 lg:gap-4">
           {filtered.map((project, idx) => (
             <UnifiedProjectCard
@@ -355,12 +356,17 @@ export function ProjectsShowcase({
         </div>
       </div>
 
-      {/* Modal xem album nhiều ảnh + chuyển slide / video */}
-      {selectedProject && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-2 backdrop-blur-md sm:p-5"
-          onClick={() => setSelectedProject(null)}
-        >
+      {/* Modal xem album nhiều ảnh + chuyển slide / video (Portal ra document.body để luôn căn giữa màn hình) */}
+      {selectedProject &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedProject.title}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-2 backdrop-blur-md sm:p-5"
+            onClick={() => setSelectedProject(null)}
+          >
           <div
             className="relative flex max-h-[95vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-slate-950 shadow-2xl ring-1 ring-white/15"
             onClick={(e) => e.stopPropagation()}
@@ -536,8 +542,9 @@ export function ProjectsShowcase({
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </section>
   );
 }

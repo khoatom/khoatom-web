@@ -201,7 +201,7 @@ export default async function ProjectsUnifiedPage() {
         {/* Dải ảnh nền full-HD nối tiếp xuyên suốt khi cuộn trang Dự án */}
         <div className="relative overflow-hidden bg-slate-950">
           <VerticalScenicStack
-            presets={["tabProjects", "projectsPage", "hsnlKhoatom", "builderPage"]}
+            presets={["hsnlKhoatom", "tabProjects", "projectsPage", "builderPage"]}
           />
           <div className="relative z-10">
             {/* 1. Danh mục Dự án tiêu biểu & Thư viện ảnh tràn viền hợp nhất */}

@@ -40,8 +40,8 @@ p {
 }
 
 .section-auto {
-  /* Giữ nội dung luôn sẵn sàng hiển thị tức thì khi chuyển tab */
-  contain: layout style;
+  /* Giữ nội dung luôn sẵn sàng hiển thị tức thì và không chặn position: fixed */
+  contain: style;
 }
 
 .section-eyebrow {
