@@ -67,8 +67,8 @@ function UnifiedProjectCard({
       onClick={() => onOpenModal(project, safeSlideIdx, "image")}
       className={`group relative cursor-pointer overflow-hidden rounded-none bg-slate-950 shadow-2xl transition-shadow duration-300 hover:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65)] sm:rounded-2xl ${
         isFeatured
-          ? "min-h-[380px] sm:min-h-[470px] lg:col-span-2 lg:min-h-[540px]"
-          : "min-h-[320px] sm:min-h-[390px] lg:min-h-[430px]"
+          ? "min-h-[360px] sm:min-h-[450px] lg:min-h-[520px]"
+          : "min-h-[340px] sm:min-h-[430px] lg:min-h-[490px]"
       }`}
     >
       {/* Stack nhiều ảnh thực tế tự động crossfade mượt, không viền trắng */}
@@ -86,7 +86,7 @@ function UnifiedProjectCard({
               alt={`${project.title} — ${img.caption}`}
               fill
               priority={cardIndex < 2 && idx === 0}
-              sizes={isFeatured ? "100vw" : "(max-width: 1024px) 100vw, 50vw"}
+              sizes="(max-width: 1024px) 100vw, 80vw"
               className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
             />
           </div>
@@ -289,69 +289,98 @@ export function ProjectsShowcase({
       aria-labelledby="projects-heading"
       className="section-auto scroll-mt-24 bg-transparent py-10 lg:py-14"
     >
-      {/* Tiêu đề & bộ lọc đặt trên thẻ mờ nhẹ nổi trên ảnh nền sắc nét */}
+      {/* Tiêu đề gọn nhẹ phía trên */}
       <div className="mx-auto max-w-7xl px-3 sm:px-6">
         <div className="rounded-3xl border border-slate-200/80 bg-white/95 p-5 shadow-lg backdrop-blur-md sm:p-7">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <div className="inline-flex flex-wrap items-center gap-2 rounded-full bg-khoatom-blue/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-khoatom-blue">
-                <Images className="h-3.5 w-3.5" />
-                Dự án tiêu biểu &amp; Thư viện hiện trường ({unifiedProjects.length} công trình ·{" "}
-                {totalPhotosCount} ảnh)
-              </div>
-              <h2
-                id="projects-heading"
-                className="mt-2.5 text-2xl font-black tracking-tight text-khoatom-blue sm:text-3xl lg:text-4xl"
-              >
-                Công trình thực tế &amp; Hình ảnh thi công KHOATOM
-              </h2>
-              <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600">
-                Phân loại trực tiếp từng dự án/hợp đồng riêng lẻ theo chuyên ngành (NMĐMT, Solar Rooftop,
-                NMĐG, VSCN, DVSC, Cánh đồng muối, O&amp;M, KSTK) — mỗi công trình gồm 3 đến 6 ảnh thực tế
-                tự động trình chiếu tràn viền.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {PROJECT_CATEGORIES.map((c) => {
-                const count = categoryCounts[c.key] ?? 0;
-                const active = activeCat === c.key;
-                return (
-                  <button
-                    key={c.key}
-                    type="button"
-                    onClick={() => setActiveCat(c.key)}
-                    className={`rounded-full px-3.5 py-2 text-xs font-bold transition sm:px-4 ${
-                      active
-                        ? "bg-khoatom-blue text-white shadow-md shadow-khoatom-blue/25"
-                        : "border border-slate-200 bg-white text-slate-700 hover:border-khoatom-blue/40 hover:text-khoatom-blue"
-                    }`}
-                  >
-                    {c.label}{" "}
-                    <span
-                      className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] ${
-                        active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="inline-flex flex-wrap items-center gap-2 rounded-full bg-khoatom-blue/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-khoatom-blue">
+            <Images className="h-3.5 w-3.5" />
+            Dự án tiêu biểu &amp; Thư viện hiện trường ({unifiedProjects.length} công trình ·{" "}
+            {totalPhotosCount} ảnh)
           </div>
+          <h2
+            id="projects-heading"
+            className="mt-2.5 text-2xl font-black tracking-tight text-khoatom-blue sm:text-3xl lg:text-4xl"
+          >
+            Công trình thực tế &amp; Hình ảnh thi công KHOATOM
+          </h2>
+          <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600">
+            Chọn nhóm phân loại cố định ở cột bên trái để chuyển nhanh giữa 8 chuyên ngành; mỗi công
+            trình xếp thành 1 ngăn riêng đổ dọc, trình chiếu tự động 3–6 ảnh thực tế tràn viền.
+          </p>
         </div>
       </div>
 
-      {/* Lưới ảnh tràn viền to & rộng hết màn hình */}
-      <div className="mt-6 w-full px-0 sm:px-2 lg:px-3">
-        <div className="grid grid-cols-1 gap-2 sm:gap-3.5 lg:grid-cols-2 lg:gap-4">
+      {/* Bố cục 2 cột: Cột phân loại dọc cố định sát biên trái + Cột dự án xếp dọc 1 công trình/hàng */}
+      <div className="mt-6 flex w-full flex-col gap-4 pl-0 pr-0 sm:pr-3 lg:flex-row lg:items-start lg:gap-5 lg:pr-5">
+        {/* Thanh phân loại dọc cố định sát mép trái, chạy theo khi cuộn trang */}
+        <aside
+          aria-label="Phân loại dự án KHOATOM"
+          className="z-30 mx-3 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-lg backdrop-blur-md lg:sticky lg:top-24 lg:mx-0 lg:w-[270px] lg:shrink-0 lg:self-start lg:rounded-l-none lg:rounded-r-2xl lg:border-l-0 lg:p-4 lg:shadow-xl xl:w-[295px] lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
+        >
+          <div className="mb-2.5 flex items-center justify-between border-b border-slate-100 pb-2">
+            <span className="text-[11px] font-black uppercase tracking-wider text-khoatom-blue">
+              Phân loại dự án
+            </span>
+            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-khoatom-blue">
+              {PROJECT_CATEGORIES.length} nhóm
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:flex lg:flex-col">
+            {PROJECT_CATEGORIES.map((c) => {
+              const count = categoryCounts[c.key] ?? 0;
+              const active = activeCat === c.key;
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setActiveCat(c.key);
+                    const sec = document.getElementById("du-an");
+                    if (sec) {
+                      const top = sec.getBoundingClientRect().top + window.scrollY - 88;
+                      if (window.scrollY > top + 80) {
+                        window.scrollTo({ top, behavior: "smooth" });
+                      }
+                    }
+                  }}
+                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition sm:text-[13px] ${
+                    active
+                      ? "bg-khoatom-blue text-white shadow-md shadow-khoatom-blue/25"
+                      : "border border-slate-200/80 bg-slate-50/70 text-slate-700 hover:border-khoatom-blue/40 hover:bg-blue-50/60 hover:text-khoatom-blue"
+                  }`}
+                >
+                  <span className="truncate">{c.label}</span>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
+                      active ? "bg-white/20 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200/80"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="mt-3 hidden border-t border-slate-100 pt-2.5 text-[11px] leading-relaxed text-slate-500 lg:block">
+            Đang hiển thị <strong className="text-khoatom-blue">{filtered.length}</strong> dự án thuộc mục{" "}
+            <strong className="text-slate-700">
+              {PROJECT_CATEGORIES.find((c) => c.key === activeCat)?.label}
+            </strong>
+            . Cuộn xuống để xem lần lượt từng công trình.
+          </p>
+        </aside>
+
+        {/* Mỗi dự án là 1 ngăn độc lập đổ dọc xuống (1 cột duy nhất) */}
+        <div className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6">
           {filtered.map((project, idx) => (
             <UnifiedProjectCard
               key={project.id}
               project={project}
               cardIndex={idx}
-              isFeatured={idx === 0 && (project.featured || filtered.length % 2 === 1)}
+              isFeatured={idx === 0}
               isPausedGlobally={Boolean(selectedProject)}
               onOpenModal={openModal}
             />

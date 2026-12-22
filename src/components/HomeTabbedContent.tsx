@@ -168,7 +168,7 @@ export function HomeTabbedContent({
       {/* Tab Dự án & Liên hệ dùng nền sáng dịu phiên bản trước; Tab Lĩnh vực & Quy trình dùng dải nền nối tiếp */}
       <div
         role="tabpanel"
-        className={`relative min-h-[420px] overflow-hidden ${
+        className={`relative min-h-[420px] overflow-x-clip ${
           activeTab === "du-an" || activeTab === "lien-he" ? "" : "bg-slate-950"
         }`}
       >
