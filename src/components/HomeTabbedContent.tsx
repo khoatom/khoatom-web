@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Building2, FileCheck2, FolderKanban, HelpCircle, Layers, Lock, PhoneCall } from "lucide-react";
-import { VerticalScenicStack } from "@/components/ScenicBackdrop";
+import { ScenicBackdrop, VerticalScenicStack } from "@/components/ScenicBackdrop";
 import type { ScenicBackgroundKey } from "@/lib/scenic-backgrounds";
 
 export type HomeTabKey = "linh-vuc" | "du-an" | "bao-tri" | "lien-he";
@@ -84,10 +84,10 @@ export function HomeTabbedContent({
       <div className="relative overflow-hidden border-b border-slate-200 bg-[#081536] py-10 text-white">
         <ScenicBackdrop
           key={activeTab}
-          preset={TAB_BACKDROP_MAP[activeTab]}
+          preset={TAB_STACK_MAP[activeTab][0]}
           tone="dark"
           scrim="pecc2-bottom"
-          opacityClass="opacity-95"
+          opacityClass="opacity-100"
         />
         <div className="relative mx-auto max-w-7xl px-4">
           <div key={`hdr-${activeTab}`} className="mb-6 text-center animate-pecc2-slide-right">

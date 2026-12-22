@@ -1,4 +1,4 @@
-const CACHE_NAME = "khoatom-pwa-v1";
+const CACHE_NAME = "khoatom-pwa-v2";
 const PRECACHE_URLS = ["/", "/tu-tay-thiet-ke", "/du-an", "/bao-gia", "/logo.jpg"];
 
 self.addEventListener("install", (event) => {
