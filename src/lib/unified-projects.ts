@@ -545,7 +545,7 @@ const CURATED_FLAGSHIP_PROJECTS: UnifiedProject[] = [
       "Vệ sinh công nghiệp bề mặt tấm pin bám muối biển và bụi bẩn bằng chổi chuyên dụng mềm giúp phục hồi 15–22% sản lượng phát điện.",
     videoUrl: "/videos/khoatom-vscn-hondo.mp4",
     images: [
-      { url: "/images/projects/hondo-vscn-1.jpg", caption: "Video rửa pin Homestay Hòn Đỏ" },
+      { url: "/images/projects/hondo-vscn-3.jpg", caption: "Video rửa pin Homestay Hòn Đỏ" },
     ],
   },
   {

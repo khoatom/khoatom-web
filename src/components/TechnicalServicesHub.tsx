@@ -191,9 +191,9 @@ const TECH_MODULES: {
         tag: "VSCN Resort 5 sao",
       },
       {
-        url: "/images/projects/hondo-vscn-1.jpg",
-        caption: "Rửa trôi muối biển & bụi bám bằng chổi mềm khử khoáng phục hồi 18% công suất",
-        tag: "Rửa pin Ven biển",
+        url: "/images/projects/hondo-vscn-3.jpg",
+        caption: "Bề mặt dãy tấm pin áp mái sạch bóng sau khi vệ sinh khử khoáng định kỳ",
+        tag: "Pin sạch Đạt chuẩn",
       },
       {
         url: "/images/sectors/sector-cleaning-testing.jpg",
@@ -926,58 +926,6 @@ export function TechnicalServicesHub() {
               </div>
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Continuous Horizontal Gliding Gallery Strip ("Hiệu ứng lướt qua") per Service Type */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs sm:p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-            <p className="text-xs font-black uppercase tracking-wider text-slate-800">
-              Thư viện Hình ảnh Thực tế — {activeModule.shortTitle} (Lướt liên tục · Bấm ảnh để phóng to)
-            </p>
-          </div>
-          <span className="text-[11px] font-semibold text-slate-500">
-            Rê chuột vào ảnh để tạm dừng &amp; xem chi tiết
-          </span>
-        </div>
-
-        <div className="group/marquee relative overflow-hidden rounded-xl">
-          <div className="flex w-max gap-3 animate-[marquee-left_34s_linear_infinite] group-hover/marquee:[animation-play-state:paused]">
-            {[...activeGallery, ...activeGallery].map((photo, idx) => {
-              const realIdx = idx % activeGallery.length;
-              return (
-                <button
-                  key={`${activeModule.key}-glide-${idx}`}
-                  type="button"
-                  onClick={() =>
-                    setLightboxPhoto({
-                      items: activeGallery,
-                      idx: realIdx,
-                      serviceTitle: activeModule.shortTitle,
-                    })
-                  }
-                  className="group/card relative h-36 w-60 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-900 text-left shadow-xs transition duration-300 hover:-translate-y-0.5 hover:border-khoatom-blue hover:shadow-md sm:h-40 sm:w-64"
-                >
-                  <Image
-                    src={photo.url}
-                    alt={photo.caption}
-                    fill
-                    sizes="260px"
-                    className="object-cover transition duration-500 group-hover/card:scale-105"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/15 to-transparent" />
-                  <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-khoatom-blue shadow-xs">
-                    {photo.tag}
-                  </span>
-                  <span className="absolute bottom-2 left-2.5 right-2.5 line-clamp-2 text-[11px] font-semibold leading-snug text-white">
-                    {photo.caption}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
         </div>
       </div>
 
