@@ -44,7 +44,7 @@ export function BenefitsSection({ benefits }: { benefits: Benefit[] }) {
             return (
               <div
                 key={b.id}
-                className="group flex items-start gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
+                className="khoatom-3d-card khoatom-scroll-reveal group flex items-start gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs hover:border-blue-200 hover:shadow-md"
               >
                 <div className="shrink-0 rounded-xl bg-blue-50 p-3 text-khoatom-blue transition group-hover:bg-khoatom-blue group-hover:text-white">
                   <Icon className="h-6 w-6" aria-hidden />

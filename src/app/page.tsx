@@ -288,7 +288,7 @@ export default async function HomePage() {
               return (
                 <article
                   key={svc.id}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
+                  className="khoatom-3d-card khoatom-scroll-reveal group flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs hover:border-blue-200 hover:shadow-lg"
                 >
                   <div className="relative aspect-[16/10] overflow-hidden bg-slate-900">
                     <Image
@@ -482,6 +482,7 @@ export default async function HomePage() {
           className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-br from-[#eef5ff] via-white to-[#ecfdf5]/80"
         >
           <AnimatedHeroBackground />
+          <div aria-hidden="true" className="khoatom-solar-beam pointer-events-none absolute inset-0" />
 
           <div className="relative mx-auto max-w-7xl px-4 py-9 sm:py-11 lg:py-12">
             <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
@@ -536,14 +537,14 @@ export default async function HomePage() {
                 <div className="mt-7 flex flex-wrap items-center gap-3">
                   <a
                     href="#uoc-tinh-nhanh"
-                    className="inline-flex items-center gap-2 rounded-xl bg-khoatom-blue px-6 py-3.5 text-sm font-bold text-white shadow-md shadow-blue-900/15 transition hover:bg-khoatom-navy sm:text-base"
+                    className="khoatom-btn-sheen inline-flex items-center gap-2 rounded-xl bg-khoatom-blue px-6 py-3.5 text-sm font-bold text-white shadow-md shadow-blue-900/15 hover:bg-khoatom-navy sm:text-base"
                   >
                     <Calculator className="h-4 w-4" aria-hidden />
                     Ước tính chi phí ngay
                   </a>
                   <a
                     href="#mo-phong-24h"
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3.5 text-sm font-bold text-slate-800 shadow-xs transition hover:border-khoatom-blue hover:text-khoatom-blue sm:text-base"
+                    className="khoatom-btn-sheen inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3.5 text-sm font-bold text-slate-800 shadow-xs hover:border-khoatom-blue hover:text-khoatom-blue sm:text-base"
                   >
                     Xem mô phỏng 24h
                     <ArrowRight className="h-4 w-4" aria-hidden />
@@ -567,7 +568,7 @@ export default async function HomePage() {
               {heroTrustPillars.map(({ icon: Icon, title, desc }) => (
                 <div
                   key={title}
-                  className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-white/90 p-3 shadow-xs backdrop-blur"
+                  className="khoatom-3d-card flex items-start gap-3 rounded-xl border border-slate-200/80 bg-white/90 p-3 shadow-xs backdrop-blur hover:border-blue-200 hover:shadow-md"
                 >
                   <div className="rounded-lg bg-blue-50 p-2 text-khoatom-blue">
                     <Icon className="h-5 w-5" aria-hidden />
@@ -614,7 +615,7 @@ export default async function HomePage() {
                 {INSTALL_TYPES_SUMMARY.map(({ icon: Icon, title, badge, color, bestFor, points }) => (
                   <article
                     key={title}
-                    className={`rounded-2xl border bg-white p-5 shadow-xs transition hover:shadow-md ${
+                    className={`khoatom-3d-card khoatom-scroll-reveal rounded-2xl border bg-white p-5 shadow-xs hover:shadow-md ${
                       color === "emerald"
                         ? "border-emerald-200 ring-1 ring-emerald-100"
                         : color === "amber"

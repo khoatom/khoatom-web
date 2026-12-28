@@ -34,7 +34,7 @@ type ProcessStep = {
 
 function WorkflowStepCard({ item }: { item: WorkflowStepDetail }) {
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-white/12 bg-white text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl">
+    <article className="khoatom-3d-card khoatom-scroll-reveal flex flex-col overflow-hidden rounded-2xl border border-white/12 bg-white text-slate-900 shadow-lg hover:shadow-xl">
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-900">
         <Image
           src={item.imageUrl}

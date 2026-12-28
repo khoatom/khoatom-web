@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { HashScrollHandler } from "@/components/HashScrollHandler";
 import { WindTurbineCursor } from "@/components/WindTurbineCursor";
 import { PwaViewportController } from "@/components/PwaViewportController";
+import { VisualEffectsController } from "@/components/VisualEffectsController";
 import { DEFAULT_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="vi">
       <body>
+        <VisualEffectsController />
         <HashScrollHandler />
         <WindTurbineCursor />
         {children}
