@@ -15,3 +15,4 @@ prisma/prisma/
 
 # File lẻ không thuộc mã nguồn
 /*.pdf
+.env*
