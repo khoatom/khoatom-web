@@ -466,6 +466,72 @@ html.has-wind-cursor [role="tab"] {
     radial-gradient(50% 45% at 50% 90%, rgba(0, 61, 165, 0.2), transparent 75%);
 }
 
+/* 6. Hiệu ứng Sách lật 3D (Flipbook Hồ sơ năng lực 20 trang) */
+.khoatom-flipbook-stage {
+  perspective: 2200px;
+}
+
+.khoatom-book-paper {
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdff 70%, #f8fafc 100%);
+  box-shadow:
+    0 20px 45px -15px rgba(15, 23, 42, 0.22),
+    0 4px 14px -4px rgba(15, 23, 42, 0.1);
+}
+
+.khoatom-book-spine-left {
+  background: linear-gradient(
+    to right,
+    rgba(15, 23, 42, 0.04) 0%,
+    transparent 6%,
+    transparent 91%,
+    rgba(15, 23, 42, 0.13) 100%
+  );
+}
+
+.khoatom-book-spine-right {
+  background: linear-gradient(
+    to left,
+    rgba(15, 23, 42, 0.04) 0%,
+    transparent 6%,
+    transparent 91%,
+    rgba(15, 23, 42, 0.15) 100%
+  );
+}
+
+@keyframes flipbook-turn-next {
+  0% {
+    opacity: 0.4;
+    transform: rotateY(-22deg) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes flipbook-turn-prev {
+  0% {
+    opacity: 0.4;
+    transform: rotateY(22deg) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .khoatom-flip-next {
+    transform-origin: left center;
+    animation: flipbook-turn-next 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .khoatom-flip-prev {
+    transform-origin: right center;
+    animation: flipbook-turn-prev 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
 html.view-mode-mobile body {
   padding-bottom: 68px;
 }
