@@ -723,8 +723,8 @@ export function CompanyProfileView({
       )}
 
       {/* ===================================================================== */}
-      {/* THANH ĐIỀU HƯỚNG NHANH 07 CHƯƠNG + CHUYỂN NHANH 4 NGÔN NGỮ (STICKY)  */}
-      {/* ===================================================================== */}
+      {/* THANH ĐIỀU HƯỚNG NHANH 07 CHƯƠNG + CHUYỂN NHANH 4 NGÔN NGỮ (CHỈ HIỆN KHI CUỘN DỌC) */}
+      {viewMode === "scroll" && (
       <nav
         aria-label={t(ui.selectLangAria)}
         className="sticky top-[73px] z-30 border-b border-slate-200 bg-white/95 shadow-2xs backdrop-blur print:hidden"
@@ -735,11 +735,7 @@ export function CompanyProfileView({
             <button
               type="button"
               onClick={() => setViewMode("flipbook")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
-                viewMode === "flipbook"
-                  ? "bg-khoatom-blue text-white shadow-xs"
-                  : "text-slate-700 hover:bg-white hover:text-khoatom-blue"
-              }`}
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold text-slate-700 transition hover:bg-white hover:text-khoatom-blue"
             >
               <BookOpen className="h-3.5 w-3.5" aria-hidden />
               <span>{lang === "vi" ? "Sách lật 3D (20 trang)" : "3D Flipbook (20p)"}</span>
@@ -747,31 +743,25 @@ export function CompanyProfileView({
             <button
               type="button"
               onClick={() => setViewMode("scroll")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
-                viewMode === "scroll"
-                  ? "bg-khoatom-navy text-white shadow-xs"
-                  : "text-slate-700 hover:bg-white hover:text-khoatom-blue"
-              }`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-khoatom-navy px-3 py-1.5 text-xs font-extrabold text-white shadow-xs transition"
             >
               <ScrollText className="h-3.5 w-3.5" aria-hidden />
               <span>{lang === "vi" ? "Cuộn dọc / In PDF" : "Scroll / Print PDF"}</span>
             </button>
           </div>
 
-          {viewMode === "scroll" && (
-            <div className="flex items-center gap-2 overflow-x-auto">
-              {CHAPTER_NAV.map((ch) => (
-                <a
-                  key={ch.id}
-                  href={`#${ch.id}`}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${th.navPill}`}
-                >
-                  <span className={`font-black ${th.navNum}`}>{ch.num}</span>
-                  <span>{t(ch.label)}</span>
-                </a>
-              ))}
-            </div>
-          )}
+          <div className="flex items-center gap-2 overflow-x-auto">
+            {CHAPTER_NAV.map((ch) => (
+              <a
+                key={ch.id}
+                href={`#${ch.id}`}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${th.navPill}`}
+              >
+                <span className={`font-black ${th.navNum}`}>{ch.num}</span>
+                <span>{t(ch.label)}</span>
+              </a>
+            ))}
+          </div>
 
           <div className="hidden shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-100/90 p-1 lg:inline-flex">
             {LANGUAGE_OPTIONS.map((opt) => {
@@ -795,9 +785,16 @@ export function CompanyProfileView({
           </div>
         </div>
       </nav>
+      )}
 
       {viewMode === "flipbook" ? (
-        <ProfileFlipbook bundle={profileData} settings={settings} lang={lang} />
+        <ProfileFlipbook
+          bundle={profileData}
+          settings={settings}
+          lang={lang}
+          onSelectLang={handleSelectLang}
+          onSwitchToScroll={() => setViewMode("scroll")}
+        />
       ) : (
         <div>
 

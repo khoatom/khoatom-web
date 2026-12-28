@@ -18,12 +18,13 @@ import {
   MapPin,
   Phone,
   Printer,
+  ScrollText,
   ShieldCheck,
   Sparkles,
   Target,
   Wrench,
 } from "lucide-react";
-import type { CompanyProfileBundle, ProfileLang } from "@/lib/company-profile-data";
+import { LANGUAGE_OPTIONS, type CompanyProfileBundle, type ProfileLang } from "@/lib/company-profile-data";
 import type { ProfileCompanySettings } from "@/components/CompanyProfileView";
 
 type FlipbookPage = {
@@ -56,7 +57,7 @@ function PageBanner({
   pageNumber: number;
 }) {
   return (
-    <div className="relative -mx-5 -mt-5 mb-4 h-36 overflow-hidden sm:-mx-7 sm:-mt-6 sm:h-40">
+    <div className="relative -mx-4 -mt-4 mb-3 h-28 overflow-hidden sm:-mx-6 sm:-mt-5 sm:h-32">
       <Image src={src} alt={alt} fill sizes="760px" className="object-cover" />
       <div
         aria-hidden="true"
@@ -142,7 +143,7 @@ function PageFooter({
 function SingleA4PageSurface({ page }: { page: FlipbookPage }) {
   return (
     <div
-      className={`relative flex h-full w-full flex-col overflow-hidden p-5 sm:px-7 sm:py-6 ${
+      className={`relative flex h-full w-full flex-col overflow-hidden p-4 sm:px-6 sm:py-5 ${
         page.dark ? "bg-[#07193a]" : "bg-white"
       }`}
     >
@@ -161,10 +162,14 @@ export function ProfileFlipbook({
   bundle,
   settings,
   lang,
+  onSelectLang,
+  onSwitchToScroll,
 }: {
   bundle: CompanyProfileBundle;
   settings: ProfileCompanySettings;
   lang: ProfileLang;
+  onSelectLang: (nextLang: ProfileLang) => void;
+  onSwitchToScroll: () => void;
 }) {
   const [currentPage, setCurrentPage] = useState(0); // 0..19 (1 A4 page per view)
   const [turningPage, setTurningPage] = useState<TurningPageState | null>(null);
@@ -1186,7 +1191,7 @@ export function ProfileFlipbook({
 
   return (
     <>
-      <section className="relative overflow-hidden py-7 lg:py-10 print:hidden">
+      <section className="relative overflow-hidden py-3 lg:py-4 print:hidden">
         {/* Background sáng sủa, rõ nét, lấy cảm hứng từ Tài liệu Văn hóa EVN */}
         <Image
           src={backdropImage}
@@ -1201,132 +1206,255 @@ export function ProfileFlipbook({
           className="pointer-events-none absolute inset-0 bg-gradient-to-b from-sky-50/70 via-white/45 to-blue-50/75"
         />
 
-        <div className="relative z-10 mx-auto max-w-5xl px-4">
-          {/* Thanh điều khiển Sách lật từng trang A4 */}
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/85 bg-white/95 px-4 py-3 shadow-md backdrop-blur-md">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-khoatom-blue">
-                <BookOpen className="h-5 w-5" aria-hidden />
-              </span>
-              <div>
-                <p className="text-xs font-black text-slate-900 sm:text-sm">
-                  {lang === "vi"
-                    ? `Hồ sơ năng lực ${bundle.shortBrand} — Trang ${String(currentPage + 1).padStart(2, "0")} / 20`
-                    : `${bundle.shortBrand} Profile — Page ${String(currentPage + 1).padStart(2, "0")} / 20`}
-                </p>
-                <p className="text-[11px] text-slate-500">
-                  {lang === "vi"
-                    ? "Mỗi lần hiển thị 1 trang A4 • Bấm Trang sau/Trước, phím ← / → hoặc vuốt để lật"
-                    : "Single A4 page view • Use Prev/Next, ← / → keys, or swipe"}
-                </p>
+        <div className="relative z-10 mx-auto max-w-[1220px] px-3 sm:px-4">
+          {/* THANH ĐIỀU KHIỂN GỌN TRÊN MOBILE/TABLET (< lg) */}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/85 bg-white/95 px-3 py-2 shadow-sm backdrop-blur-md lg:hidden">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onSwitchToScroll}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-700"
+              >
+                <ScrollText className="h-3.5 w-3.5" />
+                Cuộn dọc
+              </button>
+              <div className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                {LANGUAGE_OPTIONS.map((opt) => (
+                  <button
+                    key={`mob-lang-${opt.code}`}
+                    type="button"
+                    onClick={() => onSelectLang(opt.code)}
+                    className={`rounded-md px-1.5 py-1 text-[10px] font-black ${
+                      lang === opt.code ? "bg-khoatom-blue text-white" : "text-slate-600"
+                    }`}
+                  >
+                    {opt.shortCode}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={goPrev}
                 disabled={currentPage === 0}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-khoatom-blue hover:text-khoatom-blue disabled:opacity-40"
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" />
-                {lang === "vi" ? "Trang trước" : "Prev"}
               </button>
-
               <select
                 aria-label="Chọn nhanh trang hồ sơ"
                 value={currentPage + 1}
                 onChange={(e) => jumpToPage(Number(e.target.value))}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-bold text-slate-800"
               >
                 {pages.map((p) => (
                   <option key={p.pageNumber} value={p.pageNumber}>
-                    Trang {String(p.pageNumber).padStart(2, "0")} / 20
+                    {String(p.pageNumber).padStart(2, "0")}/20
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                onClick={goNext}
+                disabled={currentPage === pages.length - 1}
+                className="rounded-lg bg-khoatom-blue px-2.5 py-1.5 text-xs font-bold text-white disabled:opacity-40"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="rounded-lg bg-khoatom-red px-2.5 py-1.5 text-xs font-bold text-white"
+                title="In Tập A4 (20 trang)"
+              >
+                <Printer className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* BỐ CỤC 3 CỘT DESKTOP: ĐIỀU KHIỂN TRÁI — 1 TRANG A4 TRỌN VẸN Ở GIỮA — ĐIỀU KHIỂN PHẢI */}
+          <div className="grid grid-cols-1 items-center justify-center gap-4 lg:grid-cols-[220px_minmax(0,660px)_220px] xl:grid-cols-[240px_minmax(0,690px)_240px]">
+            {/* CỘT TRÁI (DESKTOP): Chế độ xem, Ngôn ngữ, Trang trước */}
+            <aside className="hidden flex-col gap-3 rounded-2xl border border-white/85 bg-white/92 p-4 shadow-md backdrop-blur-md lg:flex">
+              <div>
+                <p className="mb-1.5 text-[10px] font-black tracking-wider text-slate-400 uppercase">
+                  Chế độ hiển thị
+                </p>
+                <div className="grid grid-cols-1 gap-1.5">
+                  <div className="inline-flex items-center gap-2 rounded-xl bg-khoatom-blue px-3 py-2 text-xs font-extrabold text-white shadow-xs">
+                    <BookOpen className="h-4 w-4 shrink-0" />
+                    <span>{lang === "vi" ? "Sách lật (20 trang)" : "Book Mode (20p)"}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onSwitchToScroll}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-khoatom-blue hover:bg-white hover:text-khoatom-blue"
+                  >
+                    <ScrollText className="h-4 w-4 shrink-0" />
+                    <span>{lang === "vi" ? "Cuộn dọc / 7 Chương" : "Scroll View"}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="border-t border-slate-200/80 pt-3">
+                <p className="mb-1.5 text-[10px] font-black tracking-wider text-slate-400 uppercase">
+                  Ngôn ngữ / Language
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {LANGUAGE_OPTIONS.map((opt) => {
+                    const active = lang === opt.code;
+                    return (
+                      <button
+                        key={`side-lang-${opt.code}`}
+                        type="button"
+                        onClick={() => onSelectLang(opt.code)}
+                        className={`rounded-xl px-2.5 py-2 text-xs font-black transition ${
+                          active
+                            ? "bg-khoatom-navy text-white shadow-xs"
+                            : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-khoatom-blue hover:text-khoatom-blue"
+                        }`}
+                      >
+                        {opt.shortCode} · {opt.nativeLabel.split(" ")[0]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="border-t border-slate-200/80 pt-3">
+                <p className="mb-1.5 text-[10px] font-black tracking-wider text-slate-400 uppercase">
+                  Điều hướng trang
+                </p>
+                <select
+                  aria-label="Chọn nhanh trang hồ sơ desktop"
+                  value={currentPage + 1}
+                  onChange={(e) => jumpToPage(Number(e.target.value))}
+                  className="mb-2.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800"
+                >
+                  {pages.map((p) => (
+                    <option key={p.pageNumber} value={p.pageNumber}>
+                      Trang {String(p.pageNumber).padStart(2, "0")} / 20
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  disabled={currentPage === 0}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-extrabold text-slate-800 shadow-xs transition hover:border-khoatom-blue hover:text-khoatom-blue disabled:opacity-35"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  {lang === "vi" ? "Trang trước" : "Previous"}
+                </button>
+              </div>
+            </aside>
+
+            {/* CỘT GIỮA: KHUNG 1 TRANG A4 DUY NHẤT (Tận dụng tối đa chiều cao màn hình) */}
+            <div
+              className="khoatom-flipbook-stage relative mx-auto w-full max-w-[690px]"
+              onTouchStart={(e) => {
+                touchStartX.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                if (touchStartX.current == null) return;
+                const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+                const dx = endX - touchStartX.current;
+                touchStartX.current = null;
+                if (dx < -45) goNext();
+                if (dx > 45) goPrev();
+              }}
+            >
+              {/* Hiệu ứng gáy tập hồ sơ A4 xếp chồng phía sau */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-2 -right-2 bottom-2 left-3 rounded-2xl border border-slate-300/80 bg-white/85 shadow-md"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1 -right-1 bottom-1 left-1.5 rounded-2xl border border-slate-300/90 bg-white/95 shadow-sm"
+              />
+
+              {/* Trang A4 hiện tại bên dưới */}
+              <div
+                key={`a4-page-${currentPage}`}
+                className="khoatom-book-paper khoatom-page-under-reveal relative min-h-[670px] overflow-hidden rounded-2xl border border-slate-300/95 lg:h-[calc(100vh-110px)] lg:max-h-[820px] lg:min-h-[640px]"
+              >
+                <SingleA4PageSurface page={activePage} />
+              </div>
+
+              {/* Tờ giấy A4 đang lật 3D mượt mà bên trên */}
+              {turningPage && (
+                <div
+                  key={turningPage.key}
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-2xl border border-slate-300 ${
+                    turningPage.dir === "next" ? "khoatom-single-anim-next" : "khoatom-single-anim-prev"
+                  }`}
+                >
+                  <SingleA4PageSurface page={turningPage.page} />
+                </div>
+              )}
+            </div>
+
+            {/* CỘT PHẢI (DESKTOP): Trang sau, In Tập A4, Bảng chọn nhanh 20 trang */}
+            <aside className="hidden flex-col gap-3 rounded-2xl border border-white/85 bg-white/92 p-4 shadow-md backdrop-blur-md lg:flex">
+              <div className="rounded-xl bg-blue-50/80 p-3 text-center">
+                <p className="text-[10px] font-black tracking-wider text-khoatom-blue uppercase">
+                  {bundle.shortBrand} • 2026
+                </p>
+                <p className="mt-0.5 text-2xl font-black text-slate-900 tabular-nums">
+                  {String(currentPage + 1).padStart(2, "0")}{" "}
+                  <span className="text-sm font-bold text-slate-400">/ 20</span>
+                </p>
+              </div>
 
               <button
                 type="button"
                 onClick={goNext}
                 disabled={currentPage === pages.length - 1}
-                className="inline-flex items-center gap-1 rounded-xl bg-khoatom-blue px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-khoatom-navy disabled:opacity-40"
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-khoatom-blue px-4 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-khoatom-navy disabled:opacity-35"
               >
-                {lang === "vi" ? "Trang sau" : "Next"}
+                {lang === "vi" ? "Trang sau" : "Next Page"}
                 <ChevronRight className="h-4 w-4" />
               </button>
 
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-khoatom-red px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-red-700"
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-khoatom-red px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-red-700"
               >
-                <Printer className="h-3.5 w-3.5" />
+                <Printer className="h-4 w-4" />
                 {lang === "vi" ? "In Tập A4 (20 trang)" : "Print A4 Booklet"}
               </button>
-            </div>
-          </div>
 
-          {/* KHUNG 1 TRANG A4 DUY NHẤT (Lật từng trang 1 -> 2 -> 3 ... -> 20) */}
-          <div
-            className="khoatom-flipbook-stage relative mx-auto max-w-[740px]"
-            onTouchStart={(e) => {
-              touchStartX.current = e.touches[0]?.clientX ?? null;
-            }}
-            onTouchEnd={(e) => {
-              if (touchStartX.current == null) return;
-              const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
-              const dx = endX - touchStartX.current;
-              touchStartX.current = null;
-              if (dx < -45) goNext();
-              if (dx > 45) goPrev();
-            }}
-          >
-            {/* Hiệu ứng gáy tập hồ sơ A4 xếp chồng phía sau */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-2 -right-2 bottom-2 left-3 rounded-2xl border border-slate-300/80 bg-white/85 shadow-md"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1 -right-1 bottom-1 left-1.5 rounded-2xl border border-slate-300/90 bg-white/95 shadow-sm"
-            />
-
-            {/* Trang A4 hiện tại bên dưới */}
-            <div
-              key={`a4-page-${currentPage}`}
-              className="khoatom-book-paper khoatom-page-under-reveal relative min-h-[760px] overflow-hidden rounded-2xl border border-slate-300/95"
-            >
-              <SingleA4PageSurface page={activePage} />
-            </div>
-
-            {/* Tờ giấy A4 đang lật 3D mượt mà bên trên */}
-            {turningPage && (
-              <div
-                key={turningPage.key}
-                aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-2xl border border-slate-300 ${
-                  turningPage.dir === "next" ? "khoatom-single-anim-next" : "khoatom-single-anim-prev"
-                }`}
-              >
-                <SingleA4PageSurface page={turningPage.page} />
+              <div className="border-t border-slate-200/80 pt-3">
+                <p className="mb-2 text-[10px] font-black tracking-wider text-slate-400 uppercase">
+                  Chọn nhanh 20 trang
+                </p>
+                <div className="grid grid-cols-5 gap-1">
+                  {pages.map((p, idx) => (
+                    <button
+                      key={`grid-${p.pageNumber}`}
+                      type="button"
+                      onClick={() => jumpToPage(p.pageNumber)}
+                      className={`rounded-lg py-1.5 text-[11px] font-black tabular-nums transition ${
+                        idx === currentPage
+                          ? "bg-khoatom-blue text-white shadow-xs"
+                          : "bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-khoatom-blue"
+                      }`}
+                    >
+                      {String(p.pageNumber).padStart(2, "0")}
+                    </button>
+                  ))}
+                </div>
               </div>
-            )}
-          </div>
 
-          {/* Thanh chấm chỉ báo 20 trang */}
-          <div className="mx-auto mt-4 flex w-fit flex-wrap items-center justify-center gap-1.5 rounded-full bg-white/85 px-4 py-2 shadow-xs backdrop-blur-xs">
-            {pages.map((p, idx) => (
-              <button
-                key={p.pageNumber}
-                type="button"
-                onClick={() => jumpToPage(p.pageNumber)}
-                aria-label={`Mở trang ${p.pageNumber}`}
-                className={`h-2 rounded-full transition-all ${
-                  idx === currentPage ? "w-6 bg-khoatom-blue" : "w-2 bg-slate-300 hover:bg-slate-400"
-                }`}
-              />
-            ))}
+              <p className="text-center text-[10px] leading-snug text-slate-400">
+                {lang === "vi" ? "Mẹo: Bấm phím ← hoặc → để lật trang nhanh" : "Tip: Use ← or → keys to flip"}
+              </p>
+            </aside>
           </div>
         </div>
       </section>
