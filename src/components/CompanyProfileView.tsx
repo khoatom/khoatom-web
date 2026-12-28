@@ -484,8 +484,9 @@ export function CompanyProfileView({
   return (
     <div lang={currentLangMeta.htmlLang} className="bg-white text-slate-900">
       {/* ===================================================================== */}
-      {/* TRANG BÌA HỒ SƠ NĂNG LỰC                                              */}
+      {/* TRANG BÌA HỒ SƠ NĂNG LỰC (CHỈ HIỆN KHI XEM DẠNG CUỘN DỌC)            */}
       {/* ===================================================================== */}
+      {viewMode === "scroll" && (
       <section aria-labelledby="hsnl-cover-heading" className={`relative overflow-hidden text-white ${th.coverBg}`}>
         <div className="pointer-events-none absolute inset-0">
           <Image
@@ -719,6 +720,7 @@ export function CompanyProfileView({
           </div>
         </div>
       </section>
+      )}
 
       {/* ===================================================================== */}
       {/* THANH ĐIỀU HƯỚNG NHANH 07 CHƯƠNG + CHUYỂN NHANH 4 NGÔN NGỮ (STICKY)  */}
@@ -794,11 +796,10 @@ export function CompanyProfileView({
         </div>
       </nav>
 
-      {viewMode === "flipbook" && (
+      {viewMode === "flipbook" ? (
         <ProfileFlipbook bundle={profileData} settings={settings} lang={lang} />
-      )}
-
-      <div className={viewMode === "flipbook" ? "hidden print:block" : ""}>
+      ) : (
+        <div>
 
       {/* ===================================================================== */}
       {/* CHƯƠNG 01: THƯ NGỎ LÃNH ĐẠO & HỒ SƠ PHÁP LÝ DỰ THẦU                   */}
@@ -1743,6 +1744,7 @@ export function CompanyProfileView({
         </div>
       </section>
       </div>
+      )}
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
   Mail,
   MapPin,
   Phone,
+  Printer,
   ShieldCheck,
   Sparkles,
   Target,
@@ -31,6 +32,15 @@ type FlipbookPage = {
   title: string;
   dark?: boolean;
   render: () => ReactNode;
+};
+
+type FlipLeafState = {
+  key: number;
+  dir: "next" | "prev";
+  fromSpread: number;
+  toSpread: number;
+  frontPage: FlipbookPage;
+  backPage: FlipbookPage;
 };
 
 function PageHeader({
@@ -70,7 +80,7 @@ function PageHeader({
       </div>
       <span
         className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold tabular-nums ${
-          dark ? "bg-white/10 text-blue-100" : "bg-slate-100 text-slate-600"
+          dark ? "bg-white/10 text-blue-100" : "bg-blue-50 text-khoatom-blue"
         }`}
       >
         {brand} • {String(pageNumber).padStart(2, "0")}/20
@@ -80,10 +90,12 @@ function PageHeader({
 }
 
 function PageFooter({
+  brand,
   legalIdLine,
   pageNumber,
   dark = false,
 }: {
+  brand: string;
   legalIdLine: string;
   pageNumber: number;
   dark?: boolean;
@@ -91,11 +103,53 @@ function PageFooter({
   return (
     <div
       className={`mt-auto flex items-center justify-between border-t pt-2.5 text-[10px] font-semibold ${
-        dark ? "border-white/15 text-blue-200/80" : "border-slate-200/80 text-slate-400"
+        dark ? "border-white/15 text-blue-200/80" : "border-slate-200/80 text-slate-500"
       }`}
     >
-      <span className="truncate">{legalIdLine}</span>
-      <span className="shrink-0 tabular-nums">Trang {pageNumber} / 20</span>
+      <div className="flex items-center gap-2 truncate">
+        <span
+          className={`inline-flex h-5 min-w-7 items-center justify-center rounded px-1.5 text-[10px] font-black tabular-nums ${
+            dark ? "bg-white/15 text-white" : "bg-khoatom-blue text-white"
+          }`}
+        >
+          {String(pageNumber).padStart(2, "0")}
+        </span>
+        <span className="truncate">
+          HỒ SƠ NĂNG LỰC {brand} • {legalIdLine}
+        </span>
+      </div>
+      <span className="shrink-0 tabular-nums">2026</span>
+    </div>
+  );
+}
+
+function BookPageSurface({
+  page,
+  side,
+}: {
+  page: FlipbookPage;
+  side: "left" | "right" | "single";
+}) {
+  const spineClass =
+    side === "left"
+      ? "khoatom-book-spine-left border-r border-slate-200/90"
+      : side === "right"
+        ? "khoatom-book-spine-right"
+        : "";
+
+  return (
+    <div
+      className={`relative flex h-full w-full flex-col overflow-hidden p-5 sm:p-6 ${spineClass} ${
+        page.dark ? "bg-[#071636]" : "bg-white"
+      }`}
+    >
+      {!page.dark && (
+        <div
+          aria-hidden="true"
+          className="khoatom-evn-stars pointer-events-none absolute right-3 bottom-10 h-20 w-24 rounded-tl-3xl opacity-55"
+        />
+      )}
+      <div className="relative z-10 flex h-full flex-col">{page.render()}</div>
     </div>
   );
 }
@@ -111,11 +165,16 @@ export function ProfileFlipbook({
 }) {
   const [desktopSpread, setDesktopSpread] = useState(0); // 0..9 (2 pages per spread)
   const [mobilePage, setMobilePage] = useState(0); // 0..19 (1 page on mobile)
-  const [flipDir, setFlipDir] = useState<"next" | "prev">("next");
+  const [mobileDir, setMobileDir] = useState<"next" | "prev">("next");
+  const [flipLeaf, setFlipLeaf] = useState<FlipLeafState | null>(null);
+  const flipTimerRef = useRef<number | null>(null);
   const touchStartX = useRef<number | null>(null);
 
   const ui = bundle.ui;
   const isTdc = bundle.id === "tdc";
+  const backdropImage = isTdc
+    ? "/images/backgrounds/bg-wind-paddy.jpg"
+    : "/images/backgrounds/bg-solar-farm-pano.jpg";
 
   const tocEntries = useMemo(
     () => [
@@ -143,14 +202,48 @@ export function ProfileFlipbook({
     [lang],
   );
 
-  const jumpToPage = useCallback((page1Based: number) => {
-    const idx = Math.max(0, Math.min(19, page1Based - 1));
-    setMobilePage((prev) => {
-      setFlipDir(idx >= prev ? "next" : "prev");
-      return idx;
+  const pagesRef = useRef<FlipbookPage[]>([]);
+
+  const triggerSpreadFlip = useCallback((nextSpread: number) => {
+    setDesktopSpread((prevSpread) => {
+      if (nextSpread === prevSpread) return prevSpread;
+      const dir: "next" | "prev" = nextSpread > prevSpread ? "next" : "prev";
+      const allPages = pagesRef.current;
+      const reduced =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      if (!reduced && allPages.length === 20) {
+        const frontPage = dir === "next" ? allPages[prevSpread * 2 + 1] : allPages[prevSpread * 2];
+        const backPage = dir === "next" ? allPages[nextSpread * 2] : allPages[nextSpread * 2 + 1];
+        if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
+        setFlipLeaf({
+          key: Date.now(),
+          dir,
+          fromSpread: prevSpread,
+          toSpread: nextSpread,
+          frontPage,
+          backPage,
+        });
+        flipTimerRef.current = window.setTimeout(() => {
+          setFlipLeaf(null);
+        }, 620);
+      }
+      return nextSpread;
     });
-    setDesktopSpread(Math.floor(idx / 2));
   }, []);
+
+  const jumpToPage = useCallback(
+    (page1Based: number) => {
+      const idx = Math.max(0, Math.min(19, page1Based - 1));
+      setMobilePage((prev) => {
+        setMobileDir(idx >= prev ? "next" : "prev");
+        return idx;
+      });
+      triggerSpreadFlip(Math.floor(idx / 2));
+    },
+    [triggerSpreadFlip],
+  );
 
   const pages: FlipbookPage[] = useMemo(() => {
     const powerProjects = bundle.trackRecords.filter((t) => t.category === "power-plant");
@@ -158,22 +251,22 @@ export function ProfileFlipbook({
     const rooftopProjects = bundle.trackRecords.filter((t) => t.category === "rooftop-ev");
 
     return [
-      // PAGE 1: Cover
+      // PAGE 1: Cover (EVN Bright Editorial Cover Style)
       {
         pageNumber: 1,
         chapterTag: "COVER • 2026",
         title: bundle.shortBrand,
         dark: true,
         render: () => (
-          <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-xl bg-[#071636] p-5 text-white">
+          <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-xl bg-[#07193a] p-5 text-white">
             <Image
               src={bundle.coverImage}
               alt={bundle.coverImageAlt}
               fill
               sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover opacity-35"
+              className="object-cover opacity-45"
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#071636]/80 via-[#071636]/65 to-[#071636]/95" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#07193a]/75 via-[#07193a]/45 to-[#07193a]/90" />
             <div className="relative flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div className="relative h-11 w-11 overflow-hidden rounded-xl bg-white p-1 shadow-md">
@@ -190,20 +283,20 @@ export function ProfileFlipbook({
             </div>
 
             <div className="relative my-auto py-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold tracking-wider text-blue-100 uppercase">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[10px] font-bold tracking-wider text-blue-50 uppercase backdrop-blur-xs">
                 <Sparkles className="h-3 w-3 text-emerald-300" />
                 {ui.ch1Badge[lang]}
               </span>
-              <h2 className="mt-3 text-xl font-black leading-tight tracking-tight text-white sm:text-2xl">
+              <h2 className="mt-3 text-xl font-black leading-tight tracking-tight text-white drop-shadow-xs sm:text-2xl">
                 {bundle.shortBrand} — {ui.coverHeadingAccent[lang]}
               </h2>
-              <p className="mt-2.5 text-xs leading-relaxed text-blue-100/90 line-clamp-4">{ui.coverDesc[lang]}</p>
+              <p className="mt-2.5 text-xs leading-relaxed text-blue-50/95 line-clamp-4">{ui.coverDesc[lang]}</p>
 
               <div className="mt-5 grid grid-cols-2 gap-2.5">
                 {bundle.heroMetrics.slice(0, 4).map((m) => (
                   <div
                     key={m.label.vi}
-                    className="rounded-xl border border-white/15 bg-white/10 p-2.5 backdrop-blur-xs"
+                    className="rounded-xl border border-white/20 bg-white/12 p-2.5 backdrop-blur-xs"
                   >
                     <p className="text-lg font-black text-emerald-300 tabular-nums">
                       {m.value}
@@ -215,7 +308,7 @@ export function ProfileFlipbook({
               </div>
             </div>
 
-            <div className="relative flex items-center justify-between border-t border-white/15 pt-3 text-[10px] text-blue-200">
+            <div className="relative flex items-center justify-between border-t border-white/20 pt-3 text-[10px] text-blue-100">
               <span>{settings.companyName}</span>
               <span className="font-bold text-emerald-300">01 / 20</span>
             </div>
@@ -236,13 +329,13 @@ export function ProfileFlipbook({
               brand={bundle.shortBrand}
               pageNumber={2}
             />
-            <div className="grid flex-1 grid-cols-1 gap-1 sm:grid-cols-2">
+            <div className="grid flex-1 grid-cols-1 gap-1.5 sm:grid-cols-2">
               {tocEntries.map((item) => (
                 <button
                   key={item.page}
                   type="button"
                   onClick={() => jumpToPage(item.page)}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 text-left text-[11px] transition hover:border-khoatom-blue hover:bg-blue-50"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/90 bg-slate-50/80 px-2.5 py-1.5 text-left text-[11px] transition hover:border-khoatom-blue hover:bg-blue-50"
                 >
                   <span className="truncate font-semibold text-slate-800">{item.label}</span>
                   <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] font-black text-khoatom-blue tabular-nums shadow-2xs">
@@ -251,7 +344,7 @@ export function ProfileFlipbook({
                 </button>
               ))}
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={2} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={2} />
           </div>
         ),
       },
@@ -279,7 +372,7 @@ export function ProfileFlipbook({
                 <p className="text-[11px] font-semibold text-slate-500">{ui.directorRole[lang]}</p>
               </div>
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={3} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={3} />
           </div>
         ),
       },
@@ -310,7 +403,7 @@ export function ProfileFlipbook({
                 </div>
               ))}
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={4} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={4} />
           </div>
         ),
       },
@@ -342,7 +435,7 @@ export function ProfileFlipbook({
                 </div>
               ))}
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={5} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={5} />
           </div>
         ),
       },
@@ -374,7 +467,7 @@ export function ProfileFlipbook({
                 <p className="mt-1 text-xs leading-relaxed text-slate-800">{ui.brandBody[lang]}</p>
               </div>
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={6} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={6} />
           </div>
         ),
       },
@@ -411,7 +504,7 @@ export function ProfileFlipbook({
                 </div>
               ))}
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={7} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={7} />
           </div>
         ),
       },
@@ -445,7 +538,7 @@ export function ProfileFlipbook({
                 </div>
               ))}
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={8} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={8} />
           </div>
         ),
       },
@@ -466,17 +559,15 @@ export function ProfileFlipbook({
             <div className="flex-1 space-y-2.5 overflow-y-auto pr-1">
               {bundle.orbitalRings.slice(0, 4).map((ring) => (
                 <div key={ring.id} className="rounded-xl border border-slate-200 bg-white p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-black uppercase" style={{ color: ring.accent }}>
-                      {ring.code} • {ring.subtitle[lang]}
-                    </span>
-                  </div>
+                  <span className="text-[10px] font-black uppercase" style={{ color: ring.accent }}>
+                    {ring.code} • {ring.subtitle[lang]}
+                  </span>
                   <p className="mt-0.5 text-xs font-black text-slate-900">{ring.title[lang]}</p>
                   <p className="mt-1 text-[11px] leading-snug text-slate-600">{ring.description[lang]}</p>
                 </div>
               ))}
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={9} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={9} />
           </div>
         ),
       },
@@ -516,7 +607,7 @@ export function ProfileFlipbook({
                 </p>
               </div>
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={10} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={10} />
           </div>
         ),
       },
@@ -548,7 +639,7 @@ export function ProfileFlipbook({
                 </div>
               ))}
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={11} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={11} />
           </div>
         ),
       },
@@ -583,7 +674,7 @@ export function ProfileFlipbook({
                 </div>
               ))}
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={12} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={12} />
           </div>
         ),
       },
@@ -621,7 +712,7 @@ export function ProfileFlipbook({
                 </div>
               ))}
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={13} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={13} />
           </div>
         ),
       },
@@ -675,7 +766,7 @@ export function ProfileFlipbook({
                 </div>
               )}
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={14} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={14} />
           </div>
         ),
       },
@@ -706,7 +797,7 @@ export function ProfileFlipbook({
                 </div>
               ))}
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={15} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={15} />
           </div>
         ),
       },
@@ -759,7 +850,7 @@ export function ProfileFlipbook({
                 </p>
               </div>
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={16} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={16} />
           </div>
         ),
       },
@@ -793,7 +884,7 @@ export function ProfileFlipbook({
                 </div>
               ))}
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={17} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={17} />
           </div>
         ),
       },
@@ -827,7 +918,7 @@ export function ProfileFlipbook({
                 </div>
               ))}
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={18} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={18} />
           </div>
         ),
       },
@@ -861,7 +952,7 @@ export function ProfileFlipbook({
                 </div>
               ))}
             </div>
-            <PageFooter legalIdLine={bundle.legalIdLine} pageNumber={19} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={19} />
           </div>
         ),
       },
@@ -901,7 +992,7 @@ export function ProfileFlipbook({
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-2 pt-1">
+              <div className="flex flex-wrap gap-2 pt-1 print:hidden">
                 <Link
                   href="/#uoc-tinh-nhanh"
                   className="inline-flex items-center gap-1.5 rounded-lg bg-khoatom-green px-3.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-600"
@@ -931,19 +1022,20 @@ export function ProfileFlipbook({
     ];
   }, [bundle, settings, lang, tocEntries, ui, isTdc, jumpToPage]);
 
+  pagesRef.current = pages;
   const totalSpreads = 10; // 20 pages / 2
 
   const goPrev = useCallback(() => {
-    setFlipDir("prev");
-    setDesktopSpread((s) => Math.max(0, s - 1));
+    setMobileDir("prev");
     setMobilePage((p) => Math.max(0, p - 1));
-  }, []);
+    triggerSpreadFlip(Math.max(0, desktopSpread - 1));
+  }, [desktopSpread, triggerSpreadFlip]);
 
   const goNext = useCallback(() => {
-    setFlipDir("next");
-    setDesktopSpread((s) => Math.min(totalSpreads - 1, s + 1));
+    setMobileDir("next");
     setMobilePage((p) => Math.min(19, p + 1));
-  }, [totalSpreads]);
+    triggerSpreadFlip(Math.min(totalSpreads - 1, desktopSpread + 1));
+  }, [desktopSpread, totalSpreads, triggerSpreadFlip]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -954,147 +1046,222 @@ export function ProfileFlipbook({
     return () => window.removeEventListener("keydown", onKey);
   }, [goPrev, goNext]);
 
-  const leftPage = pages[desktopSpread * 2];
-  const rightPage = pages[desktopSpread * 2 + 1];
+  useEffect(() => {
+    return () => {
+      if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
+    };
+  }, []);
+
+  // Trang bên dưới đang lộ ra trong lúc lật
+  const underlyingLeftPage =
+    flipLeaf?.dir === "next" ? pages[flipLeaf.fromSpread * 2] : pages[desktopSpread * 2];
+  const underlyingRightPage =
+    flipLeaf?.dir === "prev" ? pages[flipLeaf.fromSpread * 2 + 1] : pages[desktopSpread * 2 + 1];
   const activeMobilePage = pages[mobilePage];
 
   return (
-    <section className="bg-gradient-to-b from-slate-100 via-slate-50 to-white py-8 lg:py-12 print:hidden">
-      <div className="mx-auto max-w-7xl px-4">
-        {/* Thanh điều khiển Sách lật 3D */}
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-khoatom-blue">
-              <BookOpen className="h-5 w-5" aria-hidden />
-            </span>
-            <div>
-              <p className="text-xs font-black text-slate-900 sm:text-sm">
-                {lang === "vi"
-                  ? `Hồ sơ năng lực ${bundle.shortBrand} — Dạng Sách lật 3D (20 trang)`
-                  : `${bundle.shortBrand} Company Profile — 3D Flipbook (20 Pages)`}
-              </p>
-              <p className="text-[11px] text-slate-500">
-                {lang === "vi"
-                  ? "Dùng nút Lật trang, phím mũi tên ← / → hoặc vuốt ngang trên điện thoại"
-                  : "Use Prev/Next buttons, ← / → arrow keys, or swipe on mobile"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={goPrev}
-              disabled={desktopSpread === 0 && mobilePage === 0}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-khoatom-blue hover:text-khoatom-blue disabled:opacity-40"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {lang === "vi" ? "Trang trước" : "Prev"}
-            </button>
-
-            <select
-              aria-label="Chọn nhanh trang hồ sơ"
-              value={mobilePage + 1}
-              onChange={(e) => jumpToPage(Number(e.target.value))}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800"
-            >
-              {pages.map((p) => (
-                <option key={p.pageNumber} value={p.pageNumber}>
-                  Trang {String(p.pageNumber).padStart(2, "0")} / 20
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              onClick={goNext}
-              disabled={desktopSpread === totalSpreads - 1 && mobilePage === pages.length - 1}
-              className="inline-flex items-center gap-1 rounded-xl bg-khoatom-blue px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-khoatom-navy disabled:opacity-40"
-            >
-              {lang === "vi" ? "Trang sau" : "Next"}
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* DESKTOP 2-PAGE SPREAD FLIPBOOK (lg+) */}
-        <div className="khoatom-flipbook-stage hidden lg:block">
-          <div
-            key={`spread-${desktopSpread}`}
-            className={`khoatom-book-paper relative grid min-h-[600px] grid-cols-2 overflow-hidden rounded-2xl border border-slate-300/90 ${
-              flipDir === "next" ? "khoatom-flip-next" : "khoatom-flip-prev"
-            }`}
-          >
-            {/* Gáy sách ở giữa */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-5 -translate-x-1/2 bg-gradient-to-r from-slate-900/10 via-slate-900/20 to-slate-900/10"
-            />
-
-            {/* Trang trái */}
-            <div
-              className={`khoatom-book-spine-left relative flex h-[600px] flex-col border-r border-slate-200 p-6 ${
-                leftPage.dark ? "bg-[#071636]" : "bg-white"
-              }`}
-            >
-              {leftPage.render()}
-            </div>
-
-            {/* Trang phải */}
-            <div
-              className={`khoatom-book-spine-right relative flex h-[600px] flex-col p-6 ${
-                rightPage.dark ? "bg-[#071636]" : "bg-white"
-              }`}
-            >
-              {rightPage.render()}
-            </div>
-          </div>
-
-          {/* Thanh chấm chỉ báo 10 cặp trang (20 trang) */}
-          <div className="mt-4 flex items-center justify-center gap-1.5">
-            {Array.from({ length: totalSpreads }).map((_, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => {
-                  setFlipDir(idx >= desktopSpread ? "next" : "prev");
-                  setDesktopSpread(idx);
-                  setMobilePage(idx * 2);
-                }}
-                aria-label={`Mở trang ${idx * 2 + 1}-${idx * 2 + 2}`}
-                className={`h-2 rounded-full transition-all ${
-                  idx === desktopSpread ? "w-7 bg-khoatom-blue" : "w-2 bg-slate-300 hover:bg-slate-400"
-                }`}
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* MOBILE / TABLET 1-PAGE FLIPBOOK (< lg) */}
+    <>
+      <section className="relative overflow-hidden py-7 lg:py-10 print:hidden">
+        {/* Background sáng sủa, rõ nét, lấy cảm hứng từ Tài liệu Văn hóa EVN */}
+        <Image
+          src={backdropImage}
+          alt={bundle.shortBrand}
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center"
+        />
         <div
-          className="khoatom-flipbook-stage lg:hidden"
-          onTouchStart={(e) => {
-            touchStartX.current = e.touches[0]?.clientX ?? null;
-          }}
-          onTouchEnd={(e) => {
-            if (touchStartX.current == null) return;
-            const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
-            const dx = endX - touchStartX.current;
-            touchStartX.current = null;
-            if (dx < -45) goNext();
-            if (dx > 45) goPrev();
-          }}
-        >
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-sky-50/75 via-white/55 to-blue-50/80 backdrop-blur-[1.5px]"
+        />
+
+        <div className="relative z-10 mx-auto max-w-7xl px-4">
+          {/* Thanh điều khiển Sách lật 3D */}
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/92 px-4 py-3 shadow-md backdrop-blur-md">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-khoatom-blue">
+                <BookOpen className="h-5 w-5" aria-hidden />
+              </span>
+              <div>
+                <p className="text-xs font-black text-slate-900 sm:text-sm">
+                  {lang === "vi"
+                    ? `Hồ sơ năng lực ${bundle.shortBrand} — Sách lật 3D (20 trang)`
+                    : `${bundle.shortBrand} Company Profile — 3D Book (20 Pages)`}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  {lang === "vi"
+                    ? "Nhấn vào mép trang, dùng nút Lật trang hoặc phím ← / →"
+                    : "Click page edges, Prev/Next buttons, or ← / → keys"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={goPrev}
+                disabled={desktopSpread === 0 && mobilePage === 0}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-khoatom-blue hover:text-khoatom-blue disabled:opacity-40"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                {lang === "vi" ? "Trang trước" : "Prev"}
+              </button>
+
+              <select
+                aria-label="Chọn nhanh trang hồ sơ"
+                value={mobilePage + 1}
+                onChange={(e) => jumpToPage(Number(e.target.value))}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800"
+              >
+                {pages.map((p) => (
+                  <option key={p.pageNumber} value={p.pageNumber}>
+                    Trang {String(p.pageNumber).padStart(2, "0")} / 20
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={goNext}
+                disabled={desktopSpread === totalSpreads - 1 && mobilePage === pages.length - 1}
+                className="inline-flex items-center gap-1 rounded-xl bg-khoatom-blue px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-khoatom-navy disabled:opacity-40"
+              >
+                {lang === "vi" ? "Trang sau" : "Next"}
+                <ChevronRight className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-khoatom-red px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-red-700"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                {lang === "vi" ? "In Tập A4 (20 trang)" : "Print A4 Booklet"}
+              </button>
+            </div>
+          </div>
+
+          {/* DESKTOP 2-PAGE SPREAD FLIPBOOK (lg+) với Tờ giấy lật 3D 180° chân thực */}
+          <div className="khoatom-flipbook-stage hidden lg:block">
+            <div className="khoatom-book-paper relative grid h-[610px] grid-cols-2 overflow-visible rounded-2xl border border-slate-300/90">
+              {/* Gáy sách ở giữa */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-6 -translate-x-1/2 bg-gradient-to-r from-slate-900/10 via-slate-900/20 to-slate-900/10"
+              />
+
+              {/* Trang trái (click để lật về trước) */}
+              <div
+                onClick={desktopSpread > 0 ? goPrev : undefined}
+                title={desktopSpread > 0 ? "Nhấn để lật trang trước" : undefined}
+                className={`relative h-[610px] overflow-hidden rounded-l-2xl ${
+                  desktopSpread > 0 ? "cursor-pointer" : ""
+                }`}
+              >
+                <BookPageSurface page={underlyingLeftPage} side="left" />
+              </div>
+
+              {/* Trang phải (click để lật sang trang sau) */}
+              <div
+                onClick={desktopSpread < totalSpreads - 1 ? goNext : undefined}
+                title={desktopSpread < totalSpreads - 1 ? "Nhấn để lật trang sau" : undefined}
+                className={`relative h-[610px] overflow-hidden rounded-r-2xl ${
+                  desktopSpread < totalSpreads - 1 ? "cursor-pointer" : ""
+                }`}
+              >
+                <BookPageSurface page={underlyingRightPage} side="right" />
+              </div>
+
+              {/* Tờ giấy 3D đang lật 0° -> ±180° quanh gáy sách */}
+              {flipLeaf && (
+                <div
+                  key={flipLeaf.key}
+                  aria-hidden="true"
+                  className={`khoatom-flip-leaf pointer-events-none absolute top-0 bottom-0 z-30 w-1/2 ${
+                    flipLeaf.dir === "next"
+                      ? "left-1/2 khoatom-leaf-anim-next"
+                      : "left-0 khoatom-leaf-anim-prev"
+                  }`}
+                >
+                  {/* Mặt trước của tờ đang lật */}
+                  <div className="khoatom-flip-face absolute inset-0 overflow-hidden rounded-2xl shadow-2xl">
+                    <BookPageSurface
+                      page={flipLeaf.frontPage}
+                      side={flipLeaf.dir === "next" ? "right" : "left"}
+                    />
+                  </div>
+                  {/* Mặt sau của tờ đang lật */}
+                  <div
+                    className={`khoatom-flip-face absolute inset-0 overflow-hidden rounded-2xl shadow-2xl ${
+                      flipLeaf.dir === "next"
+                        ? "khoatom-flip-face-back-next"
+                        : "khoatom-flip-face-back-prev"
+                    }`}
+                  >
+                    <BookPageSurface
+                      page={flipLeaf.backPage}
+                      side={flipLeaf.dir === "next" ? "left" : "right"}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Thanh chấm chỉ báo 10 cặp trang (20 trang) */}
+            <div className="mt-4 flex items-center justify-center gap-1.5 rounded-full bg-white/80 px-4 py-2 shadow-xs backdrop-blur-xs w-fit mx-auto">
+              {Array.from({ length: totalSpreads }).map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => {
+                    setMobilePage(idx * 2);
+                    triggerSpreadFlip(idx);
+                  }}
+                  aria-label={`Mở trang ${idx * 2 + 1}-${idx * 2 + 2}`}
+                  className={`h-2 rounded-full transition-all ${
+                    idx === desktopSpread ? "w-7 bg-khoatom-blue" : "w-2 bg-slate-300 hover:bg-slate-400"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* MOBILE / TABLET 1-PAGE FLIPBOOK (< lg) */}
           <div
-            key={`mob-${mobilePage}`}
-            className={`khoatom-book-paper flex min-h-[540px] flex-col overflow-hidden rounded-2xl border border-slate-300 p-4 ${
-              activeMobilePage.dark ? "bg-[#071636]" : "bg-white"
-            } ${flipDir === "next" ? "khoatom-flip-next" : "khoatom-flip-prev"}`}
+            className="khoatom-flipbook-stage lg:hidden"
+            onTouchStart={(e) => {
+              touchStartX.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (touchStartX.current == null) return;
+              const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+              const dx = endX - touchStartX.current;
+              touchStartX.current = null;
+              if (dx < -45) goNext();
+              if (dx > 45) goPrev();
+            }}
           >
-            {activeMobilePage.render()}
+            <div
+              key={`mob-${mobilePage}`}
+              className={`khoatom-book-paper flex min-h-[540px] flex-col overflow-hidden rounded-2xl border border-slate-300 ${
+                mobileDir === "next" ? "khoatom-mobile-anim-next" : "khoatom-mobile-anim-prev"
+              }`}
+            >
+              <BookPageSurface page={activeMobilePage} side="single" />
+            </div>
           </div>
         </div>
+      </section>
+
+      {/* CHẾ ĐỘ IN ẤN: MỖI TRANG SÁCH LÀ 1 TRANG A4 ĐỘC LẬP (20 TRANG A4) */}
+      <div className="hidden print:block">
+        {pages.map((p) => (
+          <div key={`print-a4-${p.pageNumber}`} className="khoatom-a4-print-page flex flex-col">
+            {p.render()}
+          </div>
+        ))}
       </div>
-    </section>
+    </>
   );
 }
