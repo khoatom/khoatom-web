@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import {
   buildVietnameseUrl,
+  EXTRA_BATTERY_BRANDS,
   INVERTER_BRANDS,
   PANEL_BRANDS,
   type BrandDirectoryItem,
@@ -63,6 +64,7 @@ export function PartnerLogosStrip() {
   const [selectedBrand, setSelectedBrand] = useState<BrandDirectoryItem | null>(null);
   const invertersLoop = [...INVERTER_BRANDS, ...INVERTER_BRANDS];
   const panelsLoop = [...PANEL_BRANDS, ...PANEL_BRANDS];
+  const batteriesLoop = [...EXTRA_BATTERY_BRANDS, ...EXTRA_BATTERY_BRANDS];
 
   const handleSelect = (brand: BrandDirectoryItem) => {
     setSelectedBrand((prev) => (prev?.id === brand.id ? null : brand));
@@ -123,7 +125,7 @@ export function PartnerLogosStrip() {
       </div>
 
       {/* Hàng 2: Solar Panel Brands Marquee */}
-      <div className="marquee-wrap relative">
+      <div className="marquee-wrap relative mb-4">
         <div className="mx-auto mb-2 flex max-w-7xl items-center gap-2 px-4 text-xs font-bold tracking-wider text-emerald-700 uppercase">
           <Sun className="h-3.5 w-3.5" aria-hidden />
           <span>Hãng Tấm pin Mặt trời (PV Modules Tier 1)</span>
@@ -133,6 +135,28 @@ export function PartnerLogosStrip() {
           <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-white to-transparent sm:w-24" />
           <div className="animate-marquee-right">
             {panelsLoop.map((b, idx) => (
+              <BrandChip
+                key={`${b.id}-${idx}`}
+                brand={b}
+                selected={selectedBrand?.id === b.id}
+                onSelect={handleSelect}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Hàng 3: Battery / ESS Brands Marquee */}
+      <div className="marquee-wrap relative">
+        <div className="mx-auto mb-2 flex max-w-7xl items-center gap-2 px-4 text-xs font-bold tracking-wider text-orange-700 uppercase">
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+          <span>Hãng Pin lưu trữ Lithium (ESS Storage)</span>
+        </div>
+        <div className="relative overflow-hidden py-1">
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-white to-transparent sm:w-24" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-white to-transparent sm:w-24" />
+          <div className="animate-marquee-left">
+            {batteriesLoop.map((b, idx) => (
               <BrandChip
                 key={`${b.id}-${idx}`}
                 brand={b}
@@ -171,7 +195,11 @@ export function PartnerLogosStrip() {
                     {selectedBrand.name}
                   </h3>
                   <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
-                    {selectedBrand.category === "inverter" ? "Biến tần (Inverter)" : "Tấm pin Tier 1"}
+                    {selectedBrand.category === "inverter"
+                      ? "Biến tần (Inverter)"
+                      : selectedBrand.category === "battery"
+                        ? "Pin lưu trữ (ESS)"
+                        : "Tấm pin Tier 1"}
                   </span>
                   <span
                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
