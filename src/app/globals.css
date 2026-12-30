@@ -516,56 +516,63 @@ html.has-wind-cursor [role="tab"] {
   transform: rotateY(-180deg);
 }
 
-@keyframes khoatom-single-next {
+@keyframes khoatom-leaf-next {
   0% {
-    opacity: 1;
-    transform: perspective(2000px) rotateY(0deg);
-    box-shadow: 0 24px 50px -12px rgba(15, 23, 42, 0.28);
+    transform: rotateY(0deg);
   }
   100% {
-    opacity: 0;
-    transform: perspective(2000px) rotateY(-102deg);
-    box-shadow: -30px 24px 60px -12px rgba(15, 23, 42, 0.4);
+    transform: rotateY(-180deg);
   }
 }
 
-@keyframes khoatom-single-prev {
+@keyframes khoatom-leaf-prev {
   0% {
-    opacity: 0.15;
-    transform: perspective(2000px) rotateY(-102deg);
-    box-shadow: -30px 24px 60px -12px rgba(15, 23, 42, 0.4);
+    transform: rotateY(0deg);
   }
   100% {
-    opacity: 1;
-    transform: perspective(2000px) rotateY(0deg);
-    box-shadow: 0 24px 50px -12px rgba(15, 23, 42, 0.28);
+    transform: rotateY(180deg);
   }
 }
 
-@keyframes khoatom-page-reveal {
+@keyframes khoatom-mobile-next {
   0% {
-    opacity: 0.72;
-    transform: scale(0.988);
+    opacity: 0.45;
+    transform: perspective(1400px) rotateY(18deg) translate3d(18px, 0, 0);
   }
   100% {
     opacity: 1;
-    transform: scale(1);
+    transform: perspective(1400px) rotateY(0deg) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes khoatom-mobile-prev {
+  0% {
+    opacity: 0.45;
+    transform: perspective(1400px) rotateY(-18deg) translate3d(-18px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) translate3d(0, 0, 0);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .khoatom-single-anim-next {
+  .khoatom-leaf-anim-next {
     transform-origin: left center;
-    animation: khoatom-single-next 0.56s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
+    animation: khoatom-leaf-next 0.68s cubic-bezier(0.645, 0.045, 0.355, 1) forwards;
   }
 
-  .khoatom-single-anim-prev {
-    transform-origin: left center;
-    animation: khoatom-single-prev 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  .khoatom-leaf-anim-prev {
+    transform-origin: right center;
+    animation: khoatom-leaf-prev 0.68s cubic-bezier(0.645, 0.045, 0.355, 1) forwards;
   }
 
-  .khoatom-page-under-reveal {
-    animation: khoatom-page-reveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  .khoatom-mobile-anim-next {
+    animation: khoatom-mobile-next 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .khoatom-mobile-anim-prev {
+    animation: khoatom-mobile-prev 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 

@@ -5,11 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Award,
-  BookOpen,
   Building2,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Cpu,
   FileCheck2,
   HardHat,
@@ -35,10 +32,13 @@ type FlipbookPage = {
   render: () => ReactNode;
 };
 
-type TurningPageState = {
+type FlipLeafState = {
   key: number;
   dir: "next" | "prev";
-  page: FlipbookPage;
+  fromSpread: number;
+  toSpread: number;
+  frontPage: FlipbookPage;
+  backPage: FlipbookPage;
 };
 
 function PageBanner({
@@ -48,6 +48,7 @@ function PageBanner({
   title,
   brand,
   pageNumber,
+  isTdc,
 }: {
   src: string;
   alt: string;
@@ -55,53 +56,59 @@ function PageBanner({
   title: string;
   brand: string;
   pageNumber: number;
+  isTdc: boolean;
 }) {
   return (
-    <div className="relative -mx-4 -mt-4 mb-3 h-28 overflow-hidden sm:-mx-6 sm:-mt-5 sm:h-32">
-      <Image src={src} alt={alt} fill sizes="760px" className="object-cover" />
+    <div className="relative -mx-4 -mt-4 mb-3 h-28 overflow-hidden sm:-mx-5 sm:-mt-5 sm:h-32">
+      <Image src={src} alt={alt} fill sizes="560px" className="object-cover" />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-[#07193a]/90 via-[#07193a]/40 to-transparent"
+        className={`absolute inset-0 ${
+          isTdc
+            ? "bg-gradient-to-t from-[#241206]/90 via-[#5c2308]/40 to-transparent"
+            : "bg-gradient-to-t from-[#07193a]/90 via-[#07193a]/40 to-transparent"
+        }`}
       />
       <div
         aria-hidden="true"
-        className="khoatom-evn-stars pointer-events-none absolute top-2 right-2 h-16 w-24 opacity-45"
+        className="khoatom-evn-stars pointer-events-none absolute top-2 right-2 h-14 w-20 opacity-45"
       />
-      <span className="absolute top-3 right-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-black text-khoatom-blue tabular-nums shadow-xs">
+      <span
+        className={`absolute top-2.5 right-2.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-black tabular-nums shadow-xs ${
+          isTdc ? "text-[#c2410c]" : "text-khoatom-blue"
+        }`}
+      >
         {brand} • {String(pageNumber).padStart(2, "0")}/20
       </span>
-      <div className="absolute right-5 bottom-3 left-5 sm:right-7 sm:left-7">
-        <p className="text-[10px] font-extrabold tracking-widest text-emerald-300 uppercase">{tag}</p>
-        <h3 className="truncate text-base font-black text-white drop-shadow-xs sm:text-lg">{title}</h3>
+      <div className="absolute right-4 bottom-2.5 left-4 sm:right-5 sm:left-5">
+        <p
+          className={`text-[10px] font-extrabold tracking-widest uppercase ${
+            isTdc ? "text-amber-300" : "text-emerald-300"
+          }`}
+        >
+          {tag}
+        </p>
+        <h3 className="truncate text-sm font-black text-white drop-shadow-xs sm:text-base">{title}</h3>
       </div>
     </div>
   );
 }
 
-function BottomPhotoStrip({
-  images,
-  caption,
-}: {
-  images: { src: string; alt: string }[];
-  caption?: string;
-}) {
+function BottomPhotoStrip({ images }: { images: { src: string; alt: string }[] }) {
   return (
-    <div className="mt-3">
-      <div className={`grid gap-2 ${images.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
-        {images.map((img) => (
+    <div className={`mt-2.5 grid gap-2 ${images.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+      {images.map((img) => (
+        <div
+          key={img.src}
+          className="relative h-24 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100 shadow-2xs"
+        >
+          <Image src={img.src} alt={img.alt} fill sizes="280px" className="object-cover" />
           <div
-            key={img.src}
-            className="relative h-28 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100 shadow-2xs sm:h-32"
-          >
-            <Image src={img.src} alt={img.alt} fill sizes="360px" className="object-cover" />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent"
-            />
-          </div>
-        ))}
-      </div>
-      {caption && <p className="mt-1 text-center text-[10px] font-semibold text-slate-400">{caption}</p>}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent"
+          />
+        </div>
+      ))}
     </div>
   );
 }
@@ -110,23 +117,29 @@ function PageFooter({
   brand,
   legalIdLine,
   pageNumber,
+  isTdc,
   dark = false,
 }: {
   brand: string;
   legalIdLine: string;
   pageNumber: number;
+  isTdc: boolean;
   dark?: boolean;
 }) {
   return (
     <div
-      className={`mt-auto flex items-center justify-between border-t pt-2.5 text-[10px] font-semibold ${
+      className={`mt-auto flex items-center justify-between border-t pt-2 text-[10px] font-semibold ${
         dark ? "border-white/15 text-blue-200/85" : "border-slate-200/80 text-slate-500"
       }`}
     >
       <div className="flex items-center gap-2 truncate">
         <span
-          className={`inline-flex h-5 min-w-7 items-center justify-center rounded px-1.5 text-[10px] font-black tabular-nums ${
-            dark ? "bg-white/15 text-white" : "bg-khoatom-blue text-white"
+          className={`inline-flex h-4.5 min-w-6 items-center justify-center rounded px-1.5 text-[10px] font-black tabular-nums ${
+            dark
+              ? "bg-white/15 text-white"
+              : isTdc
+                ? "bg-[#ea580c] text-white"
+                : "bg-khoatom-blue text-white"
           }`}
         >
           {String(pageNumber).padStart(2, "0")}
@@ -140,17 +153,30 @@ function PageFooter({
   );
 }
 
-function SingleA4PageSurface({ page }: { page: FlipbookPage }) {
+function BookPageSurface({
+  page,
+  side,
+}: {
+  page: FlipbookPage;
+  side: "left" | "right" | "single";
+}) {
+  const spineClass =
+    side === "left"
+      ? "khoatom-book-spine-left border-r border-slate-200/90"
+      : side === "right"
+        ? "khoatom-book-spine-right"
+        : "";
+
   return (
     <div
-      className={`relative flex h-full w-full flex-col overflow-hidden p-4 sm:px-6 sm:py-5 ${
-        page.dark ? "bg-[#07193a]" : "bg-white"
+      className={`relative flex h-full w-full flex-col overflow-hidden p-4 sm:p-5 ${spineClass} ${
+        page.dark ? "bg-[#071636]" : "bg-white"
       }`}
     >
       {!page.dark && (
         <div
           aria-hidden="true"
-          className="khoatom-evn-stars pointer-events-none absolute right-3 bottom-10 h-20 w-24 rounded-tl-3xl opacity-45"
+          className="khoatom-evn-stars pointer-events-none absolute right-3 bottom-8 h-16 w-20 rounded-tl-3xl opacity-45"
         />
       )}
       <div className="relative z-10 flex h-full flex-col">{page.render()}</div>
@@ -171,10 +197,15 @@ export function ProfileFlipbook({
   onSelectLang: (nextLang: ProfileLang) => void;
   onSwitchToScroll: () => void;
 }) {
-  const [currentPage, setCurrentPage] = useState(0); // 0..19 (1 A4 page per view)
-  const [turningPage, setTurningPage] = useState<TurningPageState | null>(null);
+  const [desktopSpread, setDesktopSpread] = useState(0); // 0..9 (2 pages per spread)
+  const [mobilePage, setMobilePage] = useState(0); // 0..19 (1 page on mobile)
+  const [mobileDir, setMobileDir] = useState<"next" | "prev">("next");
+  const [flipLeaf, setFlipLeaf] = useState<FlipLeafState | null>(null);
+  const [dragTiltDeg, setDragTiltDeg] = useState(0);
+
   const flipTimerRef = useRef<number | null>(null);
-  const touchStartX = useRef<number | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const didDragRef = useRef(false);
 
   const ui = bundle.ui;
   const isTdc = bundle.id === "tdc";
@@ -255,36 +286,45 @@ export function ProfileFlipbook({
 
   const pagesRef = useRef<FlipbookPage[]>([]);
 
-  const goToIndex = useCallback((nextIdx: number) => {
-    setCurrentPage((prevIdx) => {
-      const clamped = Math.max(0, Math.min(19, nextIdx));
-      if (clamped === prevIdx) return prevIdx;
-      const dir: "next" | "prev" = clamped > prevIdx ? "next" : "prev";
+  const triggerSpreadFlip = useCallback((nextSpread: number) => {
+    setDesktopSpread((prevSpread) => {
+      if (nextSpread === prevSpread) return prevSpread;
+      const dir: "next" | "prev" = nextSpread > prevSpread ? "next" : "prev";
       const allPages = pagesRef.current;
       const reduced =
         typeof window !== "undefined" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       if (!reduced && allPages.length === 20) {
+        const frontPage = dir === "next" ? allPages[prevSpread * 2 + 1] : allPages[prevSpread * 2];
+        const backPage = dir === "next" ? allPages[nextSpread * 2] : allPages[nextSpread * 2 + 1];
         if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
-        setTurningPage({
+        setFlipLeaf({
           key: Date.now(),
           dir,
-          page: dir === "next" ? allPages[prevIdx] : allPages[clamped],
+          fromSpread: prevSpread,
+          toSpread: nextSpread,
+          frontPage,
+          backPage,
         });
         flipTimerRef.current = window.setTimeout(() => {
-          setTurningPage(null);
-        }, 560);
+          setFlipLeaf(null);
+        }, 680);
       }
-      return clamped;
+      return nextSpread;
     });
   }, []);
 
   const jumpToPage = useCallback(
     (page1Based: number) => {
-      goToIndex(page1Based - 1);
+      const idx = Math.max(0, Math.min(19, page1Based - 1));
+      setMobilePage((prev) => {
+        setMobileDir(idx >= prev ? "next" : "prev");
+        return idx;
+      });
+      triggerSpreadFlip(Math.floor(idx / 2));
     },
-    [goToIndex],
+    [triggerSpreadFlip],
   );
 
   const pages: FlipbookPage[] = useMemo(() => {
@@ -293,77 +333,122 @@ export function ProfileFlipbook({
     const rooftopProjects = bundle.trackRecords.filter((t) => t.category === "rooftop-ev");
 
     return [
-      // PAGE 1: Cover (EVN Editorial Cover Style)
+      // PAGE 1: Cover (theo DNA PROFILE KHOA TOM HOAN CHINH2.ai / TDC)
       {
         pageNumber: 1,
         chapterTag: "COVER • 2026",
         title: bundle.shortBrand,
         dark: true,
         render: () => (
-          <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-xl bg-[#07193a] p-6 text-white">
+          <div
+            className={`relative flex h-full flex-col justify-between overflow-hidden rounded-xl p-5 text-white ${
+              isTdc ? "bg-[#241206]" : "bg-[#07193a]"
+            }`}
+          >
             <Image
               src={photos.cover}
               alt={bundle.coverImageAlt}
               fill
-              sizes="760px"
+              sizes="560px"
               className="object-cover opacity-55"
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#07193a]/75 via-[#07193a]/35 to-[#07193a]/92" />
             <div
-              aria-hidden="true"
-              className="khoatom-evn-stars pointer-events-none absolute bottom-20 left-3 h-28 w-28 opacity-55"
+              className={`pointer-events-none absolute inset-0 ${
+                isTdc
+                  ? "bg-gradient-to-b from-[#241206]/75 via-[#5c2308]/35 to-[#241206]/92"
+                  : "bg-gradient-to-b from-[#07193a]/75 via-[#07193a]/35 to-[#07193a]/92"
+              }`}
             />
+            {/* Họa tiết Rosatom Orbital Rings / TDC Architectural Slashes */}
+            {isTdc ? (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 400 400"
+                className="pointer-events-none absolute -top-10 -right-10 h-64 w-64 opacity-30"
+              >
+                <polygon points="180,0 260,0 130,400 50,400" fill="#f97316" fillOpacity="0.35" />
+                <polygon points="280,0 330,0 200,400 150,400" fill="#fbbf24" fillOpacity="0.25" />
+              </svg>
+            ) : (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 400 400"
+                className="pointer-events-none absolute -top-16 -right-16 h-72 w-72 opacity-30"
+              >
+                <circle cx="200" cy="200" r="150" fill="none" stroke="#38bdf8" strokeWidth="1.2" strokeDasharray="6 6" />
+                <circle cx="200" cy="200" r="110" fill="none" stroke="#93c5fd" strokeWidth="1" />
+                <circle cx="200" cy="200" r="70" fill="none" stroke="#e31e24" strokeWidth="1.2" />
+              </svg>
+            )}
 
-            <div className="relative flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="relative h-14 w-14 overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg">
+            <div className="relative flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="relative h-12 w-12 overflow-hidden rounded-xl bg-white p-1 shadow-lg">
                   <Image src={settings.logoUrl} alt={bundle.shortBrand} fill className="object-contain" />
                 </div>
                 <div>
-                  <p className="text-sm font-black tracking-wider text-emerald-300 uppercase">{bundle.shortBrand}</p>
-                  <p className="text-xs text-blue-100/90">{bundle.egpBadgeValue}</p>
+                  <p
+                    className={`text-xs font-black tracking-wider uppercase ${
+                      isTdc ? "text-amber-300" : "text-emerald-300"
+                    }`}
+                  >
+                    {bundle.shortBrand}
+                  </p>
+                  <p className="text-[10px] text-blue-100/90">{bundle.egpBadgeValue}</p>
                 </div>
               </div>
-              <span className="rounded-full border border-emerald-400/45 bg-emerald-500/20 px-3.5 py-1 text-xs font-bold text-emerald-200 backdrop-blur-xs">
+              <span
+                className={`rounded-full border px-3 py-1 text-[10px] font-bold backdrop-blur-xs ${
+                  isTdc
+                    ? "border-orange-300/45 bg-orange-500/25 text-orange-100"
+                    : "border-emerald-400/45 bg-emerald-500/20 text-emerald-200"
+                }`}
+              >
                 {bundle.egpBadgeTitle}
               </span>
             </div>
 
-            <div className="relative my-auto py-6">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1 text-xs font-bold tracking-wider text-blue-50 uppercase backdrop-blur-xs">
-                <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
+            <div className="relative my-auto py-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[10px] font-bold tracking-wider text-blue-50 uppercase backdrop-blur-xs">
+                <Sparkles className={`h-3 w-3 ${isTdc ? "text-amber-300" : "text-emerald-300"}`} />
                 {ui.ch1Badge[lang]}
               </span>
-              <h2 className="mt-4 text-2xl font-black leading-tight tracking-tight text-white drop-shadow-sm sm:text-3xl">
+              <h2 className="mt-3 text-xl font-black leading-tight tracking-tight text-white drop-shadow-sm sm:text-2xl">
                 {bundle.shortBrand} — {ui.coverHeadingAccent[lang]}
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-blue-50/95">{ui.coverDesc[lang]}</p>
+              <p className="mt-2.5 line-clamp-4 text-xs leading-relaxed text-blue-50/95">{ui.coverDesc[lang]}</p>
 
-              <div className="mt-6 grid grid-cols-2 gap-3">
+              <div className="mt-4 grid grid-cols-2 gap-2.5">
                 {bundle.heroMetrics.slice(0, 4).map((m) => (
                   <div
                     key={m.label.vi}
-                    className="rounded-xl border border-white/20 bg-white/15 p-3 backdrop-blur-sm"
+                    className="rounded-xl border border-white/20 bg-white/15 p-2.5 backdrop-blur-sm"
                   >
-                    <p className="text-xl font-black text-emerald-300 tabular-nums sm:text-2xl">
+                    <p
+                      className={`text-lg font-black tabular-nums ${
+                        isTdc ? "text-amber-300" : "text-emerald-300"
+                      }`}
+                    >
                       {m.value}
-                      {m.unit ? <span className="ml-0.5 text-xs font-bold">{m.unit}</span> : null}
+                      {m.unit ? <span className="ml-0.5 text-[11px] font-bold">{m.unit}</span> : null}
                     </p>
-                    <p className="text-xs font-bold text-white">{m.label[lang]}</p>
+                    <p className="text-[11px] font-bold text-white">{m.label[lang]}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="relative flex items-center justify-between border-t border-white/20 pt-3 text-xs text-blue-100">
+            <div className="relative flex items-center justify-between border-t border-white/20 pt-2.5 text-[10px] text-blue-100">
               <span className="truncate font-semibold">{settings.companyName}</span>
-              <span className="shrink-0 font-black text-emerald-300">01 / 20</span>
+              <span className={`shrink-0 font-black ${isTdc ? "text-amber-300" : "text-emerald-300"}`}>
+                01 / 20
+              </span>
             </div>
           </div>
         ),
       },
 
-      // PAGE 2: Table of Contents + Top Banner Photo
+      // PAGE 2: Table of Contents + Banner
       {
         pageNumber: 2,
         chapterTag: "MỤC LỤC • INDEX",
@@ -372,33 +457,41 @@ export function ProfileFlipbook({
           <div className="flex h-full flex-col">
             <PageBanner
               src={photos.toc}
-              alt="Tổng quan dự án năng lượng KHOATOM"
+              alt="Tổng quan dự án năng lượng"
               tag="MỤC LỤC HỒ SƠ NĂNG LỰC"
-              title={lang === "vi" ? "Mục lục 20 trang (Nhấn vào mục để lật nhanh)" : "20-Page Contents (Click to Jump)"}
+              title={lang === "vi" ? "Mục lục 20 trang (Nhấn mục để mở nhanh)" : "20-Page Contents (Click to Jump)"}
               brand={bundle.shortBrand}
               pageNumber={2}
+              isTdc={isTdc}
             />
-            <div className="grid flex-1 grid-cols-1 gap-1.5 sm:grid-cols-2">
+            <div className="grid flex-1 grid-cols-1 gap-1 sm:grid-cols-2">
               {tocEntries.map((item) => (
                 <button
                   key={item.page}
                   type="button"
-                  onClick={() => jumpToPage(item.page)}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/90 bg-slate-50/85 px-3 py-1.5 text-left text-xs transition hover:border-khoatom-blue hover:bg-blue-50"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    jumpToPage(item.page);
+                  }}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/90 bg-slate-50/85 px-2.5 py-1 text-left text-[11px] transition hover:border-khoatom-blue hover:bg-blue-50"
                 >
                   <span className="truncate font-semibold text-slate-800">{item.label}</span>
-                  <span className="shrink-0 rounded bg-white px-2 py-0.5 text-[10px] font-black text-khoatom-blue tabular-nums shadow-2xs">
-                    Tr.{String(item.page).padStart(2, "0")}
+                  <span
+                    className={`shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] font-black tabular-nums shadow-2xs ${
+                      isTdc ? "text-[#c2410c]" : "text-khoatom-blue"
+                    }`}
+                  >
+                    {String(item.page).padStart(2, "0")}
                   </span>
                 </button>
               ))}
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={2} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={2} isTdc={isTdc} />
           </div>
         ),
       },
 
-      // PAGE 3: Foreword + Photo
+      // PAGE 3: Foreword + Photos
       {
         pageNumber: 3,
         chapterTag: "CHƯƠNG 01",
@@ -412,15 +505,16 @@ export function ProfileFlipbook({
               title={ui.forewordEyebrow[lang]}
               brand={bundle.shortBrand}
               pageNumber={3}
+              isTdc={isTdc}
             />
-            <div className="flex-1 space-y-3 text-xs leading-relaxed text-slate-700 sm:text-sm">
-              <p className="font-bold text-khoatom-blue">{ui.forewordP1[lang]}</p>
+            <div className="flex-1 space-y-2 text-[11px] leading-relaxed text-slate-700 sm:text-xs">
+              <p className={`font-bold ${isTdc ? "text-[#c2410c]" : "text-khoatom-blue"}`}>{ui.forewordP1[lang]}</p>
               <p>{ui.forewordP2[lang]}</p>
-              <p>{ui.forewordP3[lang]}</p>
-              <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3.5">
-                <p className="text-xs italic text-slate-600">{ui.forewordSignOff[lang]}</p>
-                <p className="mt-1 text-base font-black text-khoatom-navy">{ui.directorName[lang]}</p>
-                <p className="text-xs font-semibold text-slate-500">{ui.directorRole[lang]}</p>
+              <p className="line-clamp-4">{ui.forewordP3[lang]}</p>
+              <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-2.5">
+                <p className="text-[11px] italic text-slate-600">{ui.forewordSignOff[lang]}</p>
+                <p className="mt-0.5 text-sm font-black text-khoatom-navy">{ui.directorName[lang]}</p>
+                <p className="text-[10px] font-semibold text-slate-500">{ui.directorRole[lang]}</p>
               </div>
             </div>
             <BottomPhotoStrip
@@ -429,12 +523,12 @@ export function ProfileFlipbook({
                 { src: photos.values, alt: "Đội ngũ kỹ sư hiện trường" },
               ]}
             />
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={3} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={3} isTdc={isTdc} />
           </div>
         ),
       },
 
-      // PAGE 4: Legal Profile + Banner
+      // PAGE 4: Legal Profile
       {
         pageNumber: 4,
         chapterTag: "CHƯƠNG 01",
@@ -448,26 +542,27 @@ export function ProfileFlipbook({
               title={ui.legalCardTitle[lang]}
               brand={bundle.shortBrand}
               pageNumber={4}
+              isTdc={isTdc}
             />
-            <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid flex-1 grid-cols-1 gap-1.5 sm:grid-cols-2">
               {bundle.legalRows.slice(0, 8).map((row) => (
                 <div
                   key={row.label.vi}
-                  className={`rounded-xl border px-3 py-2 text-xs ${
+                  className={`rounded-xl border px-2.5 py-2 text-[11px] ${
                     row.highlight ? "border-blue-200 bg-blue-50/75" : "border-slate-200/80 bg-white"
                   }`}
                 >
-                  <p className="text-[11px] font-bold text-slate-500">{row.label[lang]}</p>
-                  <p className="mt-0.5 font-extrabold text-slate-900">{row.value[lang]}</p>
+                  <p className="text-[10px] font-bold text-slate-500">{row.label[lang]}</p>
+                  <p className="mt-0.5 line-clamp-2 font-extrabold text-slate-900">{row.value[lang]}</p>
                 </div>
               ))}
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={4} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={4} isTdc={isTdc} />
           </div>
         ),
       },
 
-      // PAGE 5: Business Lines + Banner
+      // PAGE 5: Business Lines
       {
         pageNumber: 5,
         chapterTag: "CHƯƠNG 01",
@@ -481,27 +576,30 @@ export function ProfileFlipbook({
               title={ui.codesHeading[lang]}
               brand={bundle.shortBrand}
               pageNumber={5}
+              isTdc={isTdc}
             />
-            <p className="mb-2.5 text-xs text-slate-600">{ui.codesSub[lang]}</p>
+            <p className="mb-2 text-[11px] text-slate-600">{ui.codesSub[lang]}</p>
             <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
               {bundle.businessClusters.map((c) => (
-                <div key={c.id} className="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-black text-khoatom-blue">{c.title[lang]}</p>
-                    <span className="rounded bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600">
-                      {c.codes.slice(0, 3).join(", ")}
+                <div key={c.id} className="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <p className={`truncate text-[11px] font-black ${isTdc ? "text-[#c2410c]" : "text-khoatom-blue"}`}>
+                      {c.title[lang]}
+                    </p>
+                    <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[9px] font-bold text-slate-600">
+                      {c.codes.slice(0, 2).join(", ")}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] leading-snug text-slate-600">{c.summary[lang]}</p>
+                  <p className="mt-1 line-clamp-3 text-[10px] leading-snug text-slate-600">{c.summary[lang]}</p>
                 </div>
               ))}
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={5} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={5} isTdc={isTdc} />
           </div>
         ),
       },
 
-      // PAGE 6: Vision, Mission, Positioning + Banner
+      // PAGE 6: Vision, Mission, Positioning
       {
         pageNumber: 6,
         chapterTag: "CHƯƠNG 02",
@@ -515,27 +613,28 @@ export function ProfileFlipbook({
               title={lang === "vi" ? "Tầm nhìn · Sứ mệnh · Định vị Thương hiệu" : "Vision · Mission · Positioning"}
               brand={bundle.shortBrand}
               pageNumber={6}
+              isTdc={isTdc}
             />
-            <div className="flex-1 space-y-3">
-              <div className="rounded-xl border border-blue-200 bg-blue-50/65 p-3.5">
-                <p className="text-[11px] font-black tracking-wider text-khoatom-blue uppercase">{ui.visionTag[lang]}</p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-800 sm:text-sm">{ui.visionBody[lang]}</p>
+            <div className="flex-1 space-y-2.5">
+              <div className="rounded-xl border border-blue-200 bg-blue-50/65 p-3">
+                <p className="text-[10px] font-black tracking-wider text-khoatom-blue uppercase">{ui.visionTag[lang]}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-800">{ui.visionBody[lang]}</p>
               </div>
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/65 p-3.5">
-                <p className="text-[11px] font-black tracking-wider text-emerald-700 uppercase">{ui.missionTag[lang]}</p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-800 sm:text-sm">{ui.missionBody[lang]}</p>
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/65 p-3">
+                <p className="text-[10px] font-black tracking-wider text-emerald-700 uppercase">{ui.missionTag[lang]}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-800">{ui.missionBody[lang]}</p>
               </div>
-              <div className="rounded-xl border border-amber-200 bg-amber-50/65 p-3.5">
-                <p className="text-[11px] font-black tracking-wider text-amber-800 uppercase">{ui.brandTag[lang]}</p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-800 sm:text-sm">{ui.brandBody[lang]}</p>
+              <div className="rounded-xl border border-amber-200 bg-amber-50/65 p-3">
+                <p className="text-[10px] font-black tracking-wider text-amber-800 uppercase">{ui.brandTag[lang]}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-800">{ui.brandBody[lang]}</p>
               </div>
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={6} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={6} isTdc={isTdc} />
           </div>
         ),
       },
 
-      // PAGE 7: 5 Core Values + Banner
+      // PAGE 7: 5 Core Values
       {
         pageNumber: 7,
         chapterTag: "CHƯƠNG 02",
@@ -549,32 +648,33 @@ export function ProfileFlipbook({
               title={ui.wheelTitle[lang]}
               brand={bundle.shortBrand}
               pageNumber={7}
+              isTdc={isTdc}
             />
-            <div className="flex-1 space-y-2">
+            <div className="flex-1 space-y-1.5">
               {bundle.coreValues.map((val) => (
-                <div key={val.id} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs">
+                <div key={val.id} className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-2 shadow-2xs">
                   <span
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-black text-white"
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black text-white"
                     style={{ backgroundColor: val.color }}
                   >
                     {val.number}
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-black text-slate-900 sm:text-sm">{val.title[lang]}</p>
-                    <p className="text-[11px] font-semibold text-slate-600">{val.tagline[lang]}</p>
+                    <p className="text-xs font-black text-slate-900">{val.title[lang]}</p>
+                    <p className="truncate text-[10px] font-semibold text-slate-600">{val.tagline[lang]}</p>
                     {val.meaning[0] && (
-                      <p className="mt-0.5 text-[11px] leading-snug text-slate-500">{val.meaning[0][lang]}</p>
+                      <p className="mt-0.5 line-clamp-1 text-[10px] text-slate-500">{val.meaning[0][lang]}</p>
                     )}
                   </div>
                 </div>
               ))}
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={7} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={7} isTdc={isTdc} />
           </div>
         ),
       },
 
-      // PAGE 8: Competitive Differentiators + Banner
+      // PAGE 8: Competitive Differentiators
       {
         pageNumber: 8,
         chapterTag: "CHƯƠNG 02",
@@ -588,29 +688,34 @@ export function ProfileFlipbook({
               title={lang === "vi" ? "Điểm khác biệt khi chọn đối tác" : "Why Choose Us"}
               brand={bundle.shortBrand}
               pageNumber={8}
+              isTdc={isTdc}
             />
-            <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
               {bundle.differentiators.map((d) => (
-                <div key={d.code} className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
+                <div key={d.code} className="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-khoatom-blue px-2.5 py-0.5 text-[10px] font-black text-white">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-black text-white ${
+                        isTdc ? "bg-[#ea580c]" : "bg-khoatom-blue"
+                      }`}
+                    >
                       {d.code}
                     </span>
-                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
                       {d.badge[lang]}
                     </span>
                   </div>
-                  <p className="mt-2 text-xs font-black text-slate-900 sm:text-sm">{d.title[lang]}</p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-slate-600">{d.desc[lang]}</p>
+                  <p className="mt-1.5 text-xs font-black text-slate-900">{d.title[lang]}</p>
+                  <p className="mt-1 line-clamp-3 text-[10px] leading-relaxed text-slate-600">{d.desc[lang]}</p>
                 </div>
               ))}
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={8} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={8} isTdc={isTdc} />
           </div>
         ),
       },
 
-      // PAGE 9: Ecosystem Part 1 + Photos
+      // PAGE 9: Ecosystem Part 1
       {
         pageNumber: 9,
         chapterTag: "CHƯƠNG 03",
@@ -624,32 +729,33 @@ export function ProfileFlipbook({
               title={lang === "vi" ? "Các mảng năng lực kỹ thuật trọng tâm" : "Core Technical Domains"}
               brand={bundle.shortBrand}
               pageNumber={9}
+              isTdc={isTdc}
             />
-            <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
               {bundle.orbitalRings.slice(0, 4).map((ring) => (
                 <div key={ring.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-                  <div className="relative h-24 bg-slate-900">
-                    <Image src={ring.imageUrl} alt={ring.title[lang]} fill sizes="320px" className="object-cover" />
+                  <div className="relative h-20 bg-slate-900">
+                    <Image src={ring.imageUrl} alt={ring.title[lang]} fill sizes="280px" className="object-cover" />
                     <span
-                      className="absolute top-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-black text-white shadow-xs"
+                      className="absolute top-1.5 left-1.5 rounded-full px-2 py-0.5 text-[9px] font-black text-white shadow-xs"
                       style={{ backgroundColor: ring.accent }}
                     >
                       {ring.code}
                     </span>
                   </div>
-                  <div className="p-3">
-                    <p className="text-xs font-black text-slate-900">{ring.title[lang]}</p>
-                    <p className="mt-1 line-clamp-3 text-[11px] leading-snug text-slate-600">{ring.description[lang]}</p>
+                  <div className="p-2.5">
+                    <p className="truncate text-xs font-black text-slate-900">{ring.title[lang]}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-slate-600">{ring.description[lang]}</p>
                   </div>
                 </div>
               ))}
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={9} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={9} isTdc={isTdc} />
           </div>
         ),
       },
 
-      // PAGE 10: Ecosystem Part 2 + Photos
+      // PAGE 10: Ecosystem Part 2
       {
         pageNumber: 10,
         chapterTag: "CHƯƠNG 03",
@@ -663,38 +769,39 @@ export function ProfileFlipbook({
               title={lang === "vi" ? "Giải pháp mở rộng & Tích hợp đồng bộ" : "Extended & Integrated Solutions"}
               brand={bundle.shortBrand}
               pageNumber={10}
+              isTdc={isTdc}
             />
-            <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
               {bundle.orbitalRings.slice(4).map((ring) => (
                 <div key={ring.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-                  <div className="relative h-24 bg-slate-900">
-                    <Image src={ring.imageUrl} alt={ring.title[lang]} fill sizes="320px" className="object-cover" />
+                  <div className="relative h-20 bg-slate-900">
+                    <Image src={ring.imageUrl} alt={ring.title[lang]} fill sizes="280px" className="object-cover" />
                     <span
-                      className="absolute top-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-black text-white shadow-xs"
+                      className="absolute top-1.5 left-1.5 rounded-full px-2 py-0.5 text-[9px] font-black text-white shadow-xs"
                       style={{ backgroundColor: ring.accent }}
                     >
                       {ring.code}
                     </span>
                   </div>
-                  <div className="p-3">
-                    <p className="text-xs font-black text-slate-900">{ring.title[lang]}</p>
-                    <p className="mt-1 line-clamp-3 text-[11px] leading-snug text-slate-600">{ring.description[lang]}</p>
+                  <div className="p-2.5">
+                    <p className="truncate text-xs font-black text-slate-900">{ring.title[lang]}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-slate-600">{ring.description[lang]}</p>
                   </div>
                 </div>
               ))}
             </div>
-            <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs text-slate-700">
+            <div className="mt-2 rounded-xl border border-blue-200 bg-blue-50/70 p-2.5 text-[11px] text-slate-700">
               <p className="font-black text-khoatom-blue">
-                <Layers className="mr-1.5 inline h-4 w-4" />
+                <Layers className="mr-1.5 inline h-3.5 w-3.5" />
                 {lang === "vi" ? "Chuỗi giá trị khép kín: Khảo sát → 3D → Cung ứng Tier 1 → EPC → O&M" : "End-to-End Delivery"}
               </p>
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={10} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={10} isTdc={isTdc} />
           </div>
         ),
       },
 
-      // PAGE 11: Org Chart + Banner
+      // PAGE 11: Org Chart
       {
         pageNumber: 11,
         chapterTag: "CHƯƠNG 04",
@@ -708,27 +815,32 @@ export function ProfileFlipbook({
               title={lang === "vi" ? "Bộ máy Điều hành & Phòng ban Chuyên môn" : "Management & Departments"}
               brand={bundle.shortBrand}
               pageNumber={11}
+              isTdc={isTdc}
             />
-            <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
               {bundle.departments.map((dept) => (
-                <div key={dept.code} className="rounded-xl border border-slate-200 bg-slate-50/85 p-3.5">
+                <div key={dept.code} className="rounded-xl border border-slate-200 bg-slate-50/85 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded bg-khoatom-navy px-2.5 py-0.5 text-[10px] font-black text-white">
+                    <span
+                      className={`rounded px-2 py-0.5 text-[10px] font-black text-white ${
+                        isTdc ? "bg-[#ea580c]" : "bg-khoatom-navy"
+                      }`}
+                    >
                       {dept.code}
                     </span>
                     <span className="text-[10px] font-bold text-emerald-700">{dept.sopCount[lang]}</span>
                   </div>
-                  <p className="mt-1.5 text-xs font-black text-slate-900 sm:text-sm">{dept.name[lang]}</p>
-                  <p className="mt-1 text-[11px] leading-snug text-slate-600">{dept.role[lang]}</p>
+                  <p className="mt-1.5 text-xs font-black text-slate-900">{dept.name[lang]}</p>
+                  <p className="mt-0.5 line-clamp-3 text-[10px] leading-snug text-slate-600">{dept.role[lang]}</p>
                 </div>
               ))}
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={11} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={11} isTdc={isTdc} />
           </div>
         ),
       },
 
-      // PAGE 12: SOPs + Banner
+      // PAGE 12: SOPs
       {
         pageNumber: 12,
         chapterTag: "CHƯƠNG 04",
@@ -742,30 +854,31 @@ export function ProfileFlipbook({
               title={lang === "vi" ? "Chuẩn hóa Vận hành & Biểu mẫu ISO" : "Standard Operating Procedures"}
               brand={bundle.shortBrand}
               pageNumber={12}
+              isTdc={isTdc}
             />
-            <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
               {bundle.departments.map((dept) => (
-                <div key={dept.code} className="rounded-xl border border-slate-200 bg-white p-3">
-                  <p className="text-xs font-black text-khoatom-blue">
+                <div key={dept.code} className="rounded-xl border border-slate-200 bg-white p-2.5">
+                  <p className={`truncate text-[11px] font-black ${isTdc ? "text-[#c2410c]" : "text-khoatom-blue"}`}>
                     {dept.name[lang]} ({dept.linkedForms})
                   </p>
-                  <ul className="mt-1.5 space-y-1">
+                  <ul className="mt-1 space-y-1">
                     {dept.sops.slice(0, 3).map((sop) => (
-                      <li key={sop.vi} className="flex items-start gap-1.5 text-[11px] text-slate-600">
-                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-khoatom-green" />
-                        <span>{sop[lang]}</span>
+                      <li key={sop.vi} className="flex items-start gap-1 text-[10px] text-slate-600">
+                        <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-khoatom-green" />
+                        <span className="line-clamp-2">{sop[lang]}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
               ))}
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={12} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={12} isTdc={isTdc} />
           </div>
         ),
       },
 
-      // PAGE 13: Testing Equipment + Banner
+      // PAGE 13: Testing Equipment
       {
         pageNumber: 13,
         chapterTag: "CHƯƠNG 05",
@@ -779,28 +892,27 @@ export function ProfileFlipbook({
               title={lang === "vi" ? "Năng lực Đo kiểm & Chẩn đoán Hiện trường" : "Diagnostics & Testing Fleet"}
               brand={bundle.shortBrand}
               pageNumber={13}
+              isTdc={isTdc}
             />
-            <div className="flex-1 space-y-2.5">
+            <div className="flex-1 space-y-2">
               {bundle.equipmentGroups.slice(0, 2).map((grp) => (
-                <div key={grp.id} className="rounded-xl border border-slate-200 bg-slate-50/75 p-3">
-                  <p className="flex items-center gap-1.5 text-xs font-black text-khoatom-blue">
-                    <Cpu className="h-4 w-4" />
+                <div key={grp.id} className="rounded-xl border border-slate-200 bg-slate-50/75 p-2.5">
+                  <p className={`flex items-center gap-1.5 text-[11px] font-black ${isTdc ? "text-[#c2410c]" : "text-khoatom-blue"}`}>
+                    <Cpu className="h-3.5 w-3.5" />
                     {grp.category[lang]}
                   </p>
-                  <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                     {grp.items.slice(0, 4).map((it) => (
-                      <div key={it.name.vi} className="rounded-lg bg-white p-2 text-[11px] shadow-2xs">
-                        <p className="font-bold text-slate-900">{it.name[lang]}</p>
-                        <p className="text-[10px] text-slate-500">
-                          {it.spec[lang]} • {it.purpose[lang]}
-                        </p>
+                      <div key={it.name.vi} className="rounded-lg bg-white p-2 text-[10px] shadow-2xs">
+                        <p className="truncate font-bold text-slate-900">{it.name[lang]}</p>
+                        <p className="truncate text-slate-500">{it.spec[lang]}</p>
                       </div>
                     ))}
                   </div>
                 </div>
               ))}
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={13} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={13} isTdc={isTdc} />
           </div>
         ),
       },
@@ -826,36 +938,37 @@ export function ProfileFlipbook({
               }
               brand={bundle.shortBrand}
               pageNumber={14}
+              isTdc={isTdc}
             />
             <div className="flex-1">
               {bundle.machineryGallery && bundle.machineryGallery.length > 0 ? (
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-2">
                   {bundle.machineryGallery.slice(0, 4).map((m) => (
                     <div key={m.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-                      <div className="relative h-28 bg-slate-900">
-                        <Image src={m.imageUrl} alt={m.title[lang]} fill sizes="320px" className="object-cover" />
+                      <div className="relative h-22 bg-slate-900">
+                        <Image src={m.imageUrl} alt={m.title[lang]} fill sizes="260px" className="object-cover" />
                       </div>
-                      <div className="p-2.5">
-                        <p className="truncate text-[10px] font-black text-khoatom-blue">{m.badge[lang]}</p>
-                        <p className="truncate text-xs font-bold text-slate-900">{m.title[lang]}</p>
-                        <p className="truncate text-[10px] text-slate-500">{m.spec[lang]}</p>
+                      <div className="p-2">
+                        <p className="truncate text-[9px] font-black text-[#c2410c]">{m.badge[lang]}</p>
+                        <p className="truncate text-[11px] font-bold text-slate-900">{m.title[lang]}</p>
+                        <p className="truncate text-[9px] text-slate-500">{m.spec[lang]}</p>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {bundle.equipmentGroups.slice(2).map((grp) => (
-                    <div key={grp.id} className="rounded-xl border border-slate-200 bg-slate-50/75 p-3">
-                      <p className="flex items-center gap-1.5 text-xs font-black text-khoatom-blue">
-                        <Wrench className="h-4 w-4" />
+                    <div key={grp.id} className="rounded-xl border border-slate-200 bg-slate-50/75 p-2.5">
+                      <p className="flex items-center gap-1.5 text-[11px] font-black text-khoatom-blue">
+                        <Wrench className="h-3.5 w-3.5" />
                         {grp.category[lang]}
                       </p>
-                      <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                         {grp.items.map((it) => (
-                          <div key={it.name.vi} className="rounded-lg bg-white p-2 text-[11px] shadow-2xs">
-                            <p className="font-bold text-slate-900">{it.name[lang]}</p>
-                            <p className="text-[10px] text-slate-500">{it.spec[lang]}</p>
+                          <div key={it.name.vi} className="rounded-lg bg-white p-2 text-[10px] shadow-2xs">
+                            <p className="truncate font-bold text-slate-900">{it.name[lang]}</p>
+                            <p className="truncate text-slate-500">{it.spec[lang]}</p>
                           </div>
                         ))}
                       </div>
@@ -870,12 +983,12 @@ export function ProfileFlipbook({
                 </div>
               )}
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={14} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={14} isTdc={isTdc} />
           </div>
         ),
       },
 
-      // PAGE 15: HSE Policy + Banner
+      // PAGE 15: HSE Policy
       {
         pageNumber: 15,
         chapterTag: "CHƯƠNG 05",
@@ -889,29 +1002,30 @@ export function ProfileFlipbook({
               title={lang === "vi" ? "Cam kết An toàn Tuyệt đối (HSE)" : "HSE Commitments"}
               brand={bundle.shortBrand}
               pageNumber={15}
+              isTdc={isTdc}
             />
-            <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
               {bundle.hseCommitments.map((h) => (
                 <div
                   key={h.code}
-                  className="flex items-start gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/55 p-3"
+                  className="flex items-start gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/55 p-2.5"
                 >
                   <HardHat className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-                  <div>
-                    <p className="text-xs font-black text-slate-900">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-black text-slate-900">
                       {h.code} — {h.title[lang]}
                     </p>
-                    <p className="mt-1 text-[11px] leading-snug text-slate-600">{h.desc[lang]}</p>
+                    <p className="mt-0.5 line-clamp-3 text-[10px] leading-snug text-slate-600">{h.desc[lang]}</p>
                   </div>
                 </div>
               ))}
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={15} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={15} isTdc={isTdc} />
           </div>
         ),
       },
 
-      // PAGE 16: Warranty & O&M + Banner
+      // PAGE 16: Warranty & O&M
       {
         pageNumber: 16,
         chapterTag: "CHƯƠNG 05",
@@ -925,43 +1039,44 @@ export function ProfileFlipbook({
               title={lang === "vi" ? "Cam kết Bảo hành & Hậu mãi Dài hạn" : "Warranty & Long-Term O&M"}
               brand={bundle.shortBrand}
               pageNumber={16}
+              isTdc={isTdc}
             />
-            <div className="flex-1 space-y-2.5 text-xs">
-              <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5">
-                <p className="flex items-center gap-1.5 font-black text-khoatom-blue">
+            <div className="flex-1 space-y-2 text-xs">
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3">
+                <p className="flex items-center gap-1.5 text-[11px] font-black text-khoatom-blue">
                   <ShieldCheck className="h-4 w-4" />
                   {lang === "vi" ? "Bảo hành lắp đặt 02 năm + Bảo hành NSX" : "2-Year Workmanship + OEM Warranty"}
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
+                <p className="mt-1 text-[10px] leading-relaxed text-slate-700">
                   {lang === "vi"
                     ? "Cam kết bảo hành, bảo trì lắp đặt 24 tháng trực tiếp tại công trình, đồng thời hỗ trợ bảo hành thiết bị chính hãng (12–30 năm tấm pin, 5–10 năm Inverter/Pin lưu trữ)."
                     : "24-month on-site workmanship warranty plus full OEM warranty support (12–30 yrs PV panels, 5–10 yrs Inverters/ESS)."}
                 </p>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-                <p className="flex items-center gap-1.5 font-black text-slate-900">
+              <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <p className="flex items-center gap-1.5 text-[11px] font-black text-slate-900">
                   <Award className="h-4 w-4 text-amber-600" />
                   {lang === "vi" ? "Chuẩn chống ăn mòn vùng biển Nam Trung Bộ" : "Coastal Marine Corrosion Standard"}
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                <p className="mt-1 text-[10px] leading-relaxed text-slate-600">
                   {lang === "vi"
                     ? "Sử dụng khung nhôm anod hóa, bu-lông Inox 304/316, tủ điện IP65/IP66, tiếp địa & chống sét lan truyền SPD đúng TCVN/IEC."
                     : "Anodized aluminum rails, SUS304/316 fasteners, IP65/IP66 enclosures, and IEC/TCVN surge protection."}
                 </p>
               </div>
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
-                <p className="flex items-center gap-1.5 font-black text-emerald-800">
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+                <p className="flex items-center gap-1.5 text-[11px] font-black text-emerald-800">
                   <Target className="h-4 w-4" />
                   {lang === "vi" ? "Phản hồi sự cố & O&M 24/7" : "24/7 O&M Response"}
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
+                <p className="mt-1 text-[10px] leading-relaxed text-slate-700">
                   {lang === "vi"
                     ? "Giám sát sản lượng online, vệ sinh tấm pin định kỳ, kiểm tra nhiệt ảnh FLIR và siết lực định kỳ."
                     : "Online SCADA monitoring, periodic PV cleaning, FLIR thermography, and preventive torque checks."}
                 </p>
               </div>
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={16} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={16} isTdc={isTdc} />
           </div>
         ),
       },
@@ -980,27 +1095,28 @@ export function ProfileFlipbook({
               title={lang === "vi" ? "Nhà máy Điện & Bảo trì O&M" : "Power Plants & O&M"}
               brand={bundle.shortBrand}
               pageNumber={17}
+              isTdc={isTdc}
             />
-            <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
               {(powerProjects.length ? powerProjects : bundle.trackRecords.slice(0, 4)).slice(0, 4).map((p) => (
                 <div key={p.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-                  <div className="relative h-24 bg-slate-900">
-                    <Image src={p.imageUrl} alt={p.title[lang]} fill sizes="320px" className="object-cover" />
-                    <span className="absolute right-2 bottom-2 rounded bg-slate-950/80 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  <div className="relative h-20 bg-slate-900">
+                    <Image src={p.imageUrl} alt={p.title[lang]} fill sizes="260px" className="object-cover" />
+                    <span className="absolute right-1.5 bottom-1.5 rounded bg-slate-950/80 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
                       {p.year}
                     </span>
                   </div>
-                  <div className="p-2.5">
-                    <p className="truncate text-xs font-black text-slate-900">{p.title[lang]}</p>
-                    <p className="text-[10px] font-bold text-khoatom-blue">
+                  <div className="p-2">
+                    <p className="truncate text-[11px] font-black text-slate-900">{p.title[lang]}</p>
+                    <p className="truncate text-[10px] font-bold text-khoatom-blue">
                       {p.scale[lang]} • {p.location[lang]}
                     </p>
-                    <p className="mt-0.5 line-clamp-2 text-[10px] text-slate-600">{p.scope[lang]}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[9px] text-slate-600">{p.scope[lang]}</p>
                   </div>
                 </div>
               ))}
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={17} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={17} isTdc={isTdc} />
           </div>
         ),
       },
@@ -1019,27 +1135,28 @@ export function ProfileFlipbook({
               title={lang === "vi" ? "Hạ tầng, Xây lắp & Công trình" : "Infrastructure & Civil Works"}
               brand={bundle.shortBrand}
               pageNumber={18}
+              isTdc={isTdc}
             />
-            <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
               {(infraProjects.length ? infraProjects : bundle.trackRecords.slice(4, 8)).slice(0, 4).map((p) => (
                 <div key={p.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-                  <div className="relative h-24 bg-slate-900">
-                    <Image src={p.imageUrl} alt={p.title[lang]} fill sizes="320px" className="object-cover" />
-                    <span className="absolute right-2 bottom-2 rounded bg-slate-950/80 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  <div className="relative h-20 bg-slate-900">
+                    <Image src={p.imageUrl} alt={p.title[lang]} fill sizes="260px" className="object-cover" />
+                    <span className="absolute right-1.5 bottom-1.5 rounded bg-slate-950/80 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
                       {p.year}
                     </span>
                   </div>
-                  <div className="p-2.5">
-                    <p className="truncate text-xs font-black text-slate-900">{p.title[lang]}</p>
-                    <p className="text-[10px] font-bold text-emerald-700">
+                  <div className="p-2">
+                    <p className="truncate text-[11px] font-black text-slate-900">{p.title[lang]}</p>
+                    <p className="truncate text-[10px] font-bold text-emerald-700">
                       {p.scale[lang]} • {p.location[lang]}
                     </p>
-                    <p className="mt-0.5 line-clamp-2 text-[10px] text-slate-600">{p.scope[lang]}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[9px] text-slate-600">{p.scope[lang]}</p>
                   </div>
                 </div>
               ))}
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={18} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={18} isTdc={isTdc} />
           </div>
         ),
       },
@@ -1058,27 +1175,28 @@ export function ProfileFlipbook({
               title={lang === "vi" ? "Điện mặt trời Áp mái & Hạ tầng EV" : "Rooftop Solar & EV Charging"}
               brand={bundle.shortBrand}
               pageNumber={19}
+              isTdc={isTdc}
             />
-            <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
               {(rooftopProjects.length ? rooftopProjects : bundle.trackRecords.slice(0, 4)).slice(0, 4).map((p) => (
                 <div key={p.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-                  <div className="relative h-24 bg-slate-900">
-                    <Image src={p.imageUrl} alt={p.title[lang]} fill sizes="320px" className="object-cover" />
-                    <span className="absolute right-2 bottom-2 rounded bg-slate-950/80 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                  <div className="relative h-20 bg-slate-900">
+                    <Image src={p.imageUrl} alt={p.title[lang]} fill sizes="260px" className="object-cover" />
+                    <span className="absolute right-1.5 bottom-1.5 rounded bg-slate-950/80 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">
                       {p.year}
                     </span>
                   </div>
-                  <div className="p-2.5">
-                    <p className="truncate text-xs font-black text-slate-900">{p.title[lang]}</p>
-                    <p className="text-[10px] font-bold text-amber-700">
+                  <div className="p-2">
+                    <p className="truncate text-[11px] font-black text-slate-900">{p.title[lang]}</p>
+                    <p className="truncate text-[10px] font-bold text-amber-700">
                       {p.scale[lang]} • {p.location[lang]}
                     </p>
-                    <p className="mt-0.5 line-clamp-2 text-[10px] text-slate-600">{p.scope[lang]}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[9px] text-slate-600">{p.scope[lang]}</p>
                   </div>
                 </div>
               ))}
             </div>
-            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={19} />
+            <PageFooter brand={bundle.shortBrand} legalIdLine={bundle.legalIdLine} pageNumber={19} isTdc={isTdc} />
           </div>
         ),
       },
@@ -1090,69 +1208,77 @@ export function ProfileFlipbook({
         title: ui.backDeskLabel[lang],
         dark: true,
         render: () => (
-          <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-khoatom-navy via-[#0a214d] to-[#071636] p-6 text-white">
+          <div
+            className={`relative flex h-full flex-col justify-between overflow-hidden rounded-xl p-5 text-white ${
+              isTdc
+                ? "bg-gradient-to-br from-[#241206] via-[#7c2d12] to-[#c2410c]"
+                : "bg-gradient-to-br from-khoatom-navy via-[#0a214d] to-[#071636]"
+            }`}
+          >
             <Image
               src={photos.back}
               alt={settings.companyName}
               fill
-              sizes="760px"
+              sizes="560px"
               className="object-cover opacity-30"
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#071636]/75 via-[#071636]/60 to-[#071636]/92" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#071636]/75 via-[#071636]/55 to-[#071636]/92" />
 
-            <div className="relative flex items-center justify-between gap-2 border-b border-white/15 pb-3">
-              <span className="rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-200">
+            <div className="relative flex items-center justify-between gap-2 border-b border-white/15 pb-2.5">
+              <span className="rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 text-[10px] font-bold text-emerald-200">
                 {ui.backBadge[lang]}
               </span>
-              <span className="text-xs font-bold text-blue-200">20 / 20</span>
+              <span className="text-[10px] font-bold text-blue-200">20 / 20</span>
             </div>
 
-            <div className="relative my-auto space-y-4 py-4">
+            <div className="relative my-auto space-y-3 py-3">
               <div className="flex items-center gap-3">
-                <div className="relative h-12 w-12 overflow-hidden rounded-xl bg-white p-1 shadow-md">
+                <div className="relative h-11 w-11 overflow-hidden rounded-xl bg-white p-1 shadow-md">
                   <Image src={settings.logoUrl} alt={bundle.shortBrand} fill className="object-contain" />
                 </div>
-                <h3 className="text-lg font-black leading-snug text-white sm:text-xl">{settings.companyName}</h3>
+                <h3 className="text-base font-black leading-snug text-white">{settings.companyName}</h3>
               </div>
-              <p className="text-xs leading-relaxed text-blue-100/95 sm:text-sm">{ui.backDesc[lang]}</p>
+              <p className="text-[11px] leading-relaxed text-blue-100/95">{ui.backDesc[lang]}</p>
 
-              <div className="space-y-2.5 rounded-xl border border-white/20 bg-white/12 p-4 text-xs backdrop-blur-sm sm:text-sm">
+              <div className="space-y-2 rounded-xl border border-white/20 bg-white/12 p-3 text-[11px] backdrop-blur-sm">
                 <p className="flex items-center gap-2 font-bold">
-                  <Phone className="h-4 w-4 shrink-0 text-emerald-300" />
+                  <Phone className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
                   Hotline: {settings.phone1}
                   {settings.phone2 && settings.phone2 !== settings.phone1 ? ` / ${settings.phone2}` : ""}
                 </p>
                 <p className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 shrink-0 text-emerald-300" />
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
                   {settings.email}
                 </p>
                 <p className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
                   <span>{settings.address}</span>
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-2.5 pt-1 print:hidden">
+              <div className="flex flex-wrap gap-2 pt-1 print:hidden">
                 <Link
                   href="/#uoc-tinh-nhanh"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-khoatom-green px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-600"
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-khoatom-green px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-emerald-600"
                 >
-                  <FileCheck2 className="h-4 w-4" />
+                  <FileCheck2 className="h-3.5 w-3.5" />
                   {ui.backEstimatorBtn[lang]}
                 </Link>
                 {!isTdc && (
                   <Link
                     href={bundle.partnerSwitchHref}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/25"
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-white/25"
                   >
-                    <Building2 className="h-4 w-4" />
+                    <Building2 className="h-3.5 w-3.5" />
                     {bundle.partnerSwitchLabel[lang]}
                   </Link>
                 )}
               </div>
             </div>
 
-            <div className="relative flex items-center justify-between border-t border-white/20 pt-3 text-xs text-blue-200/90">
+            <div className="relative flex items-center justify-between border-t border-white/20 pt-2.5 text-[10px] text-blue-200/90">
               <span>{bundle.bankShortLine}</span>
               <span>© 2026 {bundle.shortBrand}</span>
             </div>
@@ -1163,14 +1289,19 @@ export function ProfileFlipbook({
   }, [bundle, settings, lang, tocEntries, ui, isTdc, jumpToPage, photos]);
 
   pagesRef.current = pages;
+  const totalSpreads = 10; // 20 pages / 2
 
   const goPrev = useCallback(() => {
-    goToIndex(currentPage - 1);
-  }, [currentPage, goToIndex]);
+    setMobileDir("prev");
+    setMobilePage((p) => Math.max(0, p - 1));
+    triggerSpreadFlip(Math.max(0, desktopSpread - 1));
+  }, [desktopSpread, triggerSpreadFlip]);
 
   const goNext = useCallback(() => {
-    goToIndex(currentPage + 1);
-  }, [currentPage, goToIndex]);
+    setMobileDir("next");
+    setMobilePage((p) => Math.min(19, p + 1));
+    triggerSpreadFlip(Math.min(totalSpreads - 1, desktopSpread + 1));
+  }, [desktopSpread, totalSpreads, triggerSpreadFlip]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1187,12 +1318,43 @@ export function ProfileFlipbook({
     };
   }, []);
 
-  const activePage = pages[currentPage];
+  // Mouse / Touch drag-to-flip handler directly on the open book
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("a, button, select")) return;
+    dragStartRef.current = { x: e.clientX, y: e.clientY };
+    didDragRef.current = false;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStartRef.current) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    if (Math.abs(dx) > 10) didDragRef.current = true;
+    const clamped = Math.max(-14, Math.min(14, (dx / 180) * 14));
+    setDragTiltDeg(clamped);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStartRef.current) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    dragStartRef.current = null;
+    setDragTiltDeg(0);
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) goNext();
+      else goPrev();
+    }
+  };
+
+  const underlyingLeftPage =
+    flipLeaf?.dir === "next" ? pages[flipLeaf.fromSpread * 2] : pages[desktopSpread * 2];
+  const underlyingRightPage =
+    flipLeaf?.dir === "prev" ? pages[flipLeaf.fromSpread * 2 + 1] : pages[desktopSpread * 2 + 1];
+  const activeMobilePage = pages[mobilePage];
 
   return (
     <>
       <section className="relative overflow-hidden py-3 lg:py-4 print:hidden">
-        {/* Background sáng sủa, rõ nét, lấy cảm hứng từ Tài liệu Văn hóa EVN */}
+        {/* Background sáng sủa, rõ nét theo phong cách Tài liệu Văn hóa EVN / ROSATOM */}
         <Image
           src={backdropImage}
           alt={bundle.shortBrand}
@@ -1207,255 +1369,164 @@ export function ProfileFlipbook({
         />
 
         <div className="relative z-10 mx-auto max-w-[1220px] px-3 sm:px-4">
-          {/* THANH ĐIỀU KHIỂN GỌN TRÊN MOBILE/TABLET (< lg) */}
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/85 bg-white/95 px-3 py-2 shadow-sm backdrop-blur-md lg:hidden">
-            <div className="flex items-center gap-1.5">
+          {/* Thanh tiện ích siêu gọn ở góc trên bên phải (chỉ ngôn ngữ + In A4 + Cuộn dọc) */}
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="rounded-full bg-white/85 px-3 py-1 text-[11px] font-extrabold text-slate-700 shadow-2xs backdrop-blur-xs">
+              {bundle.shortBrand} •{" "}
+              <span className="hidden md:inline">
+                {String(desktopSpread * 2 + 1).padStart(2, "0")}–{String(desktopSpread * 2 + 2).padStart(2, "0")} / 20
+              </span>
+              <span className="md:hidden">{String(mobilePage + 1).padStart(2, "0")} / 20</span>
+            </span>
+
+            <div className="flex items-center gap-1.5 rounded-full bg-white/90 p-1 shadow-xs backdrop-blur-xs">
+              {LANGUAGE_OPTIONS.map((opt) => (
+                <button
+                  key={`mini-lang-${opt.code}`}
+                  type="button"
+                  onClick={() => onSelectLang(opt.code)}
+                  className={`rounded-full px-2 py-1 text-[10px] font-black transition ${
+                    lang === opt.code
+                      ? isTdc
+                        ? "bg-[#ea580c] text-white"
+                        : "bg-khoatom-blue text-white"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.shortCode}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => window.print()}
+                title={lang === "vi" ? "In Tập A4 (20 trang)" : "Print A4 Booklet"}
+                className="inline-flex items-center gap-1 rounded-full bg-khoatom-red px-2.5 py-1 text-[10px] font-bold text-white transition hover:bg-red-700"
+              >
+                <Printer className="h-3 w-3" />
+                <span className="hidden sm:inline">In A4</span>
+              </button>
               <button
                 type="button"
                 onClick={onSwitchToScroll}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-700"
+                title={lang === "vi" ? "Xem dạng cuộn dọc" : "Scroll view"}
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-slate-700 transition hover:bg-slate-100"
               >
-                <ScrollText className="h-3.5 w-3.5" />
-                Cuộn dọc
-              </button>
-              <div className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-                {LANGUAGE_OPTIONS.map((opt) => (
-                  <button
-                    key={`mob-lang-${opt.code}`}
-                    type="button"
-                    onClick={() => onSelectLang(opt.code)}
-                    className={`rounded-md px-1.5 py-1 text-[10px] font-black ${
-                      lang === opt.code ? "bg-khoatom-blue text-white" : "text-slate-600"
-                    }`}
-                  >
-                    {opt.shortCode}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={goPrev}
-                disabled={currentPage === 0}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 disabled:opacity-40"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <select
-                aria-label="Chọn nhanh trang hồ sơ"
-                value={currentPage + 1}
-                onChange={(e) => jumpToPage(Number(e.target.value))}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-bold text-slate-800"
-              >
-                {pages.map((p) => (
-                  <option key={p.pageNumber} value={p.pageNumber}>
-                    {String(p.pageNumber).padStart(2, "0")}/20
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={goNext}
-                disabled={currentPage === pages.length - 1}
-                className="rounded-lg bg-khoatom-blue px-2.5 py-1.5 text-xs font-bold text-white disabled:opacity-40"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="rounded-lg bg-khoatom-red px-2.5 py-1.5 text-xs font-bold text-white"
-                title="In Tập A4 (20 trang)"
-              >
-                <Printer className="h-4 w-4" />
+                <ScrollText className="h-3 w-3" />
+                <span className="hidden sm:inline">Cuộn</span>
               </button>
             </div>
           </div>
 
-          {/* BỐ CỤC 3 CỘT DESKTOP: ĐIỀU KHIỂN TRÁI — 1 TRANG A4 TRỌN VẸN Ở GIỮA — ĐIỀU KHIỂN PHẢI */}
-          <div className="grid grid-cols-1 items-center justify-center gap-4 lg:grid-cols-[220px_minmax(0,660px)_220px] xl:grid-cols-[240px_minmax(0,690px)_240px]">
-            {/* CỘT TRÁI (DESKTOP): Chế độ xem, Ngôn ngữ, Trang trước */}
-            <aside className="hidden flex-col gap-3 rounded-2xl border border-white/85 bg-white/92 p-4 shadow-md backdrop-blur-md lg:flex">
-              <div>
-                <p className="mb-1.5 text-[10px] font-black tracking-wider text-slate-400 uppercase">
-                  Chế độ hiển thị
-                </p>
-                <div className="grid grid-cols-1 gap-1.5">
-                  <div className="inline-flex items-center gap-2 rounded-xl bg-khoatom-blue px-3 py-2 text-xs font-extrabold text-white shadow-xs">
-                    <BookOpen className="h-4 w-4 shrink-0" />
-                    <span>{lang === "vi" ? "Sách lật (20 trang)" : "Book Mode (20p)"}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onSwitchToScroll}
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-khoatom-blue hover:bg-white hover:text-khoatom-blue"
-                  >
-                    <ScrollText className="h-4 w-4 shrink-0" />
-                    <span>{lang === "vi" ? "Cuộn dọc / 7 Chương" : "Scroll View"}</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="border-t border-slate-200/80 pt-3">
-                <p className="mb-1.5 text-[10px] font-black tracking-wider text-slate-400 uppercase">
-                  Ngôn ngữ / Language
-                </p>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {LANGUAGE_OPTIONS.map((opt) => {
-                    const active = lang === opt.code;
-                    return (
-                      <button
-                        key={`side-lang-${opt.code}`}
-                        type="button"
-                        onClick={() => onSelectLang(opt.code)}
-                        className={`rounded-xl px-2.5 py-2 text-xs font-black transition ${
-                          active
-                            ? "bg-khoatom-navy text-white shadow-xs"
-                            : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-khoatom-blue hover:text-khoatom-blue"
-                        }`}
-                      >
-                        {opt.shortCode} · {opt.nativeLabel.split(" ")[0]}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="border-t border-slate-200/80 pt-3">
-                <p className="mb-1.5 text-[10px] font-black tracking-wider text-slate-400 uppercase">
-                  Điều hướng trang
-                </p>
-                <select
-                  aria-label="Chọn nhanh trang hồ sơ desktop"
-                  value={currentPage + 1}
-                  onChange={(e) => jumpToPage(Number(e.target.value))}
-                  className="mb-2.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800"
-                >
-                  {pages.map((p) => (
-                    <option key={p.pageNumber} value={p.pageNumber}>
-                      Trang {String(p.pageNumber).padStart(2, "0")} / 20
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={goPrev}
-                  disabled={currentPage === 0}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-extrabold text-slate-800 shadow-xs transition hover:border-khoatom-blue hover:text-khoatom-blue disabled:opacity-35"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  {lang === "vi" ? "Trang trước" : "Previous"}
-                </button>
-              </div>
-            </aside>
-
-            {/* CỘT GIỮA: KHUNG 1 TRANG A4 DUY NHẤT (Tận dụng tối đa chiều cao màn hình) */}
+          {/* DESKTOP 2-PAGE SPREAD BOOK (md+): Hiện 02 trang cùng lúc, lật tờ giấy ở gáy giữa */}
+          <div
+            className="khoatom-flipbook-stage hidden cursor-grab select-none active:cursor-grabbing md:block"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={() => {
+              dragStartRef.current = null;
+              setDragTiltDeg(0);
+            }}
+          >
             <div
-              className="khoatom-flipbook-stage relative mx-auto w-full max-w-[690px]"
-              onTouchStart={(e) => {
-                touchStartX.current = e.touches[0]?.clientX ?? null;
-              }}
-              onTouchEnd={(e) => {
-                if (touchStartX.current == null) return;
-                const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
-                const dx = endX - touchStartX.current;
-                touchStartX.current = null;
-                if (dx < -45) goNext();
-                if (dx > 45) goPrev();
-              }}
+              className="khoatom-book-paper relative grid h-[calc(100vh-145px)] max-h-[740px] min-h-[560px] grid-cols-2 overflow-visible rounded-2xl border border-slate-300/95 transition-transform duration-150"
+              style={
+                dragTiltDeg !== 0
+                  ? { transform: `rotateY(${dragTiltDeg * 0.45}deg)` }
+                  : undefined
+              }
             >
-              {/* Hiệu ứng gáy tập hồ sơ A4 xếp chồng phía sau */}
+              {/* Gáy sách ở giữa */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute top-2 -right-2 bottom-2 left-3 rounded-2xl border border-slate-300/80 bg-white/85 shadow-md"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1 -right-1 bottom-1 left-1.5 rounded-2xl border border-slate-300/90 bg-white/95 shadow-sm"
+                className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-7 -translate-x-1/2 bg-gradient-to-r from-slate-900/10 via-slate-900/25 to-slate-900/10"
               />
 
-              {/* Trang A4 hiện tại bên dưới */}
+              {/* Trang trái (click vào mép trái để lật về trước) */}
               <div
-                key={`a4-page-${currentPage}`}
-                className="khoatom-book-paper khoatom-page-under-reveal relative min-h-[670px] overflow-hidden rounded-2xl border border-slate-300/95 lg:h-[calc(100vh-110px)] lg:max-h-[820px] lg:min-h-[640px]"
+                onClick={() => {
+                  if (!didDragRef.current && desktopSpread > 0) goPrev();
+                }}
+                title={desktopSpread > 0 ? "Lướt phải hoặc nhấn để lật trang trước" : undefined}
+                className="relative h-full overflow-hidden rounded-l-2xl"
               >
-                <SingleA4PageSurface page={activePage} />
+                <BookPageSurface page={underlyingLeftPage} side="left" />
               </div>
 
-              {/* Tờ giấy A4 đang lật 3D mượt mà bên trên */}
-              {turningPage && (
+              {/* Trang phải (click vào mép phải để lật sang trang sau) */}
+              <div
+                onClick={() => {
+                  if (!didDragRef.current && desktopSpread < totalSpreads - 1) goNext();
+                }}
+                title={desktopSpread < totalSpreads - 1 ? "Lướt trái hoặc nhấn để lật trang sau" : undefined}
+                className="relative h-full overflow-hidden rounded-r-2xl"
+              >
+                <BookPageSurface page={underlyingRightPage} side="right" />
+              </div>
+
+              {/* Tờ giấy 3D lật 0° -> ±180° quanh gáy sách ở giữa */}
+              {flipLeaf && (
                 <div
-                  key={turningPage.key}
+                  key={flipLeaf.key}
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-2xl border border-slate-300 ${
-                    turningPage.dir === "next" ? "khoatom-single-anim-next" : "khoatom-single-anim-prev"
+                  className={`khoatom-flip-leaf pointer-events-none absolute top-0 bottom-0 z-30 w-1/2 ${
+                    flipLeaf.dir === "next"
+                      ? "left-1/2 khoatom-leaf-anim-next"
+                      : "left-0 khoatom-leaf-anim-prev"
                   }`}
                 >
-                  <SingleA4PageSurface page={turningPage.page} />
+                  <div className="khoatom-flip-face absolute inset-0 overflow-hidden rounded-2xl shadow-2xl">
+                    <BookPageSurface
+                      page={flipLeaf.frontPage}
+                      side={flipLeaf.dir === "next" ? "right" : "left"}
+                    />
+                  </div>
+                  <div
+                    className={`khoatom-flip-face absolute inset-0 overflow-hidden rounded-2xl shadow-2xl ${
+                      flipLeaf.dir === "next"
+                        ? "khoatom-flip-face-back-next"
+                        : "khoatom-flip-face-back-prev"
+                    }`}
+                  >
+                    <BookPageSurface
+                      page={flipLeaf.backPage}
+                      side={flipLeaf.dir === "next" ? "left" : "right"}
+                    />
+                  </div>
                 </div>
               )}
             </div>
-
-            {/* CỘT PHẢI (DESKTOP): Trang sau, In Tập A4, Bảng chọn nhanh 20 trang */}
-            <aside className="hidden flex-col gap-3 rounded-2xl border border-white/85 bg-white/92 p-4 shadow-md backdrop-blur-md lg:flex">
-              <div className="rounded-xl bg-blue-50/80 p-3 text-center">
-                <p className="text-[10px] font-black tracking-wider text-khoatom-blue uppercase">
-                  {bundle.shortBrand} • 2026
-                </p>
-                <p className="mt-0.5 text-2xl font-black text-slate-900 tabular-nums">
-                  {String(currentPage + 1).padStart(2, "0")}{" "}
-                  <span className="text-sm font-bold text-slate-400">/ 20</span>
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={goNext}
-                disabled={currentPage === pages.length - 1}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-khoatom-blue px-4 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-khoatom-navy disabled:opacity-35"
-              >
-                {lang === "vi" ? "Trang sau" : "Next Page"}
-                <ChevronRight className="h-4 w-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-khoatom-red px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-red-700"
-              >
-                <Printer className="h-4 w-4" />
-                {lang === "vi" ? "In Tập A4 (20 trang)" : "Print A4 Booklet"}
-              </button>
-
-              <div className="border-t border-slate-200/80 pt-3">
-                <p className="mb-2 text-[10px] font-black tracking-wider text-slate-400 uppercase">
-                  Chọn nhanh 20 trang
-                </p>
-                <div className="grid grid-cols-5 gap-1">
-                  {pages.map((p, idx) => (
-                    <button
-                      key={`grid-${p.pageNumber}`}
-                      type="button"
-                      onClick={() => jumpToPage(p.pageNumber)}
-                      className={`rounded-lg py-1.5 text-[11px] font-black tabular-nums transition ${
-                        idx === currentPage
-                          ? "bg-khoatom-blue text-white shadow-xs"
-                          : "bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-khoatom-blue"
-                      }`}
-                    >
-                      {String(p.pageNumber).padStart(2, "0")}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <p className="text-center text-[10px] leading-snug text-slate-400">
-                {lang === "vi" ? "Mẹo: Bấm phím ← hoặc → để lật trang nhanh" : "Tip: Use ← or → keys to flip"}
-              </p>
-            </aside>
           </div>
+
+          {/* MOBILE 1-PAGE SWIPEABLE BOOK (< md) */}
+          <div
+            className="khoatom-flipbook-stage select-none md:hidden"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={() => {
+              dragStartRef.current = null;
+              setDragTiltDeg(0);
+            }}
+          >
+            <div
+              key={`mob-${mobilePage}`}
+              className={`khoatom-book-paper flex min-h-[560px] flex-col overflow-hidden rounded-2xl border border-slate-300 ${
+                mobileDir === "next" ? "khoatom-mobile-anim-next" : "khoatom-mobile-anim-prev"
+              }`}
+            >
+              <BookPageSurface page={activeMobilePage} side="single" />
+            </div>
+          </div>
+
+          {/* Gợi ý thao tác tối giản ở chân trang */}
+          <p className="mt-2 text-center text-[11px] font-semibold text-slate-600">
+            <span className="rounded-full bg-white/80 px-3 py-1 shadow-2xs backdrop-blur-xs">
+              {lang === "vi"
+                ? "Kéo/lướt chuột sang trái hoặc phải (hoặc nhấn trang, phím ← / →) để lật tờ giấy"
+                : "Drag/swipe left or right (or click page / ← → keys) to flip pages"}
+            </span>
+          </p>
         </div>
       </section>
 
